@@ -1,0 +1,335 @@
+// use prisma-8
+// Renta data contract. Entities follow docs/PRD.md section 8.
+// Status and type columns are varchar with CHECK constraints so the allowed values live in the database.
+// Money is Decimal(12, 2). Coordinates are Decimal(9, 6) until PostGIS is adopted (PRD 8.3).
+
+model User {
+  id                   Uuid                                  @id @onCreate(uuid())
+  email                String(storage: varchar, length: 255)
+  passwordHash         String(storage: varchar, length: 255) @map("password_hash")
+  role                 String(storage: varchar, length: 20)  @default("renter")
+  status               String(storage: varchar, length: 20)  @default("active")
+  createdAt            DateTime                              @default(now()) @map("created_at")
+  updatedAt            DateTime                              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  profile              UserProfile?
+  providers            ProviderProfile[]
+  rentalRequests       RentalRequest[]
+  participants         ConversationParticipant[]
+  messages             Message[]
+  notifications        Notification[]
+  reviews              Review[]
+  reports              Report[]
+  auditLogs            AdminAuditLog[]
+
+  @@index(expression: sql`lower(email)`, unique: true, name: "uq_users_email_lower")
+  @@check(expression: sql`email = lower(email)`, name: "chk_users_email_lowercase")
+  @@check(expression: sql`role IN ('renter', 'owner', 'admin')`, name: "chk_users_role")
+  @@check(expression: sql`status IN ('active', 'suspended', 'deactivated')`, name: "chk_users_status")
+  @@map("users")
+}
+
+model UserProfile {
+  id        Uuid                                   @id @onCreate(uuid())
+  userId    Uuid                                   @unique @map("user_id")
+  fullName  String(storage: varchar, length: 150)  @map("full_name")
+  phone     String(storage: varchar, length: 30)?
+  avatarUrl String(storage: varchar, length: 500)? @map("avatar_url")
+  createdAt DateTime                               @default(now()) @map("created_at")
+  updatedAt DateTime                               @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  user      User                                   @relation(fields: [userId], references: [id])
+
+  @@map("user_profiles")
+}
+
+model ProviderProfile {
+  id           Uuid                                   @id @onCreate(uuid())
+  ownerId      Uuid                                   @map("owner_id")
+  name         String(storage: varchar, length: 150)
+  providerType String(storage: varchar, length: 20)   @map("provider_type")
+  description  String?
+  contactEmail String(storage: varchar, length: 255)? @map("contact_email")
+  contactPhone String(storage: varchar, length: 30)?  @map("contact_phone")
+  imageUrl     String(storage: varchar, length: 500)? @map("image_url")
+  status       String(storage: varchar, length: 20)   @default("active")
+  createdAt    DateTime                               @default(now()) @map("created_at")
+  updatedAt    DateTime                               @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  owner        User                                   @relation(fields: [ownerId], references: [id])
+  location     ProviderLocation?
+  items        Item[]
+  reviews      Review[]
+
+  @@index([ownerId])
+  @@check(expression: sql`provider_type IN ('individual', 'business')`, name: "chk_provider_profiles_type")
+  @@check(expression: sql`status IN ('active', 'paused', 'deactivated', 'suspended')`, name: "chk_provider_profiles_status")
+  @@map("provider_profiles")
+}
+
+model ProviderLocation {
+  id           Uuid                                   @id @onCreate(uuid())
+  providerId   Uuid                                   @unique @map("provider_id")
+  addressLine  String(storage: varchar, length: 255)  @map("address_line")
+  barangay     String(storage: varchar, length: 120)?
+  city         String(storage: varchar, length: 120)
+  province     String(storage: varchar, length: 120)?
+  latitude     Decimal(precision: 9, scale: 6)
+  longitude    Decimal(precision: 9, scale: 6)
+  createdAt    DateTime                               @default(now()) @map("created_at")
+  updatedAt    DateTime                               @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  provider     ProviderProfile                        @relation(fields: [providerId], references: [id])
+
+  @@index([latitude, longitude])
+  @@check(expression: sql`latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180`, name: "chk_provider_locations_coordinates")
+  @@map("provider_locations")
+}
+
+model Category {
+  id        Uuid                                  @id @onCreate(uuid())
+  name      String(storage: varchar, length: 80)
+  slug      String(storage: varchar, length: 80)  @unique
+  icon      String(storage: varchar, length: 40)
+  isActive  Boolean                               @default(true) @map("is_active")
+  sortOrder Int                                   @default(0) @map("sort_order")
+  createdAt DateTime                              @default(now()) @map("created_at")
+  updatedAt DateTime                              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  items     Item[]
+
+  @@index(expression: sql`lower(name)`, unique: true, name: "uq_categories_name_lower")
+  @@map("categories")
+}
+
+model Item {
+  id           Uuid                                  @id @onCreate(uuid())
+  providerId   Uuid                                  @map("provider_id")
+  categoryId   Uuid                                  @map("category_id")
+  name         String(storage: varchar, length: 150)
+  description  String
+  rentalRate   Decimal(precision: 12, scale: 2)      @map("rental_rate")
+  rateUnit     String(storage: varchar, length: 10)  @map("rate_unit")
+  depositTerms String?                               @map("deposit_terms")
+  conditions   String?
+  quantity     Int                                   @default(1)
+  status       String(storage: varchar, length: 20)  @default("draft")
+  createdAt    DateTime                              @default(now()) @map("created_at")
+  updatedAt    DateTime                              @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  provider     ProviderProfile                       @relation(fields: [providerId], references: [id])
+  category     Category                              @relation(fields: [categoryId], references: [id])
+  images       ItemImage[]
+  availability ItemAvailability[]
+  requests     RentalRequest[]
+  conversations Conversation[]
+
+  @@index([providerId])
+  @@index([categoryId])
+  @@index([status])
+  @@check(expression: sql`rental_rate > 0`, name: "chk_items_rental_rate_positive")
+  @@check(expression: sql`rate_unit IN ('hour', 'day', 'week', 'month')`, name: "chk_items_rate_unit")
+  @@check(expression: sql`quantity >= 1`, name: "chk_items_quantity_positive")
+  @@check(expression: sql`status IN ('draft', 'active', 'unavailable', 'archived', 'hidden')`, name: "chk_items_status")
+  @@map("items")
+}
+
+model ItemImage {
+  id        Uuid                                  @id @onCreate(uuid())
+  itemId    Uuid                                  @map("item_id")
+  url       String(storage: varchar, length: 500)
+  sortOrder Int                                   @default(0) @map("sort_order")
+  createdAt DateTime                              @default(now()) @map("created_at")
+  item      Item                                  @relation(fields: [itemId], references: [id])
+
+  @@index([itemId])
+  @@map("item_images")
+}
+
+model ItemAvailability {
+  id        Uuid                                  @id @onCreate(uuid())
+  itemId    Uuid                                  @map("item_id")
+  startsAt  DateTime                              @map("starts_at")
+  endsAt    DateTime                              @map("ends_at")
+  reason    String(storage: varchar, length: 200)?
+  createdAt DateTime                              @default(now()) @map("created_at")
+  item      Item                                  @relation(fields: [itemId], references: [id])
+
+  @@index([itemId])
+  @@check(expression: sql`ends_at > starts_at`, name: "chk_item_availability_period")
+  @@map("item_availability")
+}
+
+model RentalRequest {
+  id            Uuid                                 @id @onCreate(uuid())
+  itemId        Uuid                                 @map("item_id")
+  renterId      Uuid                                 @map("renter_id")
+  startsAt      DateTime                             @map("starts_at")
+  endsAt        DateTime                             @map("ends_at")
+  message       String?
+  status        String(storage: varchar, length: 20) @default("PENDING")
+  createdAt     DateTime                             @default(now()) @map("created_at")
+  updatedAt     DateTime                             @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  item          Item                                 @relation(fields: [itemId], references: [id])
+  renter        User                                 @relation(fields: [renterId], references: [id])
+  agreements    RentalAgreement[]
+  rental        Rental?
+  conversations Conversation[]
+
+  @@index([itemId])
+  @@index([renterId])
+  @@index([status])
+  @@check(expression: sql`ends_at > starts_at`, name: "chk_rental_requests_period")
+  @@check(expression: sql`status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED')`, name: "chk_rental_requests_status")
+  @@map("rental_requests")
+}
+
+model RentalAgreement {
+  id                 Uuid                             @id @onCreate(uuid())
+  rentalRequestId    Uuid                             @map("rental_request_id")
+  version            Int
+  startsAt           DateTime                         @map("starts_at")
+  endsAt             DateTime                         @map("ends_at")
+  rentalRate         Decimal(precision: 12, scale: 2) @map("rental_rate")
+  rateUnit           String(storage: varchar, length: 10) @map("rate_unit")
+  estimatedTotal     Decimal(precision: 12, scale: 2)? @map("estimated_total")
+  depositTerms       String?                          @map("deposit_terms")
+  meetingArrangement String?                          @map("meeting_arrangement")
+  conditionNotes     String?                          @map("condition_notes")
+  returnArrangement  String?                          @map("return_arrangement")
+  terms              String?
+  renterAckAt        DateTime?                        @map("renter_ack_at")
+  ownerAckAt         DateTime?                        @map("owner_ack_at")
+  createdAt          DateTime                         @default(now()) @map("created_at")
+  rentalRequest      RentalRequest                    @relation(fields: [rentalRequestId], references: [id])
+
+  @@index([rentalRequestId, version], unique: true, name: "uq_rental_agreements_request_version")
+  @@check(expression: sql`version >= 1`, name: "chk_rental_agreements_version")
+  @@check(expression: sql`ends_at > starts_at`, name: "chk_rental_agreements_period")
+  @@check(expression: sql`rental_rate > 0`, name: "chk_rental_agreements_rate_positive")
+  @@check(expression: sql`estimated_total IS NULL OR estimated_total >= 0`, name: "chk_rental_agreements_total_nonneg")
+  @@map("rental_agreements")
+}
+
+model Rental {
+  id              Uuid                                 @id @onCreate(uuid())
+  rentalRequestId Uuid                                 @unique @map("rental_request_id")
+  status          String(storage: varchar, length: 30) @default("AGREEMENT_PENDING")
+  releasedAt      DateTime?                            @map("released_at")
+  receivedAt      DateTime?                            @map("received_at")
+  returnedAt      DateTime?                            @map("returned_at")
+  returnAckAt     DateTime?                            @map("return_ack_at")
+  completedAt     DateTime?                            @map("completed_at")
+  createdAt       DateTime                             @default(now()) @map("created_at")
+  updatedAt       DateTime                             @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  rentalRequest   RentalRequest                        @relation(fields: [rentalRequestId], references: [id])
+  review          Review?
+
+  @@index([status])
+  @@check(expression: sql`status IN ('AGREEMENT_PENDING', 'AGREEMENT_CONFIRMED', 'ITEM_RELEASED', 'ONGOING', 'RETURN_PENDING', 'COMPLETED', 'CANCELLED', 'OVERDUE')`, name: "chk_rentals_status")
+  @@map("rentals")
+}
+
+model Conversation {
+  id              Uuid                      @id @onCreate(uuid())
+  itemId          Uuid?                     @map("item_id")
+  rentalRequestId Uuid?                     @map("rental_request_id")
+  createdAt       DateTime                  @default(now()) @map("created_at")
+  updatedAt       DateTime                  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  item            Item?                     @relation(fields: [itemId], references: [id])
+  rentalRequest   RentalRequest?            @relation(fields: [rentalRequestId], references: [id])
+  participants    ConversationParticipant[]
+  messages        Message[]
+
+  @@index([itemId])
+  @@index([rentalRequestId])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             Uuid         @id @onCreate(uuid())
+  conversationId Uuid         @map("conversation_id")
+  userId         Uuid         @map("user_id")
+  lastReadAt     DateTime?    @map("last_read_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  user           User         @relation(fields: [userId], references: [id])
+
+  @@index([conversationId, userId], unique: true, name: "uq_conversation_participants")
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             Uuid         @id @onCreate(uuid())
+  conversationId Uuid         @map("conversation_id")
+  senderId       Uuid         @map("sender_id")
+  body           String
+  createdAt      DateTime     @default(now()) @map("created_at")
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  sender         User         @relation(fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@check(expression: sql`length(trim(body)) > 0`, name: "chk_messages_body_not_blank")
+  @@map("messages")
+}
+
+model Notification {
+  id        Uuid                                  @id @onCreate(uuid())
+  userId    Uuid                                  @map("user_id")
+  type      String(storage: varchar, length: 40)
+  title     String(storage: varchar, length: 150)
+  body      String?
+  link      String(storage: varchar, length: 300)?
+  readAt    DateTime?                             @map("read_at")
+  createdAt DateTime                              @default(now()) @map("created_at")
+  user      User                                  @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model Review {
+  id         Uuid            @id @onCreate(uuid())
+  rentalId   Uuid            @unique @map("rental_id")
+  providerId Uuid            @map("provider_id")
+  authorId   Uuid            @map("author_id")
+  rating     Int
+  comment    String?
+  createdAt  DateTime        @default(now()) @map("created_at")
+  rental     Rental          @relation(fields: [rentalId], references: [id])
+  provider   ProviderProfile @relation(fields: [providerId], references: [id])
+  author     User            @relation(fields: [authorId], references: [id])
+
+  @@index([providerId])
+  @@check(expression: sql`rating BETWEEN 1 AND 5`, name: "chk_reviews_rating")
+  @@map("reviews")
+}
+
+model Report {
+  id         Uuid                                 @id @onCreate(uuid())
+  reporterId Uuid                                 @map("reporter_id")
+  targetType String(storage: varchar, length: 20) @map("target_type")
+  targetId   Uuid                                 @map("target_id")
+  reason     String(storage: varchar, length: 60)
+  details    String?
+  status     String(storage: varchar, length: 20) @default("open")
+  resolvedAt DateTime?                            @map("resolved_at")
+  createdAt  DateTime                             @default(now()) @map("created_at")
+  reporter   User                                 @relation(fields: [reporterId], references: [id])
+
+  @@index([status])
+  @@index([targetType, targetId])
+  @@check(expression: sql`target_type IN ('user', 'provider', 'item', 'message', 'rental')`, name: "chk_reports_target_type")
+  @@check(expression: sql`status IN ('open', 'reviewing', 'resolved', 'dismissed')`, name: "chk_reports_status")
+  @@map("reports")
+}
+
+model AdminAuditLog {
+  id         Uuid                                 @id @onCreate(uuid())
+  adminId    Uuid                                 @map("admin_id")
+  action     String(storage: varchar, length: 60)
+  targetType String(storage: varchar, length: 20) @map("target_type")
+  targetId   Uuid                                 @map("target_id")
+  note       String?
+  createdAt  DateTime                             @default(now()) @map("created_at")
+  admin      User                                 @relation(fields: [adminId], references: [id])
+
+  @@index([adminId])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
+}
