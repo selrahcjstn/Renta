@@ -1,5 +1,6 @@
 import { ButtonLink } from '../ui/Button';
 import { EmptyState } from '../ui/States';
+import { paths } from '../routing/paths';
 
 export function NotFoundPage() {
   return (
@@ -9,7 +10,7 @@ export function NotFoundPage() {
         headingLevel={1}
         title="We couldn't find that page."
         description="It may have moved, or the link is incomplete."
-        action={<ButtonLink to="/">Back to home</ButtonLink>}
+        action={<ButtonLink to={paths.home}>Back to home</ButtonLink>}
       />
     </div>
   );

@@ -8,6 +8,7 @@ import type { Message } from '../../../shared/types';
 import { BackButton } from '../../../shared/ui/BackLink';
 import { getConversation, getItem, getShop } from '../../catalog/catalog';
 import { ItemThumb, ShopLogo } from '../../catalog/components/Placeholders';
+import { paths } from '../../../shared/routing/paths';
 
 const MAX = 1000;
 
@@ -38,7 +39,7 @@ export function ConversationPage() {
   return (
     <div className="mx-auto flex h-[100dvh] max-w-3xl flex-col md:h-[calc(100dvh-4.5rem)] md:py-4">
       <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3 md:rounded-t-xl md:border">
-        <BackButton fallback="/messages" />
+        <BackButton fallback={paths.messages} />
         <ShopLogo shop={shop} className="size-11 rounded-full text-body" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-semibold">{shop.name}</h1>
@@ -47,7 +48,7 @@ export function ConversationPage() {
       </header>
 
       {item && (
-        <Link to={`/items/${item.id}`} className="mx-4 mt-3 flex items-center gap-3 rounded-md border border-line bg-surface p-2 pr-3 md:mx-0">
+        <Link to={paths.item(item.id)} className="mx-4 mt-3 flex items-center gap-3 rounded-md border border-line bg-surface p-2 pr-3 md:mx-0">
           <ItemThumb categorySlug={item.categorySlug} className="size-12 shrink-0 rounded-sm" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-label font-semibold">{item.name}</span>

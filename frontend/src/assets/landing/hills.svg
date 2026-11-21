@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="hill-back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7e2ff"/>
+      <stop offset="1" stop-color="#f6efff"/>
+    </linearGradient>
+    <linearGradient id="hill-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd9cf"/>
+      <stop offset="1" stop-color="#ffeee8"/>
+    </linearGradient>
+    <linearGradient id="hill-front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc1b3"/>
+      <stop offset="1" stop-color="#ffe3dc"/>
+    </linearGradient>
+    <radialGradient id="tree" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#bfe7cf"/>
+      <stop offset="1" stop-color="#7cc59b"/>
+    </radialGradient>
+    <radialGradient id="tree-warm" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#ffd0b8"/>
+      <stop offset="1" stop-color="#f59a7c"/>
+    </radialGradient>
+  </defs>
+  <path d="M0 210 C180 150 340 170 500 205 C660 240 820 150 1000 160 C1180 170 1300 210 1440 190 L1440 420 L0 420 Z" fill="url(#hill-back)"/>
+  <path d="M0 280 C200 220 380 250 560 280 C760 312 900 230 1100 236 C1260 240 1360 270 1440 262 L1440 420 L0 420 Z" fill="url(#hill-mid)"/>
+  <path d="M0 340 C220 300 420 320 640 345 C860 370 1040 312 1240 318 C1340 321 1400 332 1440 336 L1440 420 L0 420 Z" fill="url(#hill-front)"/>
+  <g>
+    <rect x="186" y="244" width="6" height="22" rx="3" fill="#c98f62"/>
+    <ellipse cx="189" cy="236" rx="22" ry="26" fill="url(#tree)"/>
+    <rect x="236" y="256" width="5" height="16" rx="2.5" fill="#c98f62"/>
+    <ellipse cx="238.5" cy="250" rx="15" ry="18" fill="url(#tree-warm)"/>
+    <rect x="1186" y="216" width="6" height="22" rx="3" fill="#c98f62"/>
+    <ellipse cx="1189" cy="208" rx="22" ry="26" fill="url(#tree)"/>
+    <rect x="1230" y="230" width="5" height="16" rx="2.5" fill="#c98f62"/>
+    <ellipse cx="1232.5" cy="224" rx="14" ry="17" fill="url(#tree)"/>
+    <rect x="860" y="290" width="5" height="16" rx="2.5" fill="#c98f62"/>
+    <ellipse cx="862.5" cy="284" rx="14" ry="17" fill="url(#tree-warm)"/>
+  </g>
+  <path d="M520 420 C560 380 620 360 700 352 C780 344 840 330 880 300" stroke="#ffffff" stroke-opacity="0.75" stroke-width="10" stroke-linecap="round" fill="none" stroke-dasharray="2 22"/>
+</svg>

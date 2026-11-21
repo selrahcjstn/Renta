@@ -11,6 +11,7 @@ import { StatusChip } from '../../../shared/ui/StatusChip';
 import { conversationForShop, getItem, getRental, getShop } from '../../catalog/catalog';
 import { ItemThumb } from '../../catalog/components/Placeholders';
 import { STEPS, reachedAt, stepIndex } from '../timeline';
+import { paths } from '../../../shared/routing/paths';
 
 /** Rental tracking (design.md 12.10) with the agreement summary (12.9) on a solid, document-like card. */
 export function RentalDetailPage() {
@@ -28,7 +29,7 @@ export function RentalDetailPage() {
   return (
     <div className="page max-w-5xl pt-5 md:pt-8">
       <div className="flex items-center gap-3">
-        <BackButton fallback="/rentals" />
+        <BackButton fallback={paths.rentals} />
         <h1 className="text-h3 font-bold tracking-tight">Rental tracking</h1>
       </div>
 
@@ -121,7 +122,7 @@ export function RentalDetailPage() {
           <PaymentNotice />
 
           <ButtonLink
-            to={conversation ? `/messages/${conversation.id}` : '/messages'}
+            to={conversation ? paths.conversation(conversation.id) : paths.messages}
             variant="secondary"
             block
             icon={<MessageCircle className="size-5 text-primary" aria-hidden />}

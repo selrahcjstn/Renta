@@ -31,8 +31,10 @@ npm run start:dev           # http://localhost:3000/api, docs at /api/docs
 cd frontend
 cp .env.example .env
 npm install
-npm run dev                 # http://localhost:5173
+npm run dev                 # http://localhost:5173 (landing page; the app is at /app)
 ```
+
+Frontend structure, routes and asset rules: `frontend/README.md`.
 
 ## Checks
 

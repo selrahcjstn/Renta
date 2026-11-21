@@ -167,11 +167,13 @@ Follow `docs/design.md` as the source of truth.
 - Use consistent icons, not emoji substitutes.
 - Implement loading, empty, error, success, and disabled states.
 - Respect accessibility and reduced-motion preferences.
+- Every image is a file in `frontend/src/assets/` (see `frontend/README.md`). No inline SVG markup in components.
+- Every URL comes from `frontend/src/shared/routing/paths.ts`. No hard-coded paths in components.
 
 ### Mascot
 
-The proposed mascot is Pip the Fox. Pip is drawn as an SVG component in
-`frontend/src/shared/brand/PipMascot.tsx`.
+The proposed mascot is Pip the Fox. Pip's poses are SVG files in
+`frontend/src/assets/pip/`, shown with `<PipMascot />` from `frontend/src/shared/brand/PipMascot.tsx`.
 
 Maintain consistent:
 - Character proportions

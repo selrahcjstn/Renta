@@ -6,6 +6,7 @@ import { cx } from '../../../shared/lib/cx';
 import type { Item, Shop } from '../../../shared/types';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { ItemThumb } from './Placeholders';
+import { paths } from '../../../shared/routing/paths';
 
 interface ItemCardProps {
   item: Item;
@@ -37,7 +38,7 @@ export function ItemCard({ item, shop, km, layout = 'grid' }: ItemCardProps) {
       />
       <div className={cx('flex min-w-0 flex-1 flex-col gap-1.5 p-4', row && 'py-3.5')}>
         <h3 className="line-clamp-2 text-body-lg font-semibold leading-snug text-ink">
-          <Link to={`/items/${item.id}`} className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-3 focus-visible:after:outline-primary/40">
+          <Link to={paths.item(item.id)} className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-3 focus-visible:after:outline-primary/40">
             {item.name}
           </Link>
         </h3>

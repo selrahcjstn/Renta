@@ -4,6 +4,7 @@ import { formatDistance } from '../../../shared/lib/format';
 import type { Shop } from '../../../shared/types';
 import { itemsOfShop } from '../catalog';
 import { ShopCover, ShopLogo } from './Placeholders';
+import { paths } from '../../../shared/routing/paths';
 
 /** Shop card (design.md 10.7). Ratings appear only when backed by real reviews. */
 export function ShopCard({ shop, km }: { shop: Shop; km: number }) {
@@ -14,7 +15,7 @@ export function ShopCard({ shop, km }: { shop: Shop; km: number }) {
       <ShopLogo shop={shop} className="absolute left-4 top-16 size-12 rounded-md text-body-lg ring-4 ring-surface" />
       <div className="px-4 pb-4 pt-8">
         <h3 className="truncate text-body-lg font-semibold text-ink">
-          <Link to={`/shops/${shop.id}`} className="outline-none after:absolute after:inset-0">
+          <Link to={paths.shop(shop.id)} className="outline-none after:absolute after:inset-0">
             {shop.name}
           </Link>
         </h3>

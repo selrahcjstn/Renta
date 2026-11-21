@@ -1,3 +1,6 @@
+import mapArt from '../../../assets/map/discovery-map.svg';
+import pinSelectedArt from '../../../assets/map/map-pin-selected.svg';
+import pinArt from '../../../assets/map/map-pin.svg';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { cx } from '../../../shared/lib/cx';
 import type { Shop } from '../../../shared/types';
@@ -33,29 +36,7 @@ export function DiscoveryMap({ shops, selectedId, onSelect, className, interacti
 
   return (
     <div className={cx('relative overflow-hidden bg-[#f3eefa]', className)}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
-        <defs>
-          <linearGradient id="map-land" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#f7f3fc" />
-            <stop offset="1" stopColor="#fdf1ee" />
-          </linearGradient>
-        </defs>
-        <rect width="100" height="100" fill="url(#map-land)" />
-        <path d="M0 30 C18 26 22 44 40 42 C58 40 62 22 80 26 C90 28 95 34 100 33 L100 0 L0 0 Z" fill="#efe9fa" />
-        <path d="M60 100 C62 84 74 78 84 80 C92 82 96 76 100 72 L100 100 Z" fill="#e3f3ea" />
-        <path d="M6 70 C14 64 22 70 24 78 C26 86 16 92 8 88 C2 85 0 76 6 70 Z" fill="#e3f3ea" />
-        <path d="M-2 56 C14 52 22 62 34 60 C48 58 52 70 66 68 C80 66 86 56 102 58" stroke="#cfe0fb" strokeWidth="3.2" fill="none" strokeLinecap="round" />
-        <g stroke="#ffffff" strokeLinecap="round" fill="none">
-          <path d="M0 46 C30 48 52 34 100 40" strokeWidth="2.2" />
-          <path d="M28 0 C34 30 30 62 44 100" strokeWidth="2.2" />
-          <path d="M72 0 C66 28 74 60 66 100" strokeWidth="1.6" />
-          <path d="M0 82 C30 76 62 90 100 84" strokeWidth="1.4" />
-          <path d="M50 40 L88 70" strokeWidth="1.2" />
-        </g>
-        <g stroke="#e6def0" strokeWidth="0.4" fill="none">
-          <path d="M0 20 H100 M0 64 H100 M14 0 V100 M58 0 V100 M86 0 V100" />
-        </g>
-      </svg>
+      <img src={mapArt} alt="" draggable={false} className="absolute inset-0 size-full select-none object-fill" />
 
       {inside(me) && (
         <span
@@ -74,11 +55,12 @@ export function DiscoveryMap({ shops, selectedId, onSelect, className, interacti
         if (!inside(point)) return null;
         const selected = shop.id === selectedId;
         const pin = (
-          <svg viewBox="0 0 40 48" className={cx('drop-shadow-[0_6px_8px_rgba(201,47,58,0.35)] transition-transform duration-200 ease-bounce', selected ? 'size-12 -translate-y-1' : 'size-9')} aria-hidden>
-            <path d="M20 2 C10 2 3 9.5 3 19 C3 31 20 46 20 46 C20 46 37 31 37 19 C37 9.5 30 2 20 2 Z" fill={selected ? '#c92f3a' : '#e9434b'} />
-            <path d="M11 11 C13.5 8 17 6.8 20.5 7" stroke="#fff" strokeOpacity="0.5" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-            <circle cx="20" cy="19" r="7" fill="#fff" />
-          </svg>
+          <img
+            src={selected ? pinSelectedArt : pinArt}
+            alt=""
+            draggable={false}
+            className={cx('drop-shadow-[0_6px_8px_rgba(201,47,58,0.35)] transition-transform duration-200 ease-bounce', selected ? 'size-12 -translate-y-1' : 'size-9')}
+          />
         );
         return interactive ? (
           <button

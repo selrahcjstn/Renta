@@ -6,6 +6,7 @@ import { ButtonLink } from '../../../shared/ui/Button';
 import { EmptyState } from '../../../shared/ui/States';
 import { getItem, getShop } from '../../catalog/catalog';
 import { ShopLogo } from '../../catalog/components/Placeholders';
+import { paths } from '../../../shared/routing/paths';
 
 /** Messaging inbox (design.md 12.7). */
 export function MessagesPage() {
@@ -20,7 +21,7 @@ export function MessagesPage() {
         <EmptyState
           title="No messages yet."
           description="Message a shop from any item or shop page to ask about availability."
-          action={<ButtonLink to="/search" variant="secondary">Browse items</ButtonLink>}
+          action={<ButtonLink to={paths.search} variant="secondary">Browse items</ButtonLink>}
         />
       ) : (
         <ul className="surface-card mt-4 divide-y divide-line overflow-hidden">
@@ -31,7 +32,7 @@ export function MessagesPage() {
             if (!shop) return null;
             return (
               <li key={c.id}>
-                <Link to={`/messages/${c.id}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-canvas">
+                <Link to={paths.conversation(c.id)} className="flex items-center gap-3 p-4 transition-colors hover:bg-canvas">
                   <ShopLogo shop={shop} className="size-12 rounded-full text-body-lg" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">

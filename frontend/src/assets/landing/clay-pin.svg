@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+  <defs>
+    <radialGradient id="pin-body" cx="34%" cy="26%" r="80%">
+      <stop offset="0" stop-color="#ff9a96"/>
+      <stop offset="0.5" stop-color="#ec4a52"/>
+      <stop offset="1" stop-color="#b8242f"/>
+    </radialGradient>
+    <radialGradient id="pin-hole" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffe3e1"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#e9e3ff" stop-opacity="0.65"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+  <ellipse cx="100" cy="186" rx="78" ry="22" fill="url(#ring)" stroke="#ffffff" stroke-width="2"/>
+  <ellipse cx="100" cy="186" rx="54" ry="14" fill="none" stroke="#f3b8b6" stroke-width="2" opacity="0.8"/>
+  <ellipse cx="100" cy="186" rx="30" ry="8" fill="#c92f3a" opacity="0.25" filter="url(#blur)"/>
+  <path d="M100 20 C64 20 38 46 38 80 C38 124 100 178 100 178 C100 178 162 124 162 80 C162 46 136 20 100 20 Z" fill="url(#pin-body)"/>
+  <ellipse cx="78" cy="48" rx="20" ry="10" fill="#ffffff" opacity="0.45" filter="url(#blur)" transform="rotate(-25 78 48)"/>
+  <circle cx="100" cy="80" r="24" fill="url(#pin-hole)"/>
+  <circle cx="100" cy="80" r="24" fill="none" stroke="#b8242f" stroke-opacity="0.18" stroke-width="3"/>
+</svg>

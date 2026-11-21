@@ -5,6 +5,7 @@ import { BrandLogo } from '../../shared/brand/BrandLogo';
 import { cx } from '../../shared/lib/cx';
 import { unreadCount } from '../../features/catalog/catalog';
 import { LocationPicker } from '../../features/catalog/components/LocationPicker';
+import { paths } from '../../shared/routing/paths';
 
 interface NavItem {
   to: string;
@@ -16,11 +17,11 @@ interface NavItem {
 /** Mobile primary navigation, in the order design.md 10.9 sets. */
 function navItems(): NavItem[] {
   return [
-    { to: '/', label: 'Home', icon: House },
-    { to: '/explore', label: 'Explore', icon: Compass },
-    { to: '/messages', label: 'Messages', icon: MessageCircle, badge: unreadCount() },
-    { to: '/rentals', label: 'Rentals', icon: CalendarClock },
-    { to: '/profile', label: 'Profile', icon: UserRound },
+    { to: paths.home, label: 'Home', icon: House },
+    { to: paths.explore, label: 'Explore', icon: Compass },
+    { to: paths.messages, label: 'Messages', icon: MessageCircle, badge: unreadCount() },
+    { to: paths.rentals, label: 'Rentals', icon: CalendarClock },
+    { to: paths.profile, label: 'Profile', icon: UserRound },
   ];
 }
 
@@ -28,7 +29,7 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const items = navItems();
   // Full-bleed pages (the map, a chat) manage their own height and hide the floating nav's padding.
-  const fullBleed = pathname === '/explore' || /^\/messages\/.+/.test(pathname);
+  const fullBleed = pathname === paths.explore || pathname.startsWith(`${paths.messages}/`);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -41,7 +42,7 @@ export function AppLayout() {
       </a>
       <header className="sticky top-0 z-30 hidden border-b border-line/70 bg-canvas/85 backdrop-blur-md md:block">
         <div className="page flex h-18 items-center gap-6">
-          <Link to="/" aria-label="Renta home" className="rounded-md">
+          <Link to={paths.home} aria-label="Renta home" className="rounded-md">
             <BrandLogo />
           </Link>
           <LocationPicker className="ml-2" />
@@ -50,7 +51,7 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
+                end={item.to === paths.home}
                 className={({ isActive }) =>
                   cx(
                     'relative inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-label font-semibold transition-colors',
@@ -80,7 +81,7 @@ export function AppLayout() {
           <NavLink
             key={item.to}
             to={item.to}
-            end={item.to === '/'}
+            end={item.to === paths.home}
             className={({ isActive }) =>
               cx(
                 'relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-micro font-semibold transition-colors duration-200',

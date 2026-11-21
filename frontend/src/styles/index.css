@@ -242,3 +242,110 @@
     transform: scale(1);
   }
 }
+
+/* ---------- Landing page (features/landing) ---------- */
+@layer components {
+  /* Soft multi-stop "mesh" atmosphere: peach, lavender and a hint of coral. */
+  .mesh-bg {
+    background:
+      radial-gradient(60% 50% at 12% 10%, rgba(255, 183, 165, 0.55) 0%, transparent 60%),
+      radial-gradient(50% 45% at 88% 6%, rgba(201, 196, 244, 0.65) 0%, transparent 60%),
+      radial-gradient(45% 40% at 70% 60%, rgba(255, 119, 123, 0.18) 0%, transparent 65%),
+      radial-gradient(60% 50% at 20% 85%, rgba(239, 237, 255, 0.9) 0%, transparent 60%),
+      var(--color-canvas);
+  }
+
+  .text-gradient {
+    background: linear-gradient(120deg, #e9434b 0%, #ff777b 45%, #a58ff0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Elements fade up the first time they scroll into view (useReveal). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 700ms var(--ease-enter),
+      transform 700ms var(--ease-enter);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal[data-shown='true'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Pointer parallax: a layer moves by --depth times the pointer offset set on .parallax-root. */
+  .parallax-layer {
+    transform: translate3d(
+      calc(var(--px, 0) * var(--depth, 10) * 1px),
+      calc(var(--py, 0) * var(--depth, 10) * 1px),
+      0
+    );
+    transition: transform 400ms var(--ease-standard);
+  }
+
+  .marquee {
+    animation: marquee 38s linear infinite;
+  }
+
+  .marquee-mask {
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+
+  .glow-ring {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.8) inset,
+      0 30px 80px -20px rgba(233, 67, 75, 0.35),
+      0 18px 40px -18px rgba(91, 75, 181, 0.25);
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(60%) rotateX(-40deg);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.animate-word {
+  display: inline-block;
+  animation: word-in 600ms var(--ease-bounce) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .parallax-layer {
+    transform: none;
+  }
+}

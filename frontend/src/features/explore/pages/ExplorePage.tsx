@@ -13,6 +13,7 @@ import { SearchBar } from '../../catalog/components/SearchBar';
 import { ShopCard } from '../../catalog/components/ShopCard';
 import { ShopLogo } from '../../catalog/components/Placeholders';
 import { DiscoveryMap } from '../components/DiscoveryMap';
+import { paths, searchPath } from '../../../shared/routing/paths';
 
 const RADII = [5, 10, 25] as const;
 
@@ -26,7 +27,7 @@ export function ExplorePage() {
 
   const results = shopsByDistance(location, radius);
   const selected = results.find((r) => r.shop.id === selectedId) ?? null;
-  const search = (text: string) => void navigate(text ? `/search?q=${encodeURIComponent(text)}` : '/search');
+  const search = (text: string) => void navigate(text ? searchPath({ q: text }) : paths.search);
 
   const controls = (
     <div className="flex flex-col gap-2">
@@ -118,7 +119,7 @@ export function ExplorePage() {
               </p>
             </div>
             <Link
-              to={`/shops/${selected.shop.id}`}
+              to={paths.shop(selected.shop.id)}
               aria-label={`View ${selected.shop.name}`}
               className={cx('clay-button grid size-11 shrink-0 place-items-center rounded-md')}
             >

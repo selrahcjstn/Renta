@@ -12,6 +12,7 @@ import { useToast } from '../../../shared/ui/Toast';
 import { useCategories } from '../../catalog/api/categories';
 import { conversationForShop, getItem, getShop, shopDistance } from '../../catalog/catalog';
 import { ItemThumb, ShopLogo } from '../../catalog/components/Placeholders';
+import { paths } from '../../../shared/routing/paths';
 
 /** Item details (design.md 12.6): everything a renter needs before sending a request. */
 export function ItemPage() {
@@ -42,7 +43,7 @@ export function ItemPage() {
       <div className="relative">
         <ItemThumb categorySlug={item.categorySlug} muted={!available} size="lg" className="aspect-square md:aspect-[4/3.4] md:rounded-2xl" />
         <div className="absolute inset-x-4 top-4 flex justify-between md:hidden">
-          <BackButton fallback="/search" tone="glass" />
+          <BackButton fallback={paths.search} tone="glass" />
           <IconButton tone="glass" label="Copy link" icon={<Share2 className="size-5" aria-hidden />} onClick={() => void share()} />
         </div>
         <p className="glass-panel absolute bottom-4 right-4 rounded-full px-3 py-1 text-caption font-semibold">
@@ -63,7 +64,7 @@ export function ItemPage() {
           </p>
         )}
 
-        <Link to={`/shops/${shop.id}`} className="surface-card group mt-5 flex items-center gap-3 p-3 transition-shadow hover:shadow-floating">
+        <Link to={paths.shop(shop.id)} className="surface-card group mt-5 flex items-center gap-3 p-3 transition-shadow hover:shadow-floating">
           <ShopLogo shop={shop} className="size-12 rounded-md text-body-lg" />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{shop.name}</span>
@@ -107,7 +108,7 @@ export function ItemPage() {
         {/* Actions: sticky on phones, inline on desktop */}
         <div className="glass-panel fixed inset-x-3 bottom-24 z-30 flex gap-2 rounded-xl p-2 md:static md:mt-6 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
           <ButtonLink
-            to={conversation ? `/messages/${conversation.id}` : '/messages'}
+            to={conversation ? paths.conversation(conversation.id) : paths.messages}
             variant="secondary"
             className="min-w-0 flex-1 px-3 max-md:text-body"
             icon={<MessageCircle className="size-5 text-primary" aria-hidden />}
@@ -115,7 +116,7 @@ export function ItemPage() {
             Message owner
           </ButtonLink>
           {available ? (
-            <ButtonLink to={`/items/${item.id}/request`} className="min-w-0 flex-[1.2] px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
+            <ButtonLink to={paths.requestItem(item.id)} className="min-w-0 flex-[1.2] px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
               Rent request
             </ButtonLink>
           ) : (

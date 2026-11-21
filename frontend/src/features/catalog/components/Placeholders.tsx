@@ -1,4 +1,5 @@
 import { Store } from 'lucide-react';
+import storefrontArt from '../../../assets/illustrations/storefront.svg';
 import { cx } from '../../../shared/lib/cx';
 import type { Shop } from '../../../shared/types';
 import { CategoryIcon } from '../../../shared/ui/CategoryIcon';
@@ -85,15 +86,7 @@ export function ShopCover({ shop, className }: { shop: Shop; className?: string 
         background: `linear-gradient(135deg, hsl(${shop.hue} 85% 94%), hsl(${(shop.hue + 40) % 360} 70% 90%))`,
       }}
     >
-      <svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full">
-        <circle cx="330" cy="40" r="70" fill="#fff" opacity="0.35" />
-        <rect x="40" y="70" width="140" height="90" rx="14" fill="#fff" opacity="0.7" />
-        <path d="M32 74 L188 74 L176 48 L44 48 Z" fill={`hsl(${shop.hue} 65% 60%)`} opacity="0.85" />
-        <rect x="62" y="96" width="44" height="64" rx="8" fill={`hsl(${shop.hue} 50% 85%)`} />
-        <rect x="118" y="96" width="44" height="34" rx="8" fill={`hsl(${shop.hue} 50% 88%)`} />
-        <rect x="210" y="100" width="90" height="60" rx="12" fill="#fff" opacity="0.5" />
-        <circle cx="350" cy="140" r="26" fill={`hsl(${(shop.hue + 120) % 360} 45% 72%)`} opacity="0.6" />
-      </svg>
+      <img src={storefrontArt} alt="" draggable={false} className="absolute inset-0 size-full select-none object-cover object-bottom" />
     </div>
   );
 }

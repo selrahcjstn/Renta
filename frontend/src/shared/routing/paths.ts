@@ -1,0 +1,35 @@
+/**
+ * Every URL in the app, in one place. Pages link with these helpers instead of typing paths,
+ * so a route can move without hunting through components. The route table is in app/router.tsx.
+ *
+ *   /                 marketing landing page (public)
+ *   /welcome          onboarding
+ *   /app/...          the marketplace app
+ */
+const APP = '/app';
+
+export const paths = {
+  landing: '/',
+  welcome: '/welcome',
+
+  home: APP,
+  explore: `${APP}/explore`,
+  search: `${APP}/search`,
+  shop: (id: string) => `${APP}/shops/${encodeURIComponent(id)}`,
+  item: (id: string) => `${APP}/items/${encodeURIComponent(id)}`,
+  requestItem: (id: string) => `${APP}/items/${encodeURIComponent(id)}/request`,
+  messages: `${APP}/messages`,
+  conversation: (id: string) => `${APP}/messages/${encodeURIComponent(id)}`,
+  rentals: `${APP}/rentals`,
+  rental: (id: string) => `${APP}/rentals/${encodeURIComponent(id)}`,
+  profile: `${APP}/profile`,
+} as const;
+
+/** `paths.search` with query parameters, skipping empty ones. */
+export function searchPath(params: { q?: string | null; category?: string | null } = {}): string {
+  const query = new URLSearchParams();
+  if (params.q) query.set('q', params.q);
+  if (params.category) query.set('category', params.category);
+  const text = query.toString();
+  return text ? `${paths.search}?${text}` : paths.search;
+}

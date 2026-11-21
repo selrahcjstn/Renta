@@ -10,6 +10,7 @@ import { StatusChip } from '../../../shared/ui/StatusChip';
 import { getItem, getShop } from '../../catalog/catalog';
 import { ItemThumb } from '../../catalog/components/Placeholders';
 import { isClosed } from '../timeline';
+import { paths } from '../../../shared/routing/paths';
 
 /** My rentals: active requests and rentals first, history second (PRD TRACK-07). */
 export function RentalsPage() {
@@ -42,7 +43,7 @@ export function RentalsPage() {
           pose={tab === 'active' ? 'sleepy' : 'empty'}
           title={tab === 'active' ? 'No active rentals.' : 'No past rentals yet.'}
           description="When you send a rental request, you can follow it here."
-          action={<ButtonLink to="/search" variant="secondary">Find something to rent</ButtonLink>}
+          action={<ButtonLink to={paths.search} variant="secondary">Find something to rent</ButtonLink>}
         />
       ) : (
         <ul role="tabpanel" className="mt-4 flex flex-col gap-3">
@@ -52,7 +53,7 @@ export function RentalsPage() {
             if (!item || !shop) return null;
             return (
               <li key={rental.id}>
-                <Link to={`/rentals/${rental.id}`} className="surface-card group flex items-center gap-3 p-3 transition-shadow hover:shadow-floating">
+                <Link to={paths.rental(rental.id)} className="surface-card group flex items-center gap-3 p-3 transition-shadow hover:shadow-floating">
                   <ItemThumb categorySlug={item.categorySlug} className="size-18 shrink-0 rounded-md" />
                   <span className="min-w-0 flex-1">
                     <StatusChip status={rental.status} />

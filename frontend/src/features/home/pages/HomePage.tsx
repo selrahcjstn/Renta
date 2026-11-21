@@ -1,6 +1,6 @@
 import { ArrowRight, Map as MapIcon } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
-import { PipMascot } from '../../../shared/brand/PipMascot';
+import { PipAvatar, PipMascot } from '../../../shared/brand/PipMascot';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { ButtonLink } from '../../../shared/ui/Button';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
@@ -13,6 +13,7 @@ import { LocationPicker } from '../../catalog/components/LocationPicker';
 import { SearchBar } from '../../catalog/components/SearchBar';
 import { ShopCard } from '../../catalog/components/ShopCard';
 import { DiscoveryMap } from '../../explore/components/DiscoveryMap';
+import { paths, searchPath } from '../../../shared/routing/paths';
 
 const NEARBY_KM = 25;
 
@@ -31,10 +32,7 @@ export function HomePage() {
   const recent = recentItems(6);
 
   const search = (text: string, category?: string | null) => {
-    const params = new URLSearchParams();
-    if (text) params.set('q', text);
-    if (category) params.set('category', category);
-    void navigate(`/search?${params.toString()}`);
+    void navigate(searchPath({ q: text, category }));
   };
 
   return (
@@ -42,7 +40,7 @@ export function HomePage() {
       {/* Greeting with Pip on a small clay stage */}
       <section className="flex items-center gap-3">
         <span className="clay-panel grid size-14 shrink-0 place-items-center rounded-lg">
-          <PipMascot pose="default" variant="avatar" className="w-12" animated={false} />
+          <PipAvatar pose="default" className="w-12" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-caption text-ink-soft">{greeting()}</p>
@@ -73,13 +71,13 @@ export function HomePage() {
       </section>
 
       <section className="mt-8" aria-labelledby="nearby-title">
-        <SectionHeader id="nearby-title" title="Nearby shops" action={{ to: '/explore', label: 'See map' }} />
+        <SectionHeader id="nearby-title" title="Nearby shops" action={{ to: paths.explore, label: 'See map' }} />
         {nearby.length === 0 ? (
           <EmptyState
             pose="searching"
             title="Nothing nearby yet."
             description="Try a wider search area or pick another location."
-            action={<ButtonLink to="/explore" variant="secondary">Open the map</ButtonLink>}
+            action={<ButtonLink to={paths.explore} variant="secondary">Open the map</ButtonLink>}
           />
         ) : (
           <div className="scrollbar-none -mx-[var(--page-gutter)] flex gap-4 overflow-x-auto px-[var(--page-gutter)] pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
@@ -91,7 +89,7 @@ export function HomePage() {
       </section>
 
       <section className="mt-8" aria-labelledby="recent-title">
-        <SectionHeader id="recent-title" title="Recently added" action={{ to: '/search', label: 'See all' }} />
+        <SectionHeader id="recent-title" title="Recently added" action={{ to: paths.search, label: 'See all' }} />
         <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
           {recent.map((item) => {
             const shop = getShop(item.shopId)!;
@@ -102,7 +100,7 @@ export function HomePage() {
 
       {/* Map preview card with a glass caption */}
       <section className="mt-8" aria-labelledby="map-title">
-        <Link to="/explore" className="group relative block overflow-hidden rounded-xl border border-line">
+        <Link to={paths.explore} className="group relative block overflow-hidden rounded-xl border border-line">
           <DiscoveryMap shops={SHOPS} selectedId={null} onSelect={() => undefined} interactive={false} className="h-48 md:h-60" />
           <div className="glass-panel absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-lg p-3 md:inset-x-auto md:left-4 md:w-96">
             <span className="grid size-11 place-items-center rounded-md bg-primary text-white">

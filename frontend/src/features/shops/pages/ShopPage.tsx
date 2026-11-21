@@ -11,6 +11,7 @@ import { conversationForShop, getShop, itemsOfShop, shopDistance } from '../../c
 import { ItemCard } from '../../catalog/components/ItemCard';
 import { ShopCover, ShopLogo } from '../../catalog/components/Placeholders';
 import { NotFoundPage } from '../../../shared/pages/NotFoundPage';
+import { paths } from '../../../shared/routing/paths';
 
 const TABS = ['Items', 'Reviews', 'About'] as const;
 type Tab = (typeof TABS)[number];
@@ -31,7 +32,7 @@ export function ShopPage() {
     <div className="md:page md:pt-6">
       <div className="relative">
         <ShopCover shop={shop} className="h-44 md:h-56 md:rounded-2xl" />
-        <BackButton fallback="/explore" tone="glass" className="absolute left-4 top-4 md:hidden" />
+        <BackButton fallback={paths.explore} tone="glass" className="absolute left-4 top-4 md:hidden" />
       </div>
 
       <div className="page md:px-0">
@@ -61,7 +62,7 @@ export function ShopPage() {
             </div>
           </div>
           <ButtonLink
-            to={conversation ? `/messages/${conversation.id}` : '/messages'}
+            to={conversation ? paths.conversation(conversation.id) : paths.messages}
             variant="secondary"
             icon={<MessageCircle className="size-5 text-primary" aria-hidden />}
           >

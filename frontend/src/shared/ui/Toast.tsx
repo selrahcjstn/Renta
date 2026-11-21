@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { PipMascot } from '../brand/PipMascot';
+import { PipAvatar } from '../brand/PipMascot';
 
 interface Toast {
   id: number;
@@ -55,7 +55,7 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
       className="glass-panel pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-lg py-2 pl-2 pr-2 animate-pop"
     >
       <span className="clay-panel grid size-11 shrink-0 place-items-center rounded-md">
-        <PipMascot pose="excited" variant="avatar" animated={false} className="w-9" />
+        <PipAvatar pose="excited" className="w-9" />
       </span>
       <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden />
       <p className="flex-1 text-body font-medium text-ink">{toast.message}</p>

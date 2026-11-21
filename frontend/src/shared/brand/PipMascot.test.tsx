@@ -1,45 +1,33 @@
 import { render, screen } from '@testing-library/react';
-import { PipMascot, type PipPose } from './PipMascot';
+import { PipAvatar, PipMascot, pipUrl, type PipPose } from './PipMascot';
 
-const POSES: PipPose[] = [
-  'default',
-  'discovering',
-  'searching',
-  'thinking',
-  'excited',
-  'success',
-  'waiting',
-  'error',
-  'empty',
-  'sleepy',
-];
+const POSES: PipPose[] = ['default', 'discovering', 'searching', 'thinking', 'excited', 'success', 'waiting', 'error', 'empty', 'sleepy'];
 
 describe('PipMascot', () => {
-  it.each(POSES)('draws the %s pose', (pose) => {
-    const { container } = render(<PipMascot pose={pose} />);
-    expect(container.querySelector('svg')).toBeInTheDocument();
+  it.each(POSES)('has a drawing for the %s pose', (pose) => {
+    expect(pipUrl(`pip-${pose}`)).toBeTruthy();
   });
 
-  it('is hidden from assistive technology unless it carries meaning', () => {
+  it('is decoration (empty alt) unless it carries meaning', () => {
     const { container, rerender } = render(<PipMascot />);
-    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('img')).toHaveAttribute('alt', '');
     rerender(<PipMascot label="Pip waving hello" />);
     expect(screen.getByRole('img', { name: 'Pip waving hello' })).toBeInTheDocument();
   });
 
-  it('gives every instance its own gradient ids, so two Pips on a page do not clash', () => {
-    const { container } = render(
-      <>
-        <PipMascot />
-        <PipMascot pose="success" />
-      </>,
-    );
-    const ids = [...container.querySelectorAll('[id]')].map((el) => el.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  it('floats by default and can sit still', () => {
+    const { container, rerender } = render(<PipMascot />);
+    expect(container.querySelector('img')).toHaveClass('animate-float');
+    rerender(<PipMascot float={false} />);
+    expect(container.querySelector('img')).not.toHaveClass('animate-float');
   });
 
-  it('crops to the head for the avatar variant and drops hand-held props', () => {
-    const { container } = render(<PipMascot pose="discovering" variant="avatar" />);
-    expect(container.querySelector('svg')).toHaveAttribute('viewBox', '34 4 172 172');
+  it('draws the head-only avatar', () => {
+    const { container } = render(<PipAvatar pose="excited" />);
+    expect(container.querySelector('img')?.getAttribute('src')).toContain('pip-avatar-excited');
+  });
+
+  it('fails loudly for a missing drawing', () => {
+    expect(() => pipUrl('pip-dancing')).toThrow('Missing Pip asset');
   });
 });

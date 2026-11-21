@@ -2,6 +2,7 @@ import { ArrowRight, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../../../shared/brand/BrandLogo';
 import { PipMascot } from '../../../shared/brand/PipMascot';
 import { ButtonLink } from '../../../shared/ui/Button';
+import { paths } from '../../../shared/routing/paths';
 
 const POINTS = [
   { icon: MapPin, title: 'Nearby first', text: 'Shops and items around the area you choose.' },
@@ -54,11 +55,11 @@ export function WelcomePage() {
           </ul>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink to="/" className="sm:min-w-48">
+            <ButtonLink to={paths.home} className="sm:min-w-48">
               Get started
               <ArrowRight className="size-5" aria-hidden />
             </ButtonLink>
-            <ButtonLink to="/profile" variant="secondary">
+            <ButtonLink to={paths.profile} variant="secondary">
               Sign in
             </ButtonLink>
           </div>

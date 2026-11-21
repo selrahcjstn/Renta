@@ -11,6 +11,7 @@ import { useToast } from '../../../shared/ui/Toast';
 import { getItem, getShop } from '../../catalog/catalog';
 import { ItemThumb } from '../../catalog/components/Placeholders';
 import { MESSAGE_MAX, requestEstimate, toLocalInput, validateRequest, type RequestErrors, type RequestInput } from '../request';
+import { paths } from '../../../shared/routing/paths';
 
 const tomorrowAt10 = () => {
   const d = new Date();
@@ -53,14 +54,14 @@ export function RentalRequestPage() {
     // Sample flow until POST /api/rental-requests exists.
     setTimeout(() => {
       toast.show('Request sent! You can follow up in messages.');
-      void navigate('/rentals');
+      void navigate(paths.rentals);
     }, 700);
   }
 
   return (
     <div className="page max-w-2xl pt-5 md:pt-8">
       <div className="flex items-center gap-3">
-        <BackButton fallback={`/items/${item.id}`} />
+        <BackButton fallback={paths.item(item.id)} />
         <h1 className="text-h3 font-bold tracking-tight">Request to rent</h1>
       </div>
 
