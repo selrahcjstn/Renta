@@ -1,0 +1,244 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-body text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  /* One focus ring for every interactive element (design.md section 15). */
+  :focus-visible {
+    outline: 3px solid rgba(233, 67, 75, 0.38);
+    outline-offset: 3px;
+  }
+
+  /* Reduced motion: loops stop and transitions finish at once (design.md section 11). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Solid content surface: item cards, agreements, lists (design.md 10.6, 12.9). */
+  .surface-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Glass: only for floating layers over maps, hero art or images (design.md section 7). */
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: var(--shadow-floating);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+  }
+
+  /* Mostly opaque fallback where blur is unsupported, so text stays readable. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.96);
+    }
+  }
+
+  /* Clay: mascot stages, selected controls, feature cards (design.md section 6). */
+  .clay-panel {
+    background: var(--color-clay);
+    box-shadow: var(--shadow-clay);
+  }
+
+  .clay-button {
+    color: #fff;
+    background: var(--gradient-button);
+    box-shadow:
+      0 8px 16px rgba(217, 52, 64, 0.22),
+      inset 0 2px 2px rgba(255, 255, 255, 0.28);
+    transition:
+      transform var(--duration-normal) var(--ease-standard),
+      box-shadow var(--duration-normal) var(--ease-standard),
+      opacity var(--duration-normal) var(--ease-standard);
+  }
+
+  .clay-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow:
+      0 12px 22px rgba(217, 52, 64, 0.25),
+      inset 0 2px 2px rgba(255, 255, 255, 0.28);
+  }
+
+  .clay-button:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+    box-shadow: 0 3px 8px rgba(217, 52, 64, 0.2);
+  }
+
+  .bg-discovery {
+    background: var(--gradient-discovery);
+  }
+
+  .bg-warm {
+    background: var(--gradient-warm);
+  }
+
+  .bg-lavender-soft {
+    background: var(--gradient-lavender);
+  }
+
+  .bg-brand {
+    background: var(--gradient-brand);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .page {
+    width: 100%;
+    max-width: var(--content-max);
+    margin-inline: auto;
+    padding-inline: var(--page-gutter);
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, #f1edf5 0%, #f8f6fa 50%, #f1edf5 100%);
+    background-size: 200% 100%;
+    animation: skeleton 1.4s ease-in-out infinite;
+  }
+}
+
+@layer utilities {
+  .animate-float {
+    animation: pip-float 4.2s ease-in-out infinite;
+  }
+
+  .animate-rise {
+    animation: rise var(--duration-medium) var(--ease-enter) both;
+  }
+
+  .animate-pop {
+    animation: pop var(--duration-medium) var(--ease-bounce) both;
+  }
+}
+
+/* Pip's small, purposeful motions (design.md 8.4): float, blink, tail sway, wave. */
+.pip-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pip-blink 5.5s infinite;
+}
+
+.pip-tail {
+  transform-box: fill-box;
+  transform-origin: 10% 90%;
+  animation: pip-tail 3.2s ease-in-out infinite;
+}
+
+.pip-wave {
+  transform-box: fill-box;
+  transform-origin: 85% 90%;
+  animation: pip-wave 1.6s ease-in-out 3;
+}
+
+@keyframes pip-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pip-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes pip-tail {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes pip-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

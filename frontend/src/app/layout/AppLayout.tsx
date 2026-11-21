@@ -1,0 +1,119 @@
+import { CalendarClock, Compass, House, MessageCircle, UserRound, type LucideIcon } from 'lucide-react';
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { BrandLogo } from '../../shared/brand/BrandLogo';
+import { cx } from '../../shared/lib/cx';
+import { unreadCount } from '../../features/catalog/catalog';
+import { LocationPicker } from '../../features/catalog/components/LocationPicker';
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: number;
+}
+
+/** Mobile primary navigation, in the order design.md 10.9 sets. */
+function navItems(): NavItem[] {
+  return [
+    { to: '/', label: 'Home', icon: House },
+    { to: '/explore', label: 'Explore', icon: Compass },
+    { to: '/messages', label: 'Messages', icon: MessageCircle, badge: unreadCount() },
+    { to: '/rentals', label: 'Rentals', icon: CalendarClock },
+    { to: '/profile', label: 'Profile', icon: UserRound },
+  ];
+}
+
+export function AppLayout() {
+  const { pathname } = useLocation();
+  const items = navItems();
+  // Full-bleed pages (the map, a chat) manage their own height and hide the floating nav's padding.
+  const fullBleed = pathname === '/explore' || /^\/messages\/.+/.test(pathname);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  return (
+    <div className="min-h-dvh">
+      <a href="#main" className="sr-only z-50 rounded-md bg-surface px-4 py-2 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-30 hidden border-b border-line/70 bg-canvas/85 backdrop-blur-md md:block">
+        <div className="page flex h-18 items-center gap-6">
+          <Link to="/" aria-label="Renta home" className="rounded-md">
+            <BrandLogo />
+          </Link>
+          <LocationPicker className="ml-2" />
+          <nav aria-label="Primary" className="ml-auto flex items-center gap-1">
+            {items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  cx(
+                    'relative inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-label font-semibold transition-colors',
+                    isActive ? 'bg-primary-tint text-primary-dark' : 'text-ink-soft hover:text-ink',
+                  )
+                }
+              >
+                <item.icon className="size-4.5" aria-hidden />
+                {item.label}
+                {!!item.badge && <Badge count={item.badge} className="static ml-0.5" />}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      <main id="main" className={cx(!fullBleed && 'pb-32 md:pb-16')}>
+        <Outlet />
+      </main>
+
+      <nav
+        aria-label="Primary"
+        className="glass-panel fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-stretch justify-between rounded-xl px-1.5 py-1.5 md:hidden"
+        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        {items.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            className={({ isActive }) =>
+              cx(
+                'relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-micro font-semibold transition-colors duration-200',
+                isActive ? 'bg-primary-tint text-primary' : 'text-ink-soft',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span className="relative">
+                  <item.icon className="size-5.5" strokeWidth={isActive ? 2.3 : 1.9} aria-hidden />
+                  {!!item.badge && <Badge count={item.badge} />}
+                </span>
+                {item.label}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function Badge({ count, className }: { count: number; className?: string }) {
+  return (
+    <span
+      className={cx(
+        'absolute -right-2.5 -top-1.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white',
+        className,
+      )}
+    >
+      {count}
+      <span className="sr-only"> unread</span>
+    </span>
+  );
+}

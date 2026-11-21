@@ -171,7 +171,7 @@ Follow `docs/design.md` as the source of truth.
 ### Mascot
 
 The proposed mascot is Pip the Fox. Pip is drawn as an SVG component in
-`frontend/src/components/brand/PipMascot.tsx`.
+`frontend/src/shared/brand/PipMascot.tsx`.
 
 Maintain consistent:
 - Character proportions
