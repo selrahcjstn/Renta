@@ -1052,8 +1052,9 @@ requirement.
   Image storage                       Cloudinary or compatible object
                                       storage
 
-  Maps                                Google Maps Platform or
-                                      OpenStreetMap-based provider
+  Maps                                MapTiler (OpenStreetMap-based
+                                      tiles and geocoding) rendered with
+                                      MapLibre GL JS
 
   Deployment                          Vercel for frontend; Render or
                                       another suitable host for API and
@@ -1297,8 +1298,9 @@ database schema and detailed UI:
     shop have multiple staff accounts?
 3.  **Geographic coverage:** Will the first release target one
     city/municipality, a province, or the entire Philippines?
-4.  **Location provider:** Will the project use Google Maps Platform or
-    an OpenStreetMap-based solution?
+4.  **Location provider:** *Decided:* MapTiler (OpenStreetMap-based) with
+    MapLibre GL JS. The web app falls back to a built-in illustrated map
+    when no key is configured or the map cannot load.
 5.  **Rental pricing:** Which rate units are required: hourly, daily,
     weekly, or monthly?
 6.  **Deposits:** Should owners be able to specify refundable deposits

@@ -349,3 +349,38 @@
     transform: none;
   }
 }
+
+/* ---------- Live map (features/explore/components/LiveMap.tsx) ---------- */
+.live-map .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: var(--shadow-floating);
+  backdrop-filter: blur(14px);
+}
+
+.live-map .maplibregl-ctrl-group button {
+  width: 40px;
+  height: 40px;
+}
+
+.live-map .maplibregl-ctrl-attrib {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  font-family: inherit;
+  font-size: 11px;
+}
+
+/* A faint warm tint so MapTiler's pale Dataviz tiles sit inside the peach/lavender palette. */
+.live-map .maplibregl-canvas {
+  filter: sepia(0.05) saturate(1.15) hue-rotate(-12deg);
+}
+
+/* Keep map controls and attribution above the floating bottom navigation on phones. */
+@media (max-width: 767px) {
+  .live-map-raised .maplibregl-ctrl-bottom-left,
+  .live-map-raised .maplibregl-ctrl-bottom-right {
+    margin-bottom: 88px;
+  }
+}

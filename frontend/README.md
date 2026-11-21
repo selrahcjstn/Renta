@@ -73,6 +73,19 @@ Business rules stay out of components: they live in plain modules next to the fe
   `foreignObject` or external reference, unique ids, and every `url(#id)` resolves.
 - Item and shop photos are never faked. Without an owner photo, cards show a branded placeholder.
 
+## Map
+
+- `features/explore/components/DiscoveryMap.tsx` is the only map component pages use.
+- With `VITE_MAPTILER_KEY` set (see `.env.example`) and WebGL available it renders `LiveMap`:
+  MapLibre GL JS with MapTiler's Dataviz style, lazy-loaded so `maplibre-gl` downloads only when a
+  map is on screen. Without a key, without WebGL, or if MapTiler rejects the key, it falls back to
+  `IllustratedMap` (the built-in drawing). Tests always use the illustrated map.
+- The key is a browser key: it ends up in the page, so restrict it to your origins in the MapTiler
+  dashboard (`localhost`, `127.0.0.1`, then your deployed domain). Never commit `.env`.
+- Shop pins are HTML buttons (keyboard and screen-reader friendly); the list view stays the
+  alternative to the map. The renter's own position is drawn only on their screen.
+- Keep the MapTiler / OpenStreetMap attribution visible.
+
 ## Data
 
 Categories come from the API (`GET /api/categories`). Shops, items, messages and rentals are sample
