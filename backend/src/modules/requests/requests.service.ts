@@ -4,6 +4,7 @@ import { toMoneyString } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AgreementsService, OPEN_RENTAL_STATUSES } from './agreements.service.js';
 import { assertPeriodFree } from './availability.js';
+import { CLOSED_RENTAL_STATUSES, RentalsService } from './rentals.service.js';
 import { OPEN_STATUSES, type CreateRequestDto, type RequestListDto, type RequestStatus } from './dto/request.dto.js';
 import type { RentalRequestEntity } from './entities/request.entity.js';
 
@@ -40,6 +41,7 @@ export class RequestsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly agreements: AgreementsService,
+    private readonly rentals: RentalsService,
   ) {}
 
   private get db() {
@@ -90,12 +92,14 @@ export class RequestsService {
 
   /** Requests I sent, newest first. */
   async listMine(renterId: string, query: RequestListDto): Promise<RentalRequestEntity[]> {
+    await this.rentals.flagOverdue();
     const rows = await this.db.orm.public.RentalRequest.where({ renterId }).orderBy((r) => r.createdAt.desc()).all();
-    return this.toEntities(this.inScope(rows, query), renterId);
+    return this.toEntities(await this.inScope(rows, query), renterId);
   }
 
   /** Requests for items in my shop, newest first (PRD RENT-04). */
   async listIncoming(ownerId: string, query: RequestListDto): Promise<RentalRequestEntity[]> {
+    await this.rentals.flagOverdue();
     const db = this.db.orm.public;
     const shops = await db.ProviderProfile.where({ ownerId }).all();
     if (shops.length === 0) return [];
@@ -104,11 +108,12 @@ export class RequestsService {
     const rows = await db.RentalRequest.where((r) => r.itemId.in(items.map((i) => i.id)))
       .orderBy((r) => r.createdAt.desc())
       .all();
-    return this.toEntities(this.inScope(rows, query), ownerId);
+    return this.toEntities(await this.inScope(rows, query), ownerId);
   }
 
   /** One request, for its renter or the item's owner only; anyone else gets a 404. */
   async get(viewerId: string, id: string): Promise<RentalRequestEntity> {
+    await this.rentals.flagOverdue();
     const row = await this.db.orm.public.RentalRequest.where({ id }).first();
     const [entity] = row ? await this.toEntities([row], viewerId) : [];
     if (!entity) throw new NotFoundException('Request not found');
@@ -164,10 +169,15 @@ export class RequestsService {
     return 'CANCELLED';
   }
 
-  private inScope(rows: RequestRow[], query: RequestListDto) {
-    if (!query.scope) return rows;
-    const open = query.scope === 'open';
-    return rows.filter((row) => OPEN_STATUSES.includes(row.status as RequestStatus) === open);
+  /** Open: pending, or accepted and not finished. Closed: rejected, cancelled or completed (TRACK-07). */
+  private async inScope(rows: RequestRow[], query: RequestListDto) {
+    if (!query.scope || rows.length === 0) return rows;
+    const rentals = await this.db.orm.public.Rental.where((r) => r.rentalRequestId.in(rows.map((row) => row.id))).all();
+    const isOpen = (row: RequestRow) => {
+      const rental = rentals.find((r) => r.rentalRequestId === row.id);
+      return OPEN_STATUSES.includes(row.status as RequestStatus) && !(rental && CLOSED_RENTAL_STATUSES.includes(rental.status));
+    };
+    return rows.filter((row) => isOpen(row) === (query.scope === 'open'));
   }
 
   /** Loads everything the cards need for many requests in a fixed number of queries. */

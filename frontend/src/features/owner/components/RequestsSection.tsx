@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { ErrorState, Skeleton } from '../../../shared/ui/States';
-import { useIncomingRequests, type RentalRequest } from '../../rentals/api/requests-api';
+import { OUT_STATUSES, useIncomingRequests, type RentalRequest } from '../../rentals/api/requests-api';
 import { RequestCard } from '../../rentals/components/RequestCard';
 
 const ORDER: Record<RentalRequest['status'], number> = { PENDING: 0, ACCEPTED: 1, REJECTED: 2, CANCELLED: 2 };
+/** Pending first, then rentals in progress; finished ones are past requests. */
+const rank = (r: RentalRequest) => (r.rentalStatus === 'COMPLETED' || r.rentalStatus === 'CANCELLED' ? 2 : ORDER[r.status]);
 
 /** Requests for my items (PRD RENT-04): pending ones first, closed ones on demand. */
 export function RequestsSection() {
   const requests = useIncomingRequests();
   const [showClosed, setShowClosed] = useState(false);
 
-  const all = [...(requests.data ?? [])].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
-  const open = all.filter((r) => ORDER[r.status] < 2);
-  const closed = all.filter((r) => ORDER[r.status] === 2);
+  const all = [...(requests.data ?? [])].sort((a, b) => rank(a) - rank(b));
+  const open = all.filter((r) => rank(r) < 2);
+  const closed = all.filter((r) => rank(r) === 2);
   const shown = showClosed ? all : open;
 
   return (
@@ -51,8 +53,12 @@ export function RequestsSection() {
   );
 }
 
-/** How many requests wait for my answer, for the dashboard counter. */
-export function usePendingCount(): string {
+/** Dashboard counters: requests waiting for my answer, and items out with renters (PRD TRACK-03). */
+export function useRequestCounts(): { pending: string; ongoing: string } {
   const requests = useIncomingRequests();
-  return requests.data ? String(requests.data.filter((r) => r.status === 'PENDING').length) : '—';
+  if (!requests.data) return { pending: '—', ongoing: '—' };
+  return {
+    pending: String(requests.data.filter((r) => r.status === 'PENDING').length),
+    ongoing: String(requests.data.filter((r) => r.rentalStatus && OUT_STATUSES.includes(r.rentalStatus)).length),
+  };
 }

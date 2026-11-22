@@ -58,6 +58,11 @@ work without a token and use one when it is valid.
 | GET    | `/api/rental-requests/:id/agreement` | Bearer | The agreement of an accepted request: current version, who agreed and when, earlier versions |
 | POST   | `/api/rental-requests/:id/agreement` | Bearer | Propose a new version (every field); both sides must agree again |
 | POST   | `/api/rental-requests/:id/agreement/acknowledge` | Bearer | Agree to `{ version }`; confirmed once both agreed to the current version |
+| GET    | `/api/rental-requests/:id/rental` | Bearer | Rental status, due time, the time of every step and the viewer's next actions |
+| POST   | `/api/rental-requests/:id/rental/handover` | Bearer | Owner: item handed over (needs a confirmed agreement) |
+| POST   | `/api/rental-requests/:id/rental/receive` | Bearer | Renter: I received the item |
+| POST   | `/api/rental-requests/:id/rental/acknowledge-return` | Bearer | Renter: I returned it, or I confirm the owner's record |
+| POST   | `/api/rental-requests/:id/rental/return` | Bearer | Owner: item returned; completes the rental |
 | GET    | `/api/shops/mine/requests` | Bearer | Requests for my items, newest first (renter name and photo, no contact details) |
 | GET    | `/api/conversations` | Bearer | My threads, most recent first, with the other side, item, request, last message and unread count |
 | GET    | `/api/conversations/unread` | Bearer | `{ conversations }`: how many threads have unread messages |
@@ -115,3 +120,6 @@ Replace it with a cloud store (Cloudinary, S3) before production.
 - `npm run test:e2e` — full HTTP tests against a separate database (`TEST_DATABASE_URL`, or
   `DATABASE_URL` with `_test` appended). The suite creates and sets up that database itself and
   refuses to run against the development database.
+- Test suites run in parallel and clean up after themselves. Items use the shared `e2e-shared`
+  category (`sharedCategory()` in `test/helpers.ts`); a suite that creates its own categories
+  deletes them at the end, so other suites must not use those.

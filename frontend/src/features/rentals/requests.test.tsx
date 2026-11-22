@@ -4,7 +4,7 @@ import { api } from '../../shared/api/client';
 import { httpError, mockSessionRestore } from '../../test/auth';
 import { renderApp } from '../../test/render-app';
 import type { Listing } from '../owner/api/items-api';
-import type { Agreement, AgreementVersion, RentalRequest } from './api/requests-api';
+import type { Agreement, AgreementVersion, Rental, RentalRequest } from './api/requests-api';
 import { availableActions } from './api/requests-api';
 
 const ITEM_ID = '33333333-3333-4333-8333-333333333333';
@@ -147,6 +147,9 @@ describe('availableActions', () => {
     expect(availableActions({ role: 'owner', status: 'ACCEPTED' })).toEqual(['cancel']);
     expect(availableActions({ role: 'renter', status: 'ACCEPTED' })).toEqual(['cancel']);
     expect(availableActions({ role: 'renter', status: 'REJECTED' })).toEqual([]);
+    expect(availableActions({ role: 'owner', status: 'ACCEPTED', rentalStatus: 'AGREEMENT_CONFIRMED' })).toEqual(['cancel']);
+    expect(availableActions({ role: 'owner', status: 'ACCEPTED', rentalStatus: 'ITEM_RELEASED' })).toEqual([]);
+    expect(availableActions({ role: 'renter', status: 'ACCEPTED', rentalStatus: 'COMPLETED' })).toEqual([]);
   });
 });
 
@@ -238,5 +241,97 @@ describe('the agreement', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Propose version 2' }));
     expect(await within(dialog).findByText(/enter a rate/i)).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe('rental tracking', () => {
+  const rental = (over: Partial<Rental> = {}): Rental => ({
+    status: 'AGREEMENT_CONFIRMED',
+    role: 'owner',
+    dueAt: '2026-12-26T02:00:00.000Z',
+    confirmedAt: '2026-11-22T09:00:00.000Z',
+    releasedAt: null,
+    receivedAt: null,
+    returnAckAt: null,
+    returnedAt: null,
+    completedAt: null,
+    actions: ['handover'],
+    ...over,
+  });
+  let tracked: Rental;
+
+  beforeEach(() => {
+    tracked = rental();
+    current = request({ status: 'ACCEPTED', rentalStatus: 'AGREEMENT_CONFIRMED', role: 'owner' });
+    const agreement: Agreement = {
+      status: 'AGREEMENT_CONFIRMED',
+      confirmed: true,
+      canRevise: true,
+      role: 'owner',
+      current: {
+        version: 1,
+        startsAt: current.startsAt,
+        endsAt: current.endsAt,
+        rentalRate: '500.00',
+        rateUnit: 'day',
+        units: 2,
+        estimatedTotal: '1000.00',
+        depositTerms: null,
+        meetingArrangement: null,
+        conditionNotes: null,
+        returnArrangement: null,
+        terms: null,
+        proposedBy: 'system',
+        renterAckAt: '2026-11-22T08:30:00.000Z',
+        ownerAckAt: '2026-11-22T09:00:00.000Z',
+        createdAt: '2026-11-22T08:00:00.000Z',
+      },
+      history: [],
+    };
+    const base = getSpy.getMockImplementation()!;
+    getSpy.mockImplementation((async (url: string, config?: unknown) => {
+      if (url === `/rental-requests/${REQUEST_ID}/rental`) return { data: tracked };
+      if (url === `/rental-requests/${REQUEST_ID}/agreement`) return { data: agreement };
+      return base(url, config);
+    }) as never);
+  });
+
+  it('lets the owner record the handover after confirming, then offers the return', async () => {
+    post.mockImplementation((async (url: string) => {
+      expect(url).toBe(`/rental-requests/${REQUEST_ID}/rental/handover`);
+      tracked = rental({ status: 'ITEM_RELEASED', releasedAt: '2026-11-23T02:00:00.000Z', actions: ['return'] });
+      current = request({ status: 'ACCEPTED', rentalStatus: 'ITEM_RELEASED', role: 'owner' });
+      return { data: tracked };
+    }) as never);
+    renderApp(`/app/rentals/${REQUEST_ID}`);
+    const card = await screen.findByRole('region', { name: 'Rental tracking' });
+    expect(within(card).getByText(/due back/i)).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: 'Record handover' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Record handover' });
+    expect(within(dialog).getByText(/can no longer change/i)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+
+    expect(await within(card).findByRole('button', { name: 'Record return' })).toBeInTheDocument();
+    expect(within(card).getByText(/recorded by you/i)).toBeInTheDocument();
+  });
+
+  it('warns the renter when the item is overdue and lets them confirm the return', async () => {
+    tracked = rental({ status: 'OVERDUE', role: 'renter', releasedAt: '2026-11-23T02:00:00.000Z', actions: ['receive', 'acknowledge-return'] });
+    current = request({ status: 'ACCEPTED', rentalStatus: 'OVERDUE' });
+    renderApp(`/app/rentals/${REQUEST_ID}`);
+    const card = await screen.findByRole('region', { name: 'Rental tracking' });
+    expect(within(card).getByText(/overdue: the item was due back/i)).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'I received the item' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'I returned the item' })).toBeInTheDocument();
+    expect(screen.getByText(/please return the item/i)).toBeInTheDocument();
+  });
+
+  it('shows why a step was refused', async () => {
+    post.mockRejectedValue(httpError(409, 'Both of you need to agree to the agreement before the handover.'));
+    renderApp(`/app/rentals/${REQUEST_ID}`);
+    const card = await screen.findByRole('region', { name: 'Rental tracking' });
+    await userEvent.click(within(card).getByRole('button', { name: 'Record handover' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Record handover' })).getByRole('button', { name: 'Confirm' }));
+    expect(await within(card).findByRole('alert')).toHaveTextContent(/both of you need to agree/i);
   });
 });

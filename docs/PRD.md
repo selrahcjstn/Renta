@@ -751,6 +751,31 @@ The implementation should define allowed transitions so users cannot
 arbitrarily skip important steps. For example, a rental cannot become
 `COMPLETED` before it has been released and returned.
 
+**Tracking rules (implemented in the MVP):**
+
+  From                                        Action (who)                  To
+  ------------------------------------------- ----------------------------- ---------------------------
+  `AGREEMENT_CONFIRMED`                       Record handover (owner)       `ITEM_RELEASED`
+  `ITEM_RELEASED`                             I received it (renter)        `ONGOING`
+  `ITEM_RELEASED`, `ONGOING`                  Agreed return time passes     `OVERDUE`
+  `ITEM_RELEASED`, `ONGOING`, `OVERDUE`       I returned it (renter)        `RETURN_PENDING`
+  `ITEM_RELEASED`, `ONGOING`, `OVERDUE`,      Record return (owner)         `COMPLETED`
+  `RETURN_PENDING`
+
+-   The owner's records drive the rental; the renter's confirmations are
+    optional and never block the owner. A renter can also confirm the
+    return after the owner recorded it. Every step stores its time
+    (`released_at`, `received_at`, `return_ack_at`, `returned_at`,
+    `completed_at`); each step can be taken by one side only, so the time
+    also says who acted.
+-   Handover needs a confirmed agreement. After handover the agreement can
+    no longer change and the rental can no longer be cancelled.
+-   Overdue is checked against the latest agreement's return time on every
+    read and every 10 minutes. An overdue rental can still be received,
+    returned and completed.
+-   Completed and cancelled rentals are history for both sides.
+-   Reporting a problem with a rental (TRACK-09) comes with reports (5.11).
+
 ### 5.10 Notifications
 
   -----------------------------------------------------------------------
@@ -1394,7 +1419,9 @@ database schema and detailed UI:
     confirmed, until the item is handed over; after handover the rental
     can no longer be cancelled.
 11. **Handover confirmation:** Must both renter and owner confirm
-    release and return, or is one party's confirmation sufficient?
+    release and return, or is one party's confirmation sufficient? *Decided
+    for the MVP:* the owner's confirmation is sufficient; the renter can
+    confirm receipt and return, which is recorded but optional.
 12. **Platform responsibility:** What support or dispute-reporting
     process will be offered when an offline rental arrangement goes
     wrong?

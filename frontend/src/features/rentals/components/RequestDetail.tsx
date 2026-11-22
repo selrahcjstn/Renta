@@ -20,6 +20,7 @@ import { ItemThumb } from '../../catalog/components/Placeholders';
 import { ShopBadge } from '../../owner/components/ShopBadge';
 import { availableActions, displayStatus, useRequest, useRequestAction, type RentalRequest, type RequestAction, type RequestStatus } from '../api/requests-api';
 import { AgreementSection } from './AgreementSection';
+import { RentalTracker } from './RentalTracker';
 
 const EVENT_TITLE: Record<RequestStatus, string> = {
   PENDING: 'Request sent',
@@ -35,7 +36,21 @@ function nextStep(request: RentalRequest): string {
     case 'PENDING':
       return owner ? 'Accept to hold these dates for the renter, or reject the request. Message the renter if you have questions first.' : 'Waiting for the owner to respond.';
     case 'ACCEPTED':
-      if (request.rentalStatus === 'AGREEMENT_CONFIRMED') return 'Agreement confirmed. Meet as agreed for the handover.';
+      switch (request.rentalStatus) {
+        case 'AGREEMENT_CONFIRMED':
+          return owner ? 'Agreement confirmed. Record the handover when the renter picks up the item.' : 'Agreement confirmed. Meet the owner as agreed to pick up the item.';
+        case 'ITEM_RELEASED':
+        case 'ONGOING':
+          return owner ? 'The item is with the renter. Record the return when it comes back.' : 'Enjoy your rental. Return the item by the agreed time.';
+        case 'OVERDUE':
+          return owner ? 'The agreed return time has passed. Message the renter, and record the return once it is back.' : 'The agreed return time has passed. Please return the item and message the owner.';
+        case 'RETURN_PENDING':
+          return owner ? 'The renter says the item is back. Record the return to complete the rental.' : 'Waiting for the owner to record the return.';
+        case 'COMPLETED':
+          return 'This rental is complete. Thank you!';
+        case 'CANCELLED':
+          return 'This request was cancelled. Nothing else happens.';
+      }
       return owner
         ? 'These dates are held for the renter. Review the agreement and agree to it; the renter does the same.'
         : 'The owner accepted. Review the agreement and agree to it; the owner does the same.';
@@ -69,9 +84,11 @@ function RequestView({ request }: { request: RentalRequest }) {
   const [error, setError] = useState<string | null>(null);
   const actions = availableActions(request);
   const owner = request.role === 'owner';
-  const closed = request.status === 'REJECTED' || request.status === 'CANCELLED';
+  const closed = request.status === 'REJECTED' || request.status === 'CANCELLED' || request.rentalStatus === 'COMPLETED';
   // Once accepted there is an agreement; it shows the agreed details instead of the estimate.
   const agreed = request.rentalStatus !== null;
+  // Tracking starts once both sides agreed.
+  const tracking = agreed && request.rentalStatus !== 'AGREEMENT_PENDING' && request.rentalStatus !== 'CANCELLED';
 
   const run = async (name: RequestAction, done: string) => {
     setError(null);
@@ -161,6 +178,8 @@ function RequestView({ request }: { request: RentalRequest }) {
             </ol>
             {closed && <p className="mt-4 text-body text-ink-soft">{nextStep(request)}</p>}
           </section>
+
+          {tracking && <RentalTracker requestId={request.id} names={{ renter: request.renter.fullName, owner: request.shop.name }} />}
         </div>
 
         <div className="flex flex-col gap-5">
