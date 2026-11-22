@@ -3,7 +3,7 @@ import pinSelectedArt from '../../../assets/map/map-pin-selected.svg';
 import pinArt from '../../../assets/map/map-pin.svg';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { cx } from '../../../shared/lib/cx';
-import type { MapProps } from './map-props';
+import { NO_INSETS, type Insets, type MapProps } from './map-props';
 
 /** The area the illustrated map covers. Pins are placed by their real coordinates inside it. */
 const BOUNDS = { north: 14.95, south: 14.8, west: 120.73, east: 120.92 };
@@ -15,6 +15,13 @@ function project(lat: number, lng: number) {
   };
 }
 
+/** Places a point inside the area left free by the floating controls. */
+const place = ({ x, y }: { x: number; y: number }, insets: Insets) => ({
+  left: `calc(${insets.left}px + ${x / 100} * (100% - ${insets.left + insets.right}px))`,
+  // Pins stand about 44px above their point, so the free area starts that much lower.
+  top: `calc(${insets.top + 44}px + ${y / 100} * (100% - ${insets.top + 44 + insets.bottom}px))`,
+});
+
 const inside = ({ x, y }: { x: number; y: number }) => x >= 2 && x <= 98 && y >= 2 && y <= 98;
 
 /**
@@ -22,7 +29,7 @@ const inside = ({ x, y }: { x: number; y: number }) => x >= 2 && x <= 98 && y >=
  * rejected. Each pin is a real button with the shop's name; the list view stays the accessible
  * alternative.
  */
-export function IllustratedMap({ shops, selectedId, onSelect, className, interactive = true }: MapProps) {
+export function IllustratedMap({ shops, selectedId, onSelect, className, interactive = true, insets = NO_INSETS }: MapProps) {
   const { location } = useLocationContext();
   const me = project(location.lat, location.lng);
 
@@ -33,7 +40,7 @@ export function IllustratedMap({ shops, selectedId, onSelect, className, interac
       {inside(me) && (
         <span
           className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
-          style={{ left: `${me.x}%`, top: `${me.y}%` }}
+          style={place(me, insets)}
           aria-label={location.source === 'gps' ? 'Your location' : `Selected area: ${location.label}`}
           role="img"
         >
@@ -62,12 +69,12 @@ export function IllustratedMap({ shops, selectedId, onSelect, className, interac
             aria-pressed={selected}
             aria-label={`${shop.name}, ${shop.area}`}
             className="absolute z-20 grid -translate-x-1/2 -translate-y-full place-items-center rounded-full p-1"
-            style={{ left: `${point.x}%`, top: `${point.y}%` }}
+            style={place(point, insets)}
           >
             {pin}
           </button>
         ) : (
-          <span key={shop.id} className="absolute -translate-x-1/2 -translate-y-full" style={{ left: `${point.x}%`, top: `${point.y}%` }}>
+          <span key={shop.id} className="absolute -translate-x-1/2 -translate-y-full" style={place(point, insets)}>
             {pin}
           </span>
         );

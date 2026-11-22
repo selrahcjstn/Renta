@@ -101,7 +101,7 @@ export function HomePage() {
       {/* Map preview card with a glass caption */}
       <section className="mt-8" aria-labelledby="map-title">
         <Link to={paths.explore} className="group relative block overflow-hidden rounded-xl border border-line">
-          <DiscoveryMap shops={SHOPS} selectedId={null} onSelect={() => undefined} interactive={false} className="h-48 md:h-60" />
+          <DiscoveryMap shops={SHOPS} selectedId={null} onSelect={() => undefined} interactive={false} insets={{ top: 36, right: 32, bottom: 96, left: 32 }} className="h-48 md:h-60" />
           <div className="glass-panel absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-lg p-3 md:inset-x-auto md:left-4 md:w-96">
             <span className="grid size-11 place-items-center rounded-md bg-primary text-white">
               <MapIcon className="size-5" aria-hidden />

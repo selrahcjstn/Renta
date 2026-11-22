@@ -4,7 +4,10 @@ import pinArt from '../../../assets/map/map-pin.svg';
 import { cx } from '../../../shared/lib/cx';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { AttributionControl, LngLatBounds, MapLibreMap, Marker, NavigationControl, styleUrl } from '../../../shared/map/maplibre';
-import type { MapProps } from './map-props';
+import { NO_INSETS, fitInsets, type MapProps } from './map-props';
+
+/** Height of a map pin in px; it stands above the point it marks. */
+const PIN_HEIGHT = 44;
 
 const PIN = 'block drop-shadow-[0_6px_8px_rgba(201,47,58,0.35)] transition-[width,height] duration-200 ease-bounce';
 
@@ -25,7 +28,7 @@ interface PinEntry {
  * and screen-reader friendly. The renter's own position is shown only to them (PRD LOC-08).
  * Default export so it can be lazy-loaded: maplibre-gl only downloads when a map is shown.
  */
-export default function LiveMap({ shops, selectedId, onSelect, className, interactive = true, apiKey, onFail }: LiveMapProps) {
+export default function LiveMap({ shops, selectedId, onSelect, className, interactive = true, insets = NO_INSETS, apiKey, onFail }: LiveMapProps) {
   const { location } = useLocationContext();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -125,23 +128,49 @@ export default function LiveMap({ shops, selectedId, onSelect, className, intera
   }, [shops, selectedId, interactive]);
 
   // Frame every listed shop plus the renter's area, clear of the floating search and navigation.
+  // The pins stay clear of the floating controls (the insets), scaled down when the window is small.
   const shopKey = shops.map((s) => s.id).join(',');
+  const insetKey = `${insets.top},${insets.right},${insets.bottom},${insets.left}`;
+  const insetsRef = useRef(insets);
+  const frame = useRef<() => void>(() => undefined);
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || shops.length === 0) return;
-    const bounds = new LngLatBounds([location.lng, location.lat], [location.lng, location.lat]);
-    for (const shop of shops) bounds.extend([shop.lng, shop.lat]);
-    const padding = interactive ? { top: 220, bottom: 150, left: 48, right: 64 } : { top: 36, bottom: 96, left: 32, right: 32 };
-    map.fitBounds(bounds, { padding, maxZoom: 13.5, duration: 0 });
-    // Only when the set of shops changes, not on every selection or location tweak.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shopKey, interactive]);
+    insetsRef.current = insets;
+    frame.current = () => {
+      const map = mapRef.current;
+      const container = containerRef.current;
+      if (!map || !container || shops.length === 0) return;
+      const bounds = new LngLatBounds([location.lng, location.lat], [location.lng, location.lat]);
+      for (const shop of shops) bounds.extend([shop.lng, shop.lat]);
+      // Pins hang above their point, so leave room for a pin's height at the top.
+      const padding = fitInsets({ ...insets, top: insets.top + PIN_HEIGHT }, container.clientWidth, container.clientHeight);
+      map.fitBounds(bounds, { padding, maxZoom: 13.5, duration: 0 });
+    };
+  });
+  // Refit when the set of shops or the free space changes, not on every selection.
+  useEffect(() => frame.current(), [shopKey, insetKey]);
+  // And when the window is resized.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => frame.current(), 150);
+    });
+    observer.observe(container);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
 
   // Bring the selected shop into view, above the preview card.
   useEffect(() => {
     const map = mapRef.current;
     const shop = shops.find((s) => s.id === selectedId);
-    if (map && shop && interactive) map.easeTo({ center: [shop.lng, shop.lat], offset: [0, -90], duration: 600 });
+    // Centre it in the free space between the controls above and the preview card below.
+    const { top, bottom } = insetsRef.current;
+    if (map && shop && interactive) map.easeTo({ center: [shop.lng, shop.lat], offset: [0, (top - bottom) / 2 - 60], duration: 600 });
   }, [selectedId, shops, interactive]);
 
   // The renter's selected area or GPS position, visible only on their own screen.

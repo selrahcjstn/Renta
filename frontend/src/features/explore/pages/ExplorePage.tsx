@@ -1,9 +1,10 @@
 import { ArrowRight, List, Map as MapIcon, MapPin, Star, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { formatDistance } from '../../../shared/lib/format';
-import { cx } from '../../../shared/lib/cx';
+import { useMediaQuery } from '../../../shared/lib/use-media-query';
+import { paths, searchPath } from '../../../shared/routing/paths';
 import { Chip } from '../../../shared/ui/Chip';
 import { IconButton } from '../../../shared/ui/IconButton';
 import { EmptyState } from '../../../shared/ui/States';
@@ -13,7 +14,7 @@ import { SearchBar } from '../../catalog/components/SearchBar';
 import { ShopCard } from '../../catalog/components/ShopCard';
 import { ShopLogo } from '../../catalog/components/Placeholders';
 import { DiscoveryMap } from '../components/DiscoveryMap';
-import { paths, searchPath } from '../../../shared/routing/paths';
+import type { Insets } from '../components/map-props';
 
 const RADII = [5, 10, 25] as const;
 
@@ -28,30 +29,15 @@ export function ExplorePage() {
   const results = shopsByDistance(location, radius);
   const selected = results.find((r) => r.shop.id === selectedId) ?? null;
   const search = (text: string) => void navigate(text ? searchPath({ q: text }) : paths.search);
+  const count = `${results.length} ${results.length === 1 ? 'shop' : 'shops'} within ${radius} km`;
 
-  const controls = (
-    <div className="flex flex-col gap-2">
-      <SearchBar floating={view === 'map'} onSearch={search} />
-      <div className="flex items-center gap-2">
-        <div className="scrollbar-none flex min-w-0 flex-1 items-center gap-2 overflow-x-auto" role="group" aria-label="Search radius">
-          {RADII.map((km) => (
-            <Chip
-              key={km}
-              selected={radius === km}
-              onClick={() => setRadius(km)}
-              className={view === 'map' ? 'glass-panel border-white/80' : undefined}
-            >
-              Within {km} km
-            </Chip>
-          ))}
-        </div>
-        <IconButton
-          tone={view === 'map' ? 'glass' : 'surface'}
-          label={view === 'map' ? 'Show as list' : 'Show on map'}
-          icon={view === 'map' ? <List className="size-5" aria-hidden /> : <MapIcon className="size-5" aria-hidden />}
-          onClick={() => setView(view === 'map' ? 'list' : 'map')}
-        />
-      </div>
+  const chips = (
+    <div className="scrollbar-none flex min-w-0 flex-1 items-center gap-2 overflow-x-auto" role="group" aria-label="Search radius">
+      {RADII.map((km) => (
+        <Chip key={km} selected={radius === km} onClick={() => setRadius(km)} className="px-3.5">
+          {km} km
+        </Chip>
+      ))}
     </div>
   );
 
@@ -60,9 +46,13 @@ export function ExplorePage() {
       <div className="page pb-32 pt-5 md:pb-16 md:pt-8">
         <h1 className="text-h3 font-bold tracking-tight">Shops near {location.label}</h1>
         <LocationPicker className="md:hidden" />
-        <div className="mt-4">{controls}</div>
+        <SearchBar onSearch={search} className="mt-4" />
+        <div className="mt-3 flex items-center gap-2">
+          {chips}
+          <IconButton label="Show on map" icon={<MapIcon className="size-5" aria-hidden />} onClick={() => setView('map')} />
+        </div>
         <p className="mt-4 text-caption text-ink-soft" aria-live="polite">
-          {results.length} {results.length === 1 ? 'shop' : 'shops'} within {radius} km
+          {count}
         </p>
         {results.length === 0 ? (
           <EmptyState pose="searching" title="Nothing nearby yet." description="Try a wider search area." />
@@ -78,27 +68,16 @@ export function ExplorePage() {
   }
 
   return (
-    <div className="relative h-[100dvh] md:h-[calc(100dvh-4.5rem)]">
-      <h1 className="sr-only">Explore shops on the map</h1>
-      <div className="absolute inset-0">
-        <DiscoveryMap
-          shops={results.map((r) => r.shop)}
-          selectedId={selectedId}
-          onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
-          className="size-full"
-        />
-      </div>
-      <div className="absolute inset-x-0 top-0 z-30 pt-[max(12px,env(safe-area-inset-top))]">
-        <div className="page md:max-w-xl md:mx-0 md:ml-[max(var(--page-gutter),calc((100vw-var(--content-max))/2+var(--page-gutter)))]">
-          {controls}
-          <p className="glass-panel mt-2 inline-flex rounded-full px-3 py-1 text-caption font-medium text-ink" aria-live="polite">
-            {results.length} {results.length === 1 ? 'shop' : 'shops'} within {radius} km
-          </p>
-        </div>
-      </div>
-
-      {selected && (
-        <div className="absolute inset-x-3 bottom-32 z-30 mx-auto max-w-md md:bottom-10">
+    <MapView
+      count={count}
+      chips={chips}
+      onSearch={search}
+      onList={() => setView('list')}
+      shops={results.map((r) => r.shop)}
+      selectedId={selectedId}
+      onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
+      preview={
+        selected && (
           <article className="glass-panel relative flex items-center gap-3 rounded-xl p-3 animate-rise">
             <ShopLogo shop={selected.shop} className="size-16 rounded-lg text-h4" />
             <div className="min-w-0 flex-1">
@@ -118,11 +97,7 @@ export function ExplorePage() {
                 <span>{itemsOfShop(selected.shop.id).length} items</span>
               </p>
             </div>
-            <Link
-              to={paths.shop(selected.shop.id)}
-              aria-label={`View ${selected.shop.name}`}
-              className={cx('clay-button grid size-11 shrink-0 place-items-center rounded-md')}
-            >
+            <Link to={paths.shop(selected.shop.id)} aria-label={`View ${selected.shop.name}`} className="clay-button grid size-11 shrink-0 place-items-center rounded-md">
               <ArrowRight className="size-5" aria-hidden />
             </Link>
             <button
@@ -134,8 +109,75 @@ export function ExplorePage() {
               <X className="size-4" aria-hidden />
             </button>
           </article>
+        )
+      }
+    />
+  );
+}
+
+interface MapViewProps {
+  count: string;
+  chips: ReactNode;
+  onSearch: (text: string) => void;
+  onList: () => void;
+  shops: Parameters<typeof DiscoveryMap>[0]['shops'];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  preview: ReactNode;
+}
+
+/**
+ * Full-screen map with one floating glass card of controls. The card is measured, and the map
+ * keeps every pin clear of it (and of the bottom navigation on phones), at any window size.
+ */
+function MapView({ count, chips, onSearch, onList, shops, selectedId, onSelect, preview }: MapViewProps) {
+  const card = useRef<HTMLDivElement>(null);
+  const desktop = useMediaQuery('(min-width: 768px)');
+  const [insets, setInsets] = useState<Insets>({ top: 200, right: 24, bottom: 120, left: 24 });
+
+  useEffect(() => {
+    const element = card.current;
+    if (!element) return;
+    const measure = () => {
+      const box = element.getBoundingClientRect();
+      const parentTop = element.offsetParent?.getBoundingClientRect().top ?? 0;
+      // Pins stay below the card, left of the zoom buttons and above the phone navigation.
+      setInsets({ top: Math.round(box.bottom - parentTop) + 16, right: 64, bottom: desktop ? 40 : 116, left: 24 });
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [desktop]);
+
+  return (
+    <div className="relative h-[100dvh] md:h-[calc(100dvh-4.5rem)]">
+      <h1 className="sr-only">Explore shops on the map</h1>
+      <div className="absolute inset-0">
+        <DiscoveryMap shops={shops} selectedId={selectedId} onSelect={onSelect} insets={insets} className="size-full" />
+      </div>
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="page">
+          {/* Stacked on phones; one row from tablet width up, so the card covers as little map as possible. */}
+          <div ref={card} className="glass-panel pointer-events-auto w-full rounded-2xl p-2.5 md:max-w-[760px]">
+            <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+              <SearchBar onSearch={onSearch} className="h-12 shadow-none md:min-w-[220px] md:flex-1" />
+              <div className="flex items-center gap-2">
+                {chips}
+                <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
+                <IconButton tone="plain" label="Show as list" icon={<List className="size-5" aria-hidden />} onClick={onList} />
+              </div>
+            </div>
+            <p className="mt-1.5 flex items-center gap-1.5 px-1.5 text-caption font-medium text-ink-soft" aria-live="polite">
+              <MapPin className="size-3.5 text-primary" aria-hidden /> {count}
+            </p>
+          </div>
         </div>
-      )}
+      </div>
+
+      {preview && <div className="absolute inset-x-3 bottom-32 z-30 mx-auto max-w-md md:bottom-10">{preview}</div>}
     </div>
   );
 }
