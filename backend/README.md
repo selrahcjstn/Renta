@@ -42,6 +42,17 @@ work without a token and use one when it is valid.
 | POST   | `/api/shops/mine/logo`| Bearer | Upload my shop logo (multipart `file`)                    |
 | DELETE | `/api/shops/mine/logo`| Bearer | Remove my shop logo                                       |
 | GET    | `/api/shops/:id`      | Optional | Public shop page: active shops only, no street address; owners see their own paused shop |
+| GET    | `/api/shops/:id/items`| Public | A shop's published listings (active and unavailable), newest first |
+| GET    | `/api/items/:id`      | Optional | Public item page; owners also see their own unpublished items |
+| GET    | `/api/shops/mine/items` | Bearer | All my items in every status                            |
+| POST   | `/api/shops/mine/items` | Bearer | Create an item (draft, or `status: "active"` to publish) |
+| GET/PATCH | `/api/shops/mine/items/:id` | Bearer | Read or edit one of my items                    |
+| PATCH  | `/api/shops/mine/items/:id/status` | Bearer | `draft`, `active`, `unavailable` or `archived` (never deleted) |
+| POST   | `/api/shops/mine/items/:id/images` | Bearer | Add a photo (up to 8)                         |
+| PATCH  | `/api/shops/mine/items/:id/images/order` | Bearer | Reorder photos; the first is the cover  |
+| DELETE | `/api/shops/mine/items/:id/images/:imageId` | Bearer | Remove a photo                       |
+| POST   | `/api/shops/mine/items/:id/blocks` | Bearer | Block dates the item can't be rented          |
+| DELETE | `/api/shops/mine/items/:id/blocks/:blockId` | Bearer | Unblock dates                        |
 
 ## Authentication
 
@@ -61,6 +72,12 @@ work without a token and use one when it is valid.
   account with the same email, or creates a renter account without a password.
   Without `GOOGLE_CLIENT_ID` the route answers 503 and `/api/auth/config` reports `google: false`.
 - Expired refresh tokens are purged daily at 03:00.
+
+## Money
+
+Amounts are `Decimal(12,2)` in the database and travel as decimal strings (`"500.00"`), never JSON
+numbers: `IsMoneyString` rejects numbers, more than 2 decimals and values above `99999999.99`.
+Display rounding happens only when formatting (`toMoneyString`).
 
 ## Uploaded photos
 

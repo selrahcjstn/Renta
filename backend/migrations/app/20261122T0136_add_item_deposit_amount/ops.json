@@ -1,0 +1,109 @@
+[
+  {
+    "id": "column.public.items.deposit_amount",
+    "label": "Add column \"deposit_amount\" to \"items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "deposit_amount",
+        "table": "items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"deposit_amount\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "items",
+          "deposit_amount"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"deposit_amount\" on \"items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"deposit_amount\"",
+        "sql": "ALTER TABLE \"public\".\"items\" ADD COLUMN \"deposit_amount\" numeric(12,2)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"deposit_amount\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "items",
+          "deposit_amount"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"deposit_amount\" on \"items\""
+        }
+      },
+      {
+        "description": "verify column \"deposit_amount\" has type \"numeric(12,2)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "items",
+          "deposit_amount",
+          "numeric(12,2)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.items.chk_items_deposit_nonneg_45a639de",
+    "label": "Add check constraint \"chk_items_deposit_nonneg_45a639de\" on \"items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "chk_items_deposit_nonneg_45a639de",
+        "table": "items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"chk_items_deposit_nonneg_45a639de\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "chk_items_deposit_nonneg_45a639de",
+          "public",
+          "\"public\".\"items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"chk_items_deposit_nonneg_45a639de\" on \"items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"chk_items_deposit_nonneg_45a639de\"",
+        "sql": "ALTER TABLE \"public\".\"items\" ADD CONSTRAINT \"chk_items_deposit_nonneg_45a639de\" CHECK (deposit_amount IS NULL OR deposit_amount >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"chk_items_deposit_nonneg_45a639de\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "chk_items_deposit_nonneg_45a639de",
+          "public",
+          "\"public\".\"items\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

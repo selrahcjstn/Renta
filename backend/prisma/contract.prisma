@@ -135,6 +135,8 @@ model Item {
   description  String
   rentalRate   Decimal(precision: 12, scale: 2)      @map("rental_rate")
   rateUnit     String(storage: varchar, length: 10)  @map("rate_unit")
+  /// Refundable deposit the owner asks for, paid directly to them (informational, PRD ITEM-05).
+  depositAmount Decimal(precision: 12, scale: 2)?     @map("deposit_amount")
   depositTerms String?                               @map("deposit_terms")
   conditions   String?
   quantity     Int                                   @default(1)
@@ -152,6 +154,7 @@ model Item {
   @@index([categoryId])
   @@index([status])
   @@check(expression: sql`rental_rate > 0`, name: "chk_items_rental_rate_positive")
+  @@check(expression: sql`deposit_amount IS NULL OR deposit_amount >= 0`, name: "chk_items_deposit_nonneg")
   @@check(expression: sql`rate_unit IN ('hour', 'day', 'week', 'month')`, name: "chk_items_rate_unit")
   @@check(expression: sql`quantity >= 1`, name: "chk_items_quantity_positive")
   @@check(expression: sql`status IN ('draft', 'active', 'unavailable', 'archived', 'hidden')`, name: "chk_items_status")

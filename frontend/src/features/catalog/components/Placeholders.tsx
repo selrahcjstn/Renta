@@ -1,6 +1,7 @@
 import { Store } from 'lucide-react';
 import storefrontArt from '../../../assets/illustrations/storefront.svg';
 import { cx } from '../../../shared/lib/cx';
+import { mediaUrl } from '../../../shared/lib/media';
 import type { Shop } from '../../../shared/types';
 import { CategoryIcon } from '../../../shared/ui/CategoryIcon';
 
@@ -23,15 +24,26 @@ export const iconForCategory = (slug: string) => CATEGORY_ICON[slug] ?? 'package
  */
 export function ItemThumb({
   categorySlug,
+  photoUrl,
   muted = false,
   className,
   size = 'md',
 }: {
   categorySlug: string;
+  /** The owner's photo (a /uploads/… path). Without one, a branded placeholder is shown. */
+  photoUrl?: string | null;
   muted?: boolean;
   className?: string;
   size?: 'md' | 'lg';
 }) {
+  const url = mediaUrl(photoUrl);
+  if (url) {
+    return (
+      <div className={cx('relative overflow-hidden bg-canvas', muted && 'grayscale-[0.7] opacity-70', className)}>
+        <img src={url} alt="" loading="lazy" draggable={false} className="size-full select-none object-cover" />
+      </div>
+    );
+  }
   return (
     <div
       className={cx(

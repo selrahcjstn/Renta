@@ -31,6 +31,8 @@ export const paths = {
   owner: `${APP}/owner`,
   openShop: `${APP}/owner/setup`,
   editShop: `${APP}/owner/shop`,
+  newListing: `${APP}/owner/items/new`,
+  editListing: (id: string) => `${APP}/owner/items/${encodeURIComponent(id)}`,
 } as const;
 
 /** `paths.search` with query parameters, skipping empty ones. */

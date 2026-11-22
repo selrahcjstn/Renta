@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
+
+// Pages are lazy-loaded; under a full parallel run the first load can take over a second.
+configure({ asyncUtilTimeout: 3000 });
 
 // jsdom has no modal <dialog> support: open and close it the way a browser would.
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {

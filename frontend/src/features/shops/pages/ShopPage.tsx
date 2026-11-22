@@ -33,7 +33,7 @@ function LiveShop({ id }: { id: string }) {
   const where = data.location;
 
   return (
-    <ShopItems shopId={data.id}>
+    <ShopItems shopId={data.id} shopName={data.name}>
       {({ count, list }) => (
         <ShopProfileView
           shop={{

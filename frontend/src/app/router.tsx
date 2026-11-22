@@ -57,6 +57,8 @@ const app: RouteObject = {
         { path: 'owner', lazy: page(() => import('../features/owner/pages/OwnerDashboardPage'), 'OwnerDashboardPage') },
         { path: 'owner/setup', lazy: page(() => import('../features/owner/pages/OpenShopPage'), 'OpenShopPage') },
         { path: 'owner/shop', lazy: page(() => import('../features/owner/pages/EditShopPage'), 'EditShopPage') },
+        { path: 'owner/items/new', lazy: page(() => import('../features/owner/pages/ListingEditorPage'), 'ListingEditorPage') },
+        { path: 'owner/items/:id', lazy: page(() => import('../features/owner/pages/ListingEditorPage'), 'ListingEditorPage') },
       ],
     },
     { path: '*', element: <NotFoundPage /> },

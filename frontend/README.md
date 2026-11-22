@@ -33,6 +33,10 @@ Never type a path string in a component, use `paths.*` or `searchPath()`.
 | `/app/rentals`               | My rentals                   | app, sign-in required |
 | `/app/rentals/:id`           | Rental tracking + agreement  | app, sign-in required |
 | `/app/profile`               | Profile                      | app, sign-in required |
+| `/app/owner`                 | Owner dashboard (listings)   | app, sign-in required |
+| `/app/owner/setup`           | Open your shop (4 steps)     | app, sign-in required |
+| `/app/owner/shop`            | Edit shop                    | app, sign-in required |
+| `/app/owner/items/new`, `/app/owner/items/:id` | Listing editor with preview | app, sign-in required |
 
 Every page is lazy-loaded and ships as its own chunk. App pages render inside `AppLayout`
 (desktop header, floating bottom navigation on phones); marketing pages have no app chrome.
@@ -112,6 +116,7 @@ Without it, the Google button is shown as unavailable and email sign-in works as
 
 ## Data
 
-Categories come from the API (`GET /api/categories`). Shops, items, messages and rentals are sample
-data in `src/mocks/sample-data.ts` until their endpoints exist; `features/catalog/catalog.ts` is the
-only place that reads it, so swapping in API queries touches one module.
+Categories, the owner area, and shop and item pages for real shops come from the API. Discovery
+(home, search, explore), messages and rentals still use the sample data in `src/mocks/sample-data.ts`
+until their endpoints exist; `features/catalog/catalog.ts` is the only place that reads it. Shop and
+item pages pick the source by ID: a sample ID shows sample data, anything else asks the API.

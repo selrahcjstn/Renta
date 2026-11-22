@@ -63,7 +63,7 @@ export function AppLayout() {
                 end={item.to === paths.home}
                 className={({ isActive }) =>
                   cx(
-                    'relative inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-label font-semibold transition-colors lg:px-4',
+                    'relative inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-label font-semibold transition-colors lg:px-4',
                     isActive ? 'bg-primary-tint text-primary-dark' : 'text-ink-soft hover:text-ink',
                   )
                 }

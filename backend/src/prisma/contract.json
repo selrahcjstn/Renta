@@ -570,6 +570,17 @@
                   }
                 }
               },
+              "depositAmount": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
+                }
+              },
               "depositTerms": {
                 "nullable": true,
                 "type": {
@@ -761,6 +772,9 @@
                 },
                 "createdAt": {
                   "column": "created_at"
+                },
+                "depositAmount": {
+                  "column": "deposit_amount"
                 },
                 "depositTerms": {
                   "column": "deposit_terms"
@@ -3564,6 +3578,11 @@
             "items": {
               "checks": [
                 {
+                  "expression": "deposit_amount IS NULL OR deposit_amount >= 0",
+                  "name": "chk_items_deposit_nonneg_45a639de",
+                  "prefix": "chk_items_deposit_nonneg"
+                },
+                {
                   "expression": "quantity >= 1",
                   "name": "chk_items_quantity_positive_2a0d32c1",
                   "prefix": "chk_items_quantity_positive"
@@ -3605,6 +3624,15 @@
                   "nullable": false,
                   "typeParams": {
                     "precision": 3
+                  }
+                },
+                "deposit_amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
                   }
                 },
                 "deposit_terms": {
@@ -5406,7 +5434,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "17adc5abb73db72d2df32e77cc0691ff386ce2d501b07531b5692f091e73e00f"
+    "storageHash": "7cd70babc5992309f32553cc0cb972e6f78e8472b1afbd55829dd07f54bf8eca"
   },
   "execution": {
     "executionHash": "2f0c126eb3d06c6758ea6bdd783018319f319becc20bdfd7c67aaf3134b95515",

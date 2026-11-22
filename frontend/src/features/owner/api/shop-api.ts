@@ -40,10 +40,11 @@ export interface ShopInput {
 
 export const MY_SHOP_KEY = ['my-shop'] as const;
 
-/** The signed-in user's shop, or null when they have not opened one. */
-export function useMyShop() {
+/** The signed-in user's shop, or null when they have not opened one. Pass false while signed out. */
+export function useMyShop(enabled = true) {
   return useQuery({
     queryKey: MY_SHOP_KEY,
+    enabled,
     queryFn: async (): Promise<MyShop | null> => {
       try {
         return (await api.get<MyShop>('/shops/mine')).data;

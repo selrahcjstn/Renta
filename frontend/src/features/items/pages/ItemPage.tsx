@@ -1,112 +1,127 @@
-import { CalendarCheck, ChevronRight, MapPin, MessageCircle, Share2, ShieldAlert, Star } from 'lucide-react';
-import { Link, useParams } from 'react-router';
+import { CalendarCheck, MessageCircle, Pencil } from 'lucide-react';
+import { useParams } from 'react-router';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
-import { formatDistance, formatPeso, formatRate } from '../../../shared/lib/format';
+import { distanceKm } from '../../../shared/lib/geo';
 import { NotFoundPage } from '../../../shared/pages/NotFoundPage';
-import { BackButton } from '../../../shared/ui/BackLink';
+import { paths } from '../../../shared/routing/paths';
 import { Button, ButtonLink } from '../../../shared/ui/Button';
-import { IconButton } from '../../../shared/ui/IconButton';
-import { PaymentNotice } from '../../../shared/ui/PaymentNotice';
-import { StatusChip } from '../../../shared/ui/StatusChip';
-import { useToast } from '../../../shared/ui/Toast';
+import { PageLoader } from '../../../shared/ui/PageLoader';
+import { ErrorState } from '../../../shared/ui/States';
+import { useAuth } from '../../auth/context/useAuth';
 import { useCategories } from '../../catalog/api/categories';
 import { conversationForShop, getItem, getShop, shopDistance } from '../../catalog/catalog';
-import { ItemThumb, ShopLogo } from '../../catalog/components/Placeholders';
-import { paths } from '../../../shared/routing/paths';
+import { ShopLogo } from '../../catalog/components/Placeholders';
+import { usePublicListing, type Listing } from '../../owner/api/items-api';
+import { useMyShop } from '../../owner/api/shop-api';
+import { ShopBadge } from '../../owner/components/ShopBadge';
+import { ItemDetailView } from '../components/ItemDetailView';
 
-/** Item details (design.md 12.6): everything a renter needs before sending a request. */
+const PREVIEW: Partial<Record<Listing['status'], string>> = {
+  draft: 'Only you can see this draft. Publish it from the editor.',
+  archived: 'This item is archived and hidden from renters.',
+  hidden: 'A moderator hid this item from renters.',
+};
+
+/**
+ * An item page. Real listings come from the API; the sample items still linked from discovery
+ * keep working until discovery reads the API too (step 4).
+ */
 export function ItemPage() {
   const { id = '' } = useParams();
+  return getItem(id) ? <SampleItem id={id} /> : <LiveItem id={id} />;
+}
+
+function LiveItem({ id }: { id: string }) {
   const { location } = useLocationContext();
-  const toast = useToast();
-  const categories = useCategories();
-  const item = getItem(id);
-  const shop = item && getShop(item.shopId);
-  if (!item || !shop) return <NotFoundPage />;
-
+  const auth = useAuth();
+  const listing = usePublicListing(id);
+  const myShop = useMyShop(auth.status === 'authenticated');
+  if (listing.isPending) return <PageLoader />;
+  if (listing.isError) return <ErrorState onRetry={() => void listing.refetch()} />;
+  if (!listing.data?.shop) return <NotFoundPage />;
+  const item = listing.data;
+  const shop = item.shop!;
+  const isOwner = auth.status === 'authenticated' && myShop.data?.id === item.shopId;
   const available = item.status === 'active';
-  const category = categories.data?.find((c) => c.slug === item.categorySlug);
-  const conversation = conversationForShop(shop.id);
-
-  async function share() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.show('Link copied.');
-    } catch {
-      toast.show("Couldn't copy the link. Copy it from the address bar.");
-    }
-  }
 
   return (
-    <div className="md:page md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10 md:pt-8">
-      {/* Gallery */}
-      <div className="relative">
-        <ItemThumb categorySlug={item.categorySlug} muted={!available} size="lg" className="aspect-square md:aspect-[4/3.4] md:rounded-2xl" />
-        <div className="absolute inset-x-4 top-4 flex justify-between md:hidden">
-          <BackButton fallback={paths.search} tone="glass" />
-          <IconButton tone="glass" label="Copy link" icon={<Share2 className="size-5" aria-hidden />} onClick={() => void share()} />
-        </div>
-        <p className="glass-panel absolute bottom-4 right-4 rounded-full px-3 py-1 text-caption font-semibold">
-          No photos yet
-        </p>
-      </div>
+    <ItemDetailView
+      item={{
+        id: item.id,
+        name: item.name,
+        categoryName: item.category.name,
+        categorySlug: item.category.slug,
+        description: item.description,
+        rate: item.rentalRate,
+        rateUnit: item.rateUnit,
+        deposit: item.depositAmount,
+        depositTerms: item.depositTerms,
+        conditions: item.conditions,
+        available,
+        photos: item.images.map((i) => i.url),
+        blocked: item.blockedPeriods,
+        shop: {
+          id: shop.id,
+          name: shop.name,
+          area: shop.area,
+          distanceKm: shop.latitude !== null && shop.longitude !== null ? distanceKm(location, { lat: shop.latitude, lng: shop.longitude }) : null,
+          rating: null,
+          logo: <ShopBadge name={shop.name} logoUrl={shop.logoUrl} className="size-12 rounded-md text-body-lg" />,
+        },
+        ownerPreview: isOwner ? (PREVIEW[item.status] ?? 'This is how renters see your item.') : null,
+      }}
+      actions={
+        isOwner ? (
+          <ButtonLink to={paths.editListing(item.id)} className="min-w-0 flex-1 px-3" icon={<Pencil className="size-5" aria-hidden />}>
+            Edit this item
+          </ButtonLink>
+        ) : (
+          <Button disabled className="min-w-0 flex-1 px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
+            {available ? 'Requests open soon' : 'Not available'}
+          </Button>
+        )
+      }
+    />
+  );
+}
 
-      <div className="page -mt-6 rounded-t-2xl bg-canvas pt-6 md:mt-0 md:px-0 md:pt-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusChip status={available ? 'AVAILABLE' : 'UNAVAILABLE'} />
-          {category && <span className="rounded-full bg-surface px-2.5 py-1 text-caption font-semibold text-ink-soft ring-1 ring-line">{category.name}</span>}
-        </div>
-        <h1 className="mt-3 text-h2 font-bold tracking-tight">{item.name}</h1>
-        <p className="tabular mt-2 text-h2 font-bold text-primary">{formatRate(item.rate, item.rateUnit)}</p>
-        {item.deposit && (
-          <p className="tabular mt-1 text-body text-ink-soft">
-            Deposit asked by the owner: <span className="font-semibold text-ink">{formatPeso(item.deposit)}</span> (paid directly, refundable per the owner's terms)
-          </p>
-        )}
+function SampleItem({ id }: { id: string }) {
+  const { location } = useLocationContext();
+  const categories = useCategories();
+  const item = getItem(id)!;
+  const shop = getShop(item.shopId);
+  if (!shop) return <NotFoundPage />;
+  const available = item.status === 'active';
+  const conversation = conversationForShop(shop.id);
 
-        <Link to={paths.shop(shop.id)} className="surface-card group mt-5 flex items-center gap-3 p-3 transition-shadow hover:shadow-floating">
-          <ShopLogo shop={shop} className="size-12 rounded-md text-body-lg" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{shop.name}</span>
-            <span className="tabular flex items-center gap-3 text-caption text-ink-soft">
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5" aria-hidden />
-                {shop.area} · {formatDistance(shopDistance(shop, location))}
-              </span>
-              {shop.rating && (
-                <span className="inline-flex items-center gap-1">
-                  <Star className="size-3.5 fill-accent text-accent" aria-hidden />
-                  {shop.rating.average}
-                </span>
-              )}
-            </span>
-          </span>
-          <ChevronRight className="size-5 text-ink-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
-        </Link>
-
-        <section className="mt-6" aria-labelledby="desc-title">
-          <h2 id="desc-title" className="text-h4 font-semibold">About this item</h2>
-          <p className="mt-2 max-w-prose text-body-lg text-ink-soft">{item.description}</p>
-        </section>
-
-        <section className="mt-6" aria-labelledby="cond-title">
-          <h2 id="cond-title" className="text-h4 font-semibold">Rental conditions</h2>
-          <ul className="mt-2 flex flex-col gap-2">
-            {item.conditions.map((c) => (
-              <li key={c} className="flex items-start gap-2 text-body-lg text-ink-soft">
-                <ShieldAlert className="mt-1 size-4 shrink-0 text-warning" aria-hidden />
-                {c}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <PaymentNotice className="mt-6">
-          Payment and handover are arranged directly with the owner. Renta records the request and agreement but does not process or verify payments.
-        </PaymentNotice>
-
-        {/* Actions: sticky on phones, inline on desktop */}
-        <div className="glass-panel fixed inset-x-3 bottom-24 z-30 flex gap-2 rounded-xl p-2 md:static md:mt-6 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+  return (
+    <ItemDetailView
+      item={{
+        id: item.id,
+        name: item.name,
+        categoryName: categories.data?.find((c) => c.slug === item.categorySlug)?.name ?? null,
+        categorySlug: item.categorySlug,
+        description: item.description,
+        rate: item.rate,
+        rateUnit: item.rateUnit,
+        deposit: item.deposit,
+        depositTerms: null,
+        conditions: item.conditions,
+        available,
+        photos: [],
+        blocked: [],
+        shop: {
+          id: shop.id,
+          name: shop.name,
+          area: shop.area,
+          distanceKm: shopDistance(shop, location),
+          rating: shop.rating,
+          logo: <ShopLogo shop={shop} className="size-12 rounded-md text-body-lg" />,
+        },
+        ownerPreview: null,
+      }}
+      actions={
+        <>
           <ButtonLink
             to={conversation ? paths.conversation(conversation.id) : paths.messages}
             variant="secondary"
@@ -124,9 +139,8 @@ export function ItemPage() {
               Not available
             </Button>
           )}
-        </div>
-        <div className="h-24 md:hidden" aria-hidden />
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

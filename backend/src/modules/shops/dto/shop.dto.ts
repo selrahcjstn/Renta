@@ -15,11 +15,9 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { trim, trimOrNull } from '../../../common/validators.js';
 import { PHONE_RULE } from '../../users/dto/update-profile.dto.js';
 
-const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
-/** Optional text: trimmed, and an empty string means "remove it" (null). */
-const trimOrNull = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || null : value);
 
 export const PROVIDER_TYPES = ['individual', 'business'] as const;
 

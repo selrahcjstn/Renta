@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'17adc5abb73db72d2df32e77cc0691ff386ce2d501b07531b5692f091e73e00f'>;
+  StorageHashBase<'7cd70babc5992309f32553cc0cb972e6f78e8472b1afbd55829dd07f54bf8eca'>;
 export type ExecutionHash =
   ExecutionHashBase<'2f0c126eb3d06c6758ea6bdd783018319f319becc20bdfd7c67aaf3134b95515'>;
 export type ProfileHash =
@@ -358,6 +358,7 @@ export namespace Models {
     categoryId: FieldOutputTypes['public']['Item']['categoryId'];
     conditions: FieldOutputTypes['public']['Item']['conditions'];
     createdAt: FieldOutputTypes['public']['Item']['createdAt'];
+    depositAmount: FieldOutputTypes['public']['Item']['depositAmount'];
     depositTerms: FieldOutputTypes['public']['Item']['depositTerms'];
     description: FieldOutputTypes['public']['Item']['description'];
     id: FieldOutputTypes['public']['Item']['id'];
@@ -1106,6 +1107,13 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly deposit_amount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 12; readonly scale: 2 };
                   readonly many: false;
                 };
                 readonly deposit_terms: {
@@ -2840,6 +2848,14 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly depositAmount: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 12; readonly scale: 2 };
+                };
+              };
               readonly depositTerms: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2978,6 +2994,7 @@ type ContractBase = Omit<
                 readonly categoryId: { readonly column: 'category_id' };
                 readonly conditions: { readonly column: 'conditions' };
                 readonly createdAt: { readonly column: 'created_at' };
+                readonly depositAmount: { readonly column: 'deposit_amount' };
                 readonly depositTerms: { readonly column: 'deposit_terms' };
                 readonly description: { readonly column: 'description' };
                 readonly id: { readonly column: 'id' };

@@ -10,16 +10,18 @@ import { paths } from '../../../shared/routing/paths';
 
 interface ItemCardProps {
   item: Item;
-  shop: Shop;
+  shop: Pick<Shop, 'name'>;
   km?: number;
   layout?: 'grid' | 'row';
+  /** The cover photo, when the owner uploaded one. */
+  photoUrl?: string | null;
 }
 
 /**
  * Solid listing card (design.md 10.6). The whole card links to the item; the favorite button sits
  * outside the link so both stay independently operable.
  */
-export function ItemCard({ item, shop, km, layout = 'grid' }: ItemCardProps) {
+export function ItemCard({ item, shop, km, layout = 'grid', photoUrl }: ItemCardProps) {
   const [saved, setSaved] = useState(false);
   const unavailable = item.status !== 'active';
   const row = layout === 'row';
@@ -33,6 +35,7 @@ export function ItemCard({ item, shop, km, layout = 'grid' }: ItemCardProps) {
     >
       <ItemThumb
         categorySlug={item.categorySlug}
+        photoUrl={photoUrl}
         muted={unavailable}
         className={row ? 'w-32 shrink-0 sm:w-40' : 'aspect-[4/3]'}
       />
