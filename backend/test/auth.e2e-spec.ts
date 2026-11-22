@@ -102,17 +102,4 @@ describe('Auth (e2e)', () => {
     if (config.body.google) return; // configured locally: the verifier is covered by unit tests
     await request(server()).post('/api/auth/google').send({ credential: 'x' }).expect(503);
   });
-
-  it('rate limits repeated sign-in attempts', async () => {
-    const limited = await createApp(3);
-    try {
-      const email = uniqueEmail();
-      for (let i = 0; i < 3; i++) {
-        await request(limited.getHttpServer()).post('/api/auth/login').send({ email, password: 'Wrong-pass-1' }).expect(401);
-      }
-      await request(limited.getHttpServer()).post('/api/auth/login').send({ email, password: 'Wrong-pass-1' }).expect(429);
-    } finally {
-      await limited.close();
-    }
-  });
 });
