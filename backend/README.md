@@ -5,9 +5,9 @@ NestJS 12 + Prisma 8 + PostgreSQL. Global prefix `/api`; Swagger at `/api/docs` 
 ## Layout
 
 - `prisma/contract.prisma` — the data contract (PRD section 8). After editing it run
-  `npx prisma contract emit`, then plan and apply a migration
-  (`npx prisma migration plan --name <name>`, review, `npx prisma db migrate --advance-ref db`).
-  First setup uses `npx prisma db init`.
+  `npx prisma contract emit`, then `npx prisma migration plan --name <name>`, review the files it
+  writes under `migrations/app/`, and apply with `npx prisma db migrate --advance-ref db`.
+  A fresh database is set up with `npx prisma db migrate`; never edit an applied migration.
 - `prisma/seed.ts` — idempotent seed (`npm run seed`).
 - `src/config/` — environment validation; the app refuses to start without required variables.
 - `src/common/` — the error filter (`{ statusCode, message, errors[] }`), database error mapping, `@Public()`.
@@ -16,7 +16,8 @@ NestJS 12 + Prisma 8 + PostgreSQL. Global prefix `/api`; Swagger at `/api/docs` 
 
 ## Endpoints so far
 
-Every route needs `Authorization: Bearer <access token>` unless marked Public.
+Every route needs `Authorization: Bearer <access token>` unless marked Public. Optional routes
+work without a token and use one when it is valid.
 
 | Method | Path                  | Access | Purpose                                                   |
 | ------ | --------------------- | ------ | --------------------------------------------------------- |
@@ -34,6 +35,13 @@ Every route needs `Authorization: Bearer <access token>` unless marked Public.
 | PATCH  | `/api/users/me`       | Bearer | Update name and phone                                     |
 | POST   | `/api/users/me/avatar`| Bearer | Upload a profile photo (multipart `file`)                 |
 | DELETE | `/api/users/me/avatar`| Bearer | Remove the profile photo                                  |
+| POST   | `/api/shops`          | Bearer | Open my shop (one per account); makes me an owner         |
+| GET    | `/api/shops/mine`     | Bearer | My shop with its full address (404 until I open one)      |
+| PATCH  | `/api/shops/mine`     | Bearer | Update my shop and its location                           |
+| PATCH  | `/api/shops/mine/status` | Bearer | Pause or resume my shop                                |
+| POST   | `/api/shops/mine/logo`| Bearer | Upload my shop logo (multipart `file`)                    |
+| DELETE | `/api/shops/mine/logo`| Bearer | Remove my shop logo                                       |
+| GET    | `/api/shops/:id`      | Optional | Public shop page: active shops only, no street address; owners see their own paused shop |
 
 ## Authentication
 

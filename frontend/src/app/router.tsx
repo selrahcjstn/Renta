@@ -11,7 +11,7 @@ import { AppLayout } from './layout/AppLayout';
  *   - marketing: the public landing page and onboarding (no app chrome)
  *   - auth: sign in / sign up, only for signed-out visitors (GuestOnly)
  *   - app (/app/...): the marketplace inside AppLayout. Browsing is public; requests, messages,
- *     rentals and the profile need a signed-in user (RequireAuth).
+ *     rentals, the profile and the owner area need a signed-in user (RequireAuth).
  *
  * Every page is lazy-loaded, so each one ships as its own chunk and the landing page stays light.
  * URLs live in shared/routing/paths.ts; keep both files in step.
@@ -54,6 +54,9 @@ const app: RouteObject = {
         { path: 'rentals', lazy: page(() => import('../features/rentals/pages/RentalsPage'), 'RentalsPage') },
         { path: 'rentals/:id', lazy: page(() => import('../features/rentals/pages/RentalDetailPage'), 'RentalDetailPage') },
         { path: 'profile', lazy: page(() => import('../features/profile/pages/ProfilePage'), 'ProfilePage') },
+        { path: 'owner', lazy: page(() => import('../features/owner/pages/OwnerDashboardPage'), 'OwnerDashboardPage') },
+        { path: 'owner/setup', lazy: page(() => import('../features/owner/pages/OpenShopPage'), 'OpenShopPage') },
+        { path: 'owner/shop', lazy: page(() => import('../features/owner/pages/EditShopPage'), 'EditShopPage') },
       ],
     },
     { path: '*', element: <NotFoundPage /> },

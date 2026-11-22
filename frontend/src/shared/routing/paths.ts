@@ -26,6 +26,11 @@ export const paths = {
   rentals: `${APP}/rentals`,
   rental: (id: string) => `${APP}/rentals/${encodeURIComponent(id)}`,
   profile: `${APP}/profile`,
+
+  /** Owner area (sign-in required). */
+  owner: `${APP}/owner`,
+  openShop: `${APP}/owner/setup`,
+  editShop: `${APP}/owner/shop`,
 } as const;
 
 /** `paths.search` with query parameters, skipping empty ones. */

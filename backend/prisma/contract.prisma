@@ -78,6 +78,8 @@ model ProviderProfile {
   contactEmail String(storage: varchar, length: 255)? @map("contact_email")
   contactPhone String(storage: varchar, length: 30)?  @map("contact_phone")
   imageUrl     String(storage: varchar, length: 500)? @map("image_url")
+  /// Free text such as "Mon–Sat, 9:00 AM – 7:00 PM" (PRD SHOP-06).
+  operatingHours String(storage: varchar, length: 300)? @map("operating_hours")
   status       String(storage: varchar, length: 20)   @default("active")
   createdAt    DateTime                               @default(now()) @map("created_at")
   updatedAt    DateTime                               @onCreate(now()) @onUpdate(now()) @map("updated_at")

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'fed8417cf545f6782bc2f434bba5198a0e13e6962c3cdb957ff7f395b2a51221'>;
+  StorageHashBase<'17adc5abb73db72d2df32e77cc0691ff386ce2d501b07531b5692f091e73e00f'>;
 export type ExecutionHash =
   ExecutionHashBase<'2f0c126eb3d06c6758ea6bdd783018319f319becc20bdfd7c67aaf3134b95515'>;
 export type ProfileHash =
@@ -440,6 +440,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['ProviderProfile']['id'];
     imageUrl: FieldOutputTypes['public']['ProviderProfile']['imageUrl'];
     name: FieldOutputTypes['public']['ProviderProfile']['name'];
+    operatingHours: FieldOutputTypes['public']['ProviderProfile']['operatingHours'];
     ownerId: FieldOutputTypes['public']['ProviderProfile']['ownerId'];
     providerType: FieldOutputTypes['public']['ProviderProfile']['providerType'];
     status: FieldOutputTypes['public']['ProviderProfile']['status'];
@@ -1547,6 +1548,13 @@ type ContractBase = Omit<
                   readonly codecId: 'sql/varchar@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly length: 150 };
+                  readonly many: false;
+                };
+                readonly operating_hours: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 300 };
                   readonly many: false;
                 };
                 readonly owner_id: {
@@ -3403,6 +3411,14 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly length: 150 };
                 };
               };
+              readonly operatingHours: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 300 };
+                };
+              };
               readonly ownerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -3485,6 +3501,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly imageUrl: { readonly column: 'image_url' };
                 readonly name: { readonly column: 'name' };
+                readonly operatingHours: { readonly column: 'operating_hours' };
                 readonly ownerId: { readonly column: 'owner_id' };
                 readonly providerType: { readonly column: 'provider_type' };
                 readonly status: { readonly column: 'status' };

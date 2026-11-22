@@ -8,7 +8,8 @@ import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { Button } from '../../../shared/ui/Button';
 import { useAuth } from '../../auth/context/useAuth';
 import { AvatarEditor } from '../components/AvatarEditor';
-import { Card, DeactivateAccount, DetailsForm, PasswordForm } from '../components/AccountForms';
+import { Card } from '../../../shared/ui/Card';
+import { DeactivateAccount, DetailsForm, PasswordForm } from '../components/AccountForms';
 import { OwnerShortcut } from '../components/OwnerShortcut';
 
 interface Row {

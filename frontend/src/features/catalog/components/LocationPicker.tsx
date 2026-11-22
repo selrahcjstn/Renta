@@ -26,7 +26,7 @@ export function LocationPicker({ className }: { className?: string }) {
         type="button"
         onClick={() => setOpen(true)}
         className={cx(
-          'inline-flex min-h-11 items-center gap-1.5 rounded-full text-label font-semibold text-ink hover:text-primary-dark',
+          'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full text-label font-semibold text-ink hover:text-primary-dark',
           className,
         )}
       >

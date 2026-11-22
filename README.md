@@ -23,7 +23,7 @@ Requirements: Node.js 22.18+ and PostgreSQL 15+.
 cd backend
 cp .env.example .env        # set DATABASE_URL
 npm install
-npx prisma db init          # create the tables from prisma/contract.prisma
+npx prisma db migrate       # create the tables by applying every migration
 npm run seed                # starter categories
 npm run start:dev           # http://localhost:3000/api, docs at /api/docs
 

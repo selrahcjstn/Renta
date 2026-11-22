@@ -78,13 +78,23 @@ export function ShopLogo({ shop, className }: { shop: Shop; className?: string }
 
 /** Soft gradient cover with storefront shapes, shown until the owner uploads a storefront photo. */
 export function ShopCover({ shop, className }: { shop: Shop; className?: string }) {
+  return <HueCover hue={shop.hue} className={className} />;
+}
+
+/** A stable hue (0–359) from any id, so a real shop always gets the same cover colours. */
+export function hueFrom(id: string): number {
+  let hash = 0;
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return hash % 360;
+}
+
+/** Soft gradient cover with storefront shapes, shown until shops can upload a cover photo. */
+export function HueCover({ hue, className }: { hue: number; className?: string }) {
   return (
     <div
       aria-hidden
       className={cx('relative overflow-hidden', className)}
-      style={{
-        background: `linear-gradient(135deg, hsl(${shop.hue} 85% 94%), hsl(${(shop.hue + 40) % 360} 70% 90%))`,
-      }}
+      style={{ background: `linear-gradient(135deg, hsl(${hue} 85% 94%), hsl(${(hue + 40) % 360} 70% 90%))` }}
     >
       <img src={storefrontArt} alt="" draggable={false} className="absolute inset-0 size-full select-none object-cover object-bottom" />
     </div>

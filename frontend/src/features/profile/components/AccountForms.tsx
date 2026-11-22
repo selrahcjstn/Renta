@@ -1,5 +1,5 @@
 import { KeyRound, ShieldAlert } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { parseApiError } from '../../../shared/api/errors';
 import type { SessionUser } from '../../../shared/api/types';
 import { Button } from '../../../shared/ui/Button';
@@ -10,16 +10,6 @@ import { FormAlert } from '../../auth/components/FormAlert';
 import { PASSWORD_RULE } from '../../auth/validation';
 import { changePassword, deactivateAccount, updateProfile } from '../api/profile-api';
 import { validateDetails } from '../validation';
-
-export function Card({ title, description, children, tone = 'default' }: { title: string; description?: string; children: ReactNode; tone?: 'default' | 'danger' }) {
-  return (
-    <section className={tone === 'danger' ? 'rounded-xl border border-danger/20 bg-danger-tint/50 p-5' : 'surface-card p-5'} aria-label={title}>
-      <h2 className={tone === 'danger' ? 'text-h4 font-semibold text-danger-ink' : 'text-h4 font-semibold text-ink'}>{title}</h2>
-      {description && <p className="mt-1 text-body text-ink-soft">{description}</p>}
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-}
 
 /** Name and phone. Email is shown but cannot be changed yet. */
 export function DetailsForm({ user, onSaved }: { user: SessionUser; onSaved: (user: SessionUser) => void }) {

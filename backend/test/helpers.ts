@@ -24,10 +24,24 @@ export async function deleteUsersByEmail(emails: string[]) {
   for (const email of emails) {
     const user = await db.orm.public.User.where({ email: email.toLowerCase() }).first();
     if (!user) continue;
+    for (const shop of await db.orm.public.ProviderProfile.where({ ownerId: user.id }).all()) {
+      await deleteShop(shop.id);
+    }
     await db.orm.public.RefreshToken.where({ userId: user.id }).deleteAll();
     await db.orm.public.UserProfile.where({ userId: user.id }).deleteAll();
     await db.orm.public.User.where({ id: user.id }).deleteAll();
   }
+}
+
+/** Removes a shop and everything under it (items, photos, blocked dates, location). */
+export async function deleteShop(shopId: string) {
+  for (const item of await db.orm.public.Item.where({ providerId: shopId }).all()) {
+    await db.orm.public.ItemImage.where({ itemId: item.id }).deleteAll();
+    await db.orm.public.ItemAvailability.where({ itemId: item.id }).deleteAll();
+    await db.orm.public.Item.where({ id: item.id }).deleteAll();
+  }
+  await db.orm.public.ProviderLocation.where({ providerId: shopId }).deleteAll();
+  await db.orm.public.ProviderProfile.where({ id: shopId }).deleteAll();
 }
 
 /** The `refresh_token=...` pair from a response, ready to send back as a Cookie header. */
@@ -61,3 +75,13 @@ export async function signUp(app: INestApplication, fullName = 'Ana Reyes'): Pro
   const accessToken = res.body.accessToken as string;
   return { email, accessToken, cookie: refreshCookie(res), auth: { Authorization: `Bearer ${accessToken}` } };
 }
+
+/** A valid shop body for POST /api/shops. */
+export const SHOP_BODY = {
+  name: 'Ana Camera Rentals',
+  providerType: 'individual',
+  description: 'Cameras and lenses for events.',
+  contactPhone: '+63 917 123 4567',
+  operatingHours: 'Mon–Sat, 9:00 AM – 7:00 PM',
+  location: { addressLine: '123 Rizal St.', barangay: 'San Vicente', city: 'Malolos', province: 'Bulacan', latitude: 14.8433, longitude: 120.8114 },
+};

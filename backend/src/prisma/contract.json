@@ -1421,6 +1421,16 @@
                   }
                 }
               },
+              "operatingHours": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
               "ownerId": {
                 "nullable": false,
                 "type": {
@@ -1545,6 +1555,9 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "operatingHours": {
+                  "column": "operating_hours"
                 },
                 "ownerId": {
                   "column": "owner_id"
@@ -4172,6 +4185,14 @@
                     "length": 150
                   }
                 },
+                "operating_hours": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 300
+                  }
+                },
                 "owner_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -5385,7 +5406,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "fed8417cf545f6782bc2f434bba5198a0e13e6962c3cdb957ff7f395b2a51221"
+    "storageHash": "17adc5abb73db72d2df32e77cc0691ff386ce2d501b07531b5692f091e73e00f"
   },
   "execution": {
     "executionHash": "2f0c126eb3d06c6758ea6bdd783018319f319becc20bdfd7c67aaf3134b95515",

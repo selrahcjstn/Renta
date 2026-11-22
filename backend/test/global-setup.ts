@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import pg from 'pg';
 import { databaseName, testDatabaseUrl } from './test-database.js';
 
-/** Creates the test database if it is missing and brings it up to the current contract. */
+/** Creates the test database if it is missing and applies every migration to it. */
 export default async function setup() {
   const url = testDatabaseUrl();
   const name = databaseName(url);
@@ -25,5 +25,5 @@ export default async function setup() {
   }
 
   // One command string (not an args array) because Windows needs a shell to run npx.
-  execSync(`npx prisma db init --db "${url}"`, { stdio: 'pipe' });
+  execSync(`npx prisma db migrate --db "${url}"`, { stdio: 'pipe' });
 }

@@ -1,19 +1,10 @@
-import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef } from 'react';
 import pinSelectedArt from '../../../assets/map/map-pin-selected.svg';
 import pinArt from '../../../assets/map/map-pin.svg';
 import { cx } from '../../../shared/lib/cx';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
+import { AttributionControl, LngLatBounds, MapLibreMap, Marker, NavigationControl, styleUrl } from '../../../shared/map/maplibre';
 import type { MapProps } from './map-props';
-
-/** MapTiler's light "Dataviz" style: quiet colors that let the coral pins stand out. */
-const styleUrl = (key: string) => `https://api.maptiler.com/maps/dataviz/style.json?key=${encodeURIComponent(key)}`;
-
-// Vite pre-bundles maplibre-gl, which breaks its own relative worker URL; point it at the
-// self-contained worker file explicitly (works in dev and in the production build).
-setWorkerUrl(workerUrl);
 
 const PIN = 'block drop-shadow-[0_6px_8px_rgba(201,47,58,0.35)] transition-[width,height] duration-200 ease-bounce';
 

@@ -5,13 +5,14 @@ import { JwtAuthGuard } from './common/jwt-auth.guard.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { ShopsModule } from './modules/shops/shops.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
-/** Every route needs a valid access token unless it is marked @Public(). */
+/** Every route needs a valid access token unless it is marked @Public() or @OptionalAuth(). */
 @Module({
-  imports: [ScheduleModule.forRoot(), PrismaModule, StorageModule, HealthModule, UsersModule, AuthModule, CategoriesModule],
+  imports: [ScheduleModule.forRoot(), PrismaModule, StorageModule, HealthModule, UsersModule, AuthModule, CategoriesModule, ShopsModule],
   providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
 export class AppModule {}

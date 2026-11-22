@@ -1,4 +1,4 @@
-import { CalendarClock, Compass, House, MessageCircle, UserRound, type LucideIcon } from 'lucide-react';
+import { CalendarClock, Compass, House, MessageCircle, Store, UserRound, type LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { BrandLogo } from '../../shared/brand/BrandLogo';
@@ -31,6 +31,12 @@ function navItems(): NavItem[] {
 export function AppLayout() {
   const { pathname } = useLocation();
   const items = navItems();
+  const auth = useAuth();
+  // Owners get their shop in the desktop header; on phones it is one tap away from Profile.
+  const desktopItems = [
+    ...items.filter((item) => item.to !== paths.profile),
+    ...(auth.status === 'authenticated' && auth.user.role !== 'renter' ? [{ to: paths.owner, label: 'My shop', icon: Store }] : []),
+  ];
   // Full-bleed pages (the map, a chat) manage their own height and hide the floating nav's padding.
   const fullBleed = pathname === paths.explore || pathname.startsWith(`${paths.messages}/`);
 
@@ -50,20 +56,21 @@ export function AppLayout() {
           </Link>
           <LocationPicker className="ml-2" />
           <nav aria-label="Primary" className="ml-auto flex items-center gap-1">
-            {items.filter((item) => item.to !== paths.profile).map((item) => (
+            {desktopItems.map((item: NavItem) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === paths.home}
                 className={({ isActive }) =>
                   cx(
-                    'relative inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-label font-semibold transition-colors',
+                    'relative inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-label font-semibold transition-colors lg:px-4',
                     isActive ? 'bg-primary-tint text-primary-dark' : 'text-ink-soft hover:text-ink',
                   )
                 }
               >
                 <item.icon className="size-4.5" aria-hidden />
-                {item.label}
+                {/* Icons only between tablet and laptop widths, so the header never wraps. */}
+                <span className="sr-only lg:not-sr-only">{item.label}</span>
                 {!!item.badge && <Badge count={item.badge} className="static ml-0.5" />}
               </NavLink>
             ))}
