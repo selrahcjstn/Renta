@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { db } from '../src/prisma/db.js';
-import { SHOP_BODY, createApp, deleteUsersByEmail, signUp, type TestAccount } from './helpers.js';
+import { SHOP_BODY, createApp, sharedCategory, deleteUsersByEmail, signUp, type TestAccount } from './helpers.js';
 
 const DAY = 86_400_000;
 /** A period starting `fromDays` days from now, `days` long, on whole hours. */
@@ -29,7 +29,7 @@ describe('Rental requests (e2e)', () => {
     [owner, renter, other] = [await signUp(app), await signUp(app), await signUp(app)];
     emails.push(owner.email, renter.email, other.email);
     await request(server()).post('/api/shops').set(owner.auth).send(SHOP_BODY).expect(201);
-    const category = (await request(server()).get('/api/categories').expect(200)).body[0] as { id: string };
+    const category = await sharedCategory();
     const create = async (status: string) =>
       (
         await request(server())

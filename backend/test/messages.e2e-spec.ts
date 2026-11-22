@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { db } from '../src/prisma/db.js';
-import { SHOP_BODY, createApp, deleteUsersByEmail, signUp, type TestAccount } from './helpers.js';
+import { SHOP_BODY, createApp, sharedCategory, deleteUsersByEmail, signUp, type TestAccount } from './helpers.js';
 
 describe('Messages (e2e)', () => {
   let app: INestApplication;
@@ -23,7 +23,7 @@ describe('Messages (e2e)', () => {
     stranger = await signUp(app);
     emails.push(owner.email, renter.email, stranger.email);
     shopId = (await request(server()).post('/api/shops').set(owner.auth).send(SHOP_BODY).expect(201)).body.id;
-    const category = (await request(server()).get('/api/categories').expect(200)).body[0] as { id: string };
+    const category = await sharedCategory();
     itemId = (
       await request(server())
         .post('/api/shops/mine/items')

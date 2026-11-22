@@ -92,6 +92,26 @@ export interface TestAccount {
 }
 
 /** Signs up a fresh renter through the API. Remember to delete it with deleteUsersByEmail. */
+const SHARED_CATEGORY = 'e2e-shared';
+
+/**
+ * The category test items use. Suites that make their own categories delete them when they end,
+ * which fails while another suite's items still use them, so everyone else shares this one and
+ * nobody deletes it. Safe when several suites ask at the same moment.
+ */
+export async function sharedCategory(): Promise<{ id: string }> {
+  const find = () => db.orm.public.Category.where({ slug: SHARED_CATEGORY }).first();
+  const existing = await find();
+  if (existing) return existing;
+  try {
+    return await db.orm.public.Category.create({ name: 'Test items', slug: SHARED_CATEGORY, icon: 'package' });
+  } catch (error) {
+    const created = await find();
+    if (!created) throw error;
+    return created;
+  }
+}
+
 export async function signUp(app: INestApplication, fullName = 'Ana Reyes'): Promise<TestAccount> {
   const email = uniqueEmail();
   const res = await request(app.getHttpServer())
