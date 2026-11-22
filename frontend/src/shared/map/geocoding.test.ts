@@ -1,4 +1,4 @@
-import { searchPlaces, toPlace } from './geocoding';
+import { searchPlaces, shortPlaceLabel, toPlace } from './geocoding';
 
 const malolos = {
   place_name: 'San Vicente, Malolos, Bulacan, Philippines',
@@ -64,5 +64,20 @@ describe('searchPlaces', () => {
   it('fails loudly when MapTiler refuses the request', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 403 }));
     await expect(searchPlaces('x', 'KEY')).rejects.toThrow('403');
+  });
+});
+
+describe('shortPlaceLabel', () => {
+  const place = { label: 'San Vicente, Malolos, Bulacan, Philippines', latitude: 0, longitude: 0, barangay: 'San Vicente', city: 'Malolos', province: 'Bulacan' };
+
+  it('names the barangay and city, or the city and province', () => {
+    expect(shortPlaceLabel(place)).toBe('San Vicente, Malolos');
+    expect(shortPlaceLabel({ ...place, barangay: null })).toBe('Malolos, Bulacan');
+    expect(shortPlaceLabel({ ...place, barangay: null, province: null })).toBe('Malolos');
+  });
+
+  it('falls back to the start of the full name', () => {
+    expect(shortPlaceLabel({ ...place, barangay: null, city: null, label: 'SM City Marilao, Marilao, Bulacan' })).toBe('SM City Marilao, Marilao');
+    expect(shortPlaceLabel({ ...place, barangay: null, city: null, label: 'Marilao River, Philippines' })).toBe('Marilao River');
   });
 });

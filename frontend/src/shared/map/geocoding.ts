@@ -64,3 +64,17 @@ export const searchPlaces = (query: string, key: string, signal?: AbortSignal) =
 
 export const reversePlace = async (latitude: number, longitude: number, key: string) =>
   (await request(`${longitude.toFixed(6)},${latitude.toFixed(6)}`, key))[0] ?? null;
+
+/**
+ * A short name for a picked place, such as "San Vicente, Malolos" or "Malolos, Bulacan", for the
+ * location button. Falls back to the first two parts of the full name, without the country.
+ */
+export function shortPlaceLabel(place: Place): string {
+  if (place.city) {
+    const parts = place.barangay ? [place.barangay, place.city] : [place.city, place.province];
+    return [...new Set(parts.filter((p): p is string => !!p))].join(', ');
+  }
+  // Every result is in the Philippines, so the country adds nothing.
+  const parts = place.label.split(',').map((p) => p.trim()).filter((p) => p && p !== 'Philippines');
+  return parts.slice(0, 2).join(', ') || place.label;
+}

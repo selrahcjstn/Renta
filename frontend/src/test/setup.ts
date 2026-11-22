@@ -13,3 +13,6 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.removeAttribute('open');
   this.dispatchEvent(new Event('close'));
 };
+
+// Each test starts with nothing remembered (the selected location lives in localStorage).
+afterEach(() => localStorage.clear());

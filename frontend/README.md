@@ -114,6 +114,16 @@ Without it, the Google button is shown as unavailable and email sign-in works as
   alternative to the map. The renter's own position is drawn only on their screen.
 - Keep the MapTiler / OpenStreetMap attribution visible.
 
+## Location
+
+- `shared/location/LocationProvider.tsx` holds the renter's selected location. The location
+  picker offers GPS (asked only on tap), MapTiler place search for a town, city or barangay
+  (`shared/map/PlaceSearch.tsx`, also used for the shop address), recent searches and a few
+  popular areas. Without a MapTiler key, place search is hidden and the area list still works.
+- A picked place and up to three recent searches are remembered in this browser's
+  `localStorage` (`renta.location`). A GPS position is never stored; its area name comes from a
+  reverse lookup with the position rounded to about 100 m.
+
 ## Data
 
 Categories, discovery (home, search, explore), the owner area, and shop and item pages for real

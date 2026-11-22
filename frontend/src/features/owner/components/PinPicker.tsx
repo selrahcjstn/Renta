@@ -1,8 +1,9 @@
-import { LocateFixed, MapPin, Search } from 'lucide-react';
-import { lazy, Suspense, useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { LocateFixed, MapPin } from 'lucide-react';
+import { lazy, Suspense, useId, useState } from 'react';
 import { MANUAL_PLACES } from '../../../shared/location/LocationProvider';
 import { cx } from '../../../shared/lib/cx';
-import { reversePlace, searchPlaces, type Place } from '../../../shared/map/geocoding';
+import { reversePlace, type Place } from '../../../shared/map/geocoding';
+import { PlaceSearch } from '../../../shared/map/PlaceSearch';
 import { liveMapKey } from '../../../shared/map/support';
 import { Button } from '../../../shared/ui/Button';
 import type { Point } from './LivePinMap';
@@ -27,7 +28,18 @@ export function PinPicker({ value, onChange, onPlace }: PinPickerProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      {key && <PlaceSearch apiKey={key} onPick={(place) => { onChange(place); onPlace?.(place); }} />}
+      {key && (
+        <PlaceSearch
+          apiKey={key}
+          label="Search for your shop's address"
+          placeholder="Search a street, barangay or town"
+          failMessage="Couldn't search places right now. Place the pin on the map instead."
+          onPick={(place) => {
+            onChange(place);
+            onPlace?.(place);
+          }}
+        />
+      )}
       {live ? (
         <div className="relative h-72 overflow-hidden rounded-xl border border-line sm:h-80">
           <Suspense fallback={<div className="skeleton size-full" aria-hidden />}>
@@ -58,88 +70,6 @@ export function PinPicker({ value, onChange, onPlace }: PinPickerProps) {
       <p className="rounded-md bg-lavender-light px-3 py-2 text-caption text-ink">
         This pin is shown publicly on the map. Renters see your area and pin, not your street address.
       </p>
-    </div>
-  );
-}
-
-function PlaceSearch({ apiKey, onPick }: { apiKey: string; onPick: (place: Place) => void }) {
-  const id = useId();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [picked, setPicked] = useState<string | null>(null);
-
-  // Search as the owner types, a moment after they stop.
-  useEffect(() => {
-    if (query.trim().length < 3 || query === picked) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      setBusy(true);
-      searchPlaces(query, apiKey, controller.signal)
-        .then((places) => {
-          setResults(places);
-          setError(null);
-        })
-        .catch((e: unknown) => {
-          if ((e as Error).name !== 'AbortError') setError("Couldn't search places right now. Place the pin on the map instead.");
-        })
-        .finally(() => setBusy(false));
-    }, 350);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query, apiKey, picked]);
-
-  // Short queries show nothing; results from an earlier, longer query are simply not shown.
-  const shown = query.trim().length >= 3 && query !== picked ? results : null;
-
-  // Enter picks the first result and never submits the surrounding shop form.
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    if (shown?.[0]) choose(shown[0]);
-  };
-  const choose = (place: Place) => {
-    onPick(place);
-    setPicked(place.label);
-    setQuery(place.label);
-    setResults(null);
-  };
-
-  return (
-    <div role="search" className="relative">
-      <label htmlFor={id} className="sr-only">
-        Search for your shop's address
-      </label>
-      <div className="flex h-12 items-center gap-2 rounded-full border border-line bg-surface pl-4 pr-1.5 focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgba(233,67,75,0.14)]">
-        <Search className="size-4.5 shrink-0 text-ink-muted" aria-hidden />
-        <input
-          id={id}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder="Search a street, barangay or town"
-          autoComplete="off"
-          className="h-full min-w-0 flex-1 bg-transparent text-body-lg outline-none placeholder:text-ink-muted"
-        />
-        {busy && <span className="mr-3 size-4 animate-spin rounded-full border-2 border-primary/30 border-t-primary" aria-hidden />}
-      </div>
-      {error && <p className="mt-1.5 text-caption text-danger-ink">{error}</p>}
-      {shown && (
-        <ul role="listbox" aria-label="Places" className="absolute inset-x-0 top-14 z-20 overflow-hidden rounded-lg border border-line bg-surface shadow-floating animate-rise">
-          {shown.length === 0 && <li className="px-4 py-3 text-body text-ink-soft">No places found. Try a nearby landmark or town.</li>}
-          {shown.map((place) => (
-            <li key={`${place.label}-${place.latitude}`} role="option" aria-selected={false}>
-              <button type="button" onClick={() => choose(place)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-canvas">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                <span className="text-body text-ink">{place.label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
