@@ -20,7 +20,11 @@ interface AuthLayoutProps {
  */
 export function AuthLayout({ title, subtitle, pose, children }: AuthLayoutProps) {
   useEffect(() => {
+    const previous = document.title;
     document.title = `${title} · Renta`;
+    return () => {
+      document.title = previous;
+    };
   }, [title]);
 
   return (
