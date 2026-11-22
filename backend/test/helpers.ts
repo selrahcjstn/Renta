@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { Response } from 'supertest';
+import request, { type Response } from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { db } from '../src/prisma/db.js';
@@ -36,4 +36,28 @@ export function refreshCookie(res: Response): string {
   const cookie = cookies?.find((value) => value.startsWith('refresh_token='));
   if (!cookie) throw new Error('No refresh_token cookie in response');
   return cookie.split(';')[0]!;
+}
+
+/** A tiny valid PNG (1x1), for upload tests. */
+export const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+export interface TestAccount {
+  email: string;
+  accessToken: string;
+  cookie: string;
+  auth: { Authorization: string };
+}
+
+/** Signs up a fresh renter through the API. Remember to delete it with deleteUsersByEmail. */
+export async function signUp(app: INestApplication, fullName = 'Ana Reyes'): Promise<TestAccount> {
+  const email = uniqueEmail();
+  const res = await request(app.getHttpServer())
+    .post('/api/auth/register')
+    .send({ fullName, email, password: TEST_PASSWORD })
+    .expect(201);
+  const accessToken = res.body.accessToken as string;
+  return { email, accessToken, cookie: refreshCookie(res), auth: { Authorization: `Bearer ${accessToken}` } };
 }

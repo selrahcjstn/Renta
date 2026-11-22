@@ -3,6 +3,7 @@ export interface SessionUser {
   id: string;
   email: string;
   fullName: string;
+  phone: string | null;
   avatarUrl: string | null;
   role: 'renter' | 'owner' | 'admin';
   hasPassword: boolean;

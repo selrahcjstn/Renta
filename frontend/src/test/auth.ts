@@ -7,6 +7,7 @@ export const TEST_USER: SessionUser = {
   id: '00000000-0000-4000-8000-000000000001',
   email: 'ana@example.com',
   fullName: 'Ana Reyes',
+  phone: null,
   avatarUrl: null,
   role: 'renter',
   hasPassword: true,

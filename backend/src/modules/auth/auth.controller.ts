@@ -8,6 +8,7 @@ import { env } from '../../config/env.js';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { AuthThrottlerGuard } from './auth-throttler.guard.js';
 import { AuthService, type Session } from './auth.service.js';
+import { ChangePasswordDto, DeactivateDto } from './dto/account.dto.js';
 import { AuthConfigDto, AuthResponseDto } from './dto/auth-response.dto.js';
 import { GoogleSignInDto } from './dto/google.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -84,6 +85,26 @@ export class AuthController {
   @ApiOperation({ summary: 'Revoke the refresh token and clear the cookie' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.auth.logout(this.cookie(req));
+    res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('password')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Change my password (or set one for a Google-only account); signs out other devices' })
+  @ApiOkResponse({ type: UserEntity })
+  changePassword(@CurrentUser() user: UserEntity, @Body() dto: ChangePasswordDto, @Req() req: Request) {
+    return this.auth.changePassword(user.id, dto, this.cookie(req));
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('deactivate')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Deactivate my account; signs out everywhere and closes my shop' })
+  async deactivate(@CurrentUser() user: UserEntity, @Body() dto: DeactivateDto, @Res({ passthrough: true }) res: Response) {
+    await this.auth.deactivate(user.id, dto.password);
     res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
   }
 

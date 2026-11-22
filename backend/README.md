@@ -29,6 +29,11 @@ Every route needs `Authorization: Bearer <access token>` unless marked Public.
 | POST   | `/api/auth/refresh`   | Public | Rotates the refresh cookie; returns a new access token    |
 | POST   | `/api/auth/logout`    | Public | Revokes the refresh cookie and clears it                  |
 | GET    | `/api/auth/me`        | Bearer | The signed-in user                                        |
+| POST   | `/api/auth/password`  | Bearer | Change password (or set a first one); signs out other devices |
+| POST   | `/api/auth/deactivate`| Bearer | Deactivate account (refused with open rental requests)    |
+| PATCH  | `/api/users/me`       | Bearer | Update name and phone                                     |
+| POST   | `/api/users/me/avatar`| Bearer | Upload a profile photo (multipart `file`)                 |
+| DELETE | `/api/users/me/avatar`| Bearer | Remove the profile photo                                  |
 
 ## Authentication
 
@@ -48,6 +53,14 @@ Every route needs `Authorization: Bearer <access token>` unless marked Public.
   account with the same email, or creates a renter account without a password.
   Without `GOOGLE_CLIENT_ID` the route answers 503 and `/api/auth/config` reports `google: false`.
 - Expired refresh tokens are purged daily at 03:00.
+
+## Uploaded photos
+
+`StorageService` (`src/modules/storage`) is the only code that touches files. It accepts JPEG, PNG
+and WebP up to 5 MB, detected from the file's bytes (never its name), stores them under
+`UPLOAD_DIR` with random names and returns a public path such as `/uploads/avatars/<uuid>.png`,
+served by the API with `Cross-Origin-Resource-Policy: cross-origin` so the web app can show them.
+Replace it with a cloud store (Cloudinary, S3) before production.
 
 ## Tests
 

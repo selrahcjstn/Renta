@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cx } from '../lib/cx';
+import { mediaUrl } from '../lib/media';
 
 const initials = (name: string) =>
   name
@@ -11,14 +12,16 @@ const initials = (name: string) =>
 
 /** The user's photo (for example from Google), or their initials on a brand gradient. */
 export function UserAvatar({ name, src, className }: { name: string; src: string | null; className?: string }) {
-  const [broken, setBroken] = useState(false);
-  if (src && !broken) {
+  // Remember which URL failed, so a new photo is tried again.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const url = mediaUrl(src);
+  if (url && url !== brokenUrl) {
     return (
       <img
-        src={src}
+        src={url}
         alt=""
         referrerPolicy="no-referrer"
-        onError={() => setBroken(true)}
+        onError={() => setBrokenUrl(url)}
         className={cx('shrink-0 rounded-full object-cover ring-2 ring-white', className)}
       />
     );

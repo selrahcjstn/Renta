@@ -1,0 +1,120 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { api, authClient } from '../../shared/api/client';
+import { TEST_SESSION, TEST_USER, httpError, mockSessionRestore } from '../../test/auth';
+import { renderApp } from '../../test/render-app';
+
+let post: ReturnType<typeof vi.spyOn>;
+let patch: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: [] });
+  post = vi.spyOn(api, 'post');
+  patch = vi.spyOn(api, 'patch');
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+  mockSessionRestore(true);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const openProfile = async () => {
+  const view = renderApp('/app/profile');
+  await screen.findByRole('heading', { level: 1, name: 'Ana Reyes' });
+  return view;
+};
+const details = () => screen.getByRole('region', { name: 'Personal details' });
+
+describe('profile', () => {
+  it('saves a new name and phone, and the page shows them', async () => {
+    patch.mockResolvedValue({ data: { ...TEST_USER, fullName: 'Ana Santos', phone: '+63 917 123 4567' } });
+    await openProfile();
+    const save = within(details()).getByRole('button', { name: /save changes/i });
+    expect(save).toBeDisabled();
+
+    const name = within(details()).getByLabelText('Full name');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Ana Santos');
+    await userEvent.type(within(details()).getByLabelText(/phone/i), '+63 917 123 4567');
+    await userEvent.click(save);
+
+    expect(patch).toHaveBeenCalledWith('/users/me', { fullName: 'Ana Santos', phone: '+63 917 123 4567' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ana Santos' })).toBeInTheDocument();
+    expect(await screen.findByText('Your details are saved.')).toBeInTheDocument();
+  });
+
+  it('checks the phone number before sending', async () => {
+    await openProfile();
+    await userEvent.type(within(details()).getByLabelText(/phone/i), 'call me');
+    await userEvent.click(within(details()).getByRole('button', { name: /save changes/i }));
+    expect(screen.getByText(/enter a phone number/i)).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('uploads a new profile photo', async () => {
+    post.mockResolvedValue({ data: { ...TEST_USER, avatarUrl: '/uploads/avatars/new.png' } });
+    const { container } = await openProfile();
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, new File(['png'], 'me.png', { type: 'image/png' }));
+
+    expect(post).toHaveBeenCalledWith('/users/me/avatar', expect.any(FormData));
+    await waitFor(() => expect(container.querySelector('img[src$="/uploads/avatars/new.png"]')).not.toBeNull());
+    expect(screen.getByRole('button', { name: /remove photo/i })).toBeInTheDocument();
+  });
+
+  it('refuses a file that is not a photo before uploading', async () => {
+    const { container } = await openProfile();
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, new File(['%PDF'], 'cv.pdf', { type: 'application/pdf' }), { applyAccept: false });
+    expect(await screen.findByText(/choose a jpeg, png or webp photo/i)).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe('password', () => {
+  it('shows the server message when the current password is wrong', async () => {
+    post.mockRejectedValue(httpError(400, 'Your current password is incorrect.', ['currentPassword is incorrect']));
+    await openProfile();
+    await userEvent.click(screen.getByRole('button', { name: /change password/i }));
+    await userEvent.type(screen.getByLabelText('Current password'), 'nope');
+    await userEvent.type(screen.getByLabelText('New password'), 'Brand-new-2026');
+    await userEvent.click(screen.getByRole('button', { name: /update password/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your current password is incorrect.');
+    expect(post).toHaveBeenCalledWith('/auth/password', { currentPassword: 'nope', newPassword: 'Brand-new-2026' });
+  });
+
+  it('lets a Google-only account set a first password', async () => {
+    vi.spyOn(authClient, 'post').mockResolvedValue({ data: { ...TEST_SESSION, user: { ...TEST_USER, hasPassword: false, googleLinked: true } } });
+    post.mockResolvedValue({ data: { ...TEST_USER, hasPassword: true, googleLinked: true } });
+    await openProfile();
+    expect(screen.getByText('Not set')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /set a password/i }));
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Password'), 'First-pass-2026');
+    await userEvent.click(screen.getByRole('button', { name: /^set password$/i }));
+    expect(post).toHaveBeenCalledWith('/auth/password', { currentPassword: undefined, newPassword: 'First-pass-2026' });
+    expect(await screen.findByText('On')).toBeInTheDocument();
+  });
+});
+
+describe('deactivation', () => {
+  it('asks for confirmation, then signs out and leaves the page', async () => {
+    post.mockResolvedValue({ data: undefined });
+    const { router } = await openProfile();
+    await userEvent.click(screen.getByRole('button', { name: /deactivate account/i }));
+    const sheet = screen.getByRole('dialog', { name: /deactivate your account/i });
+    await userEvent.type(within(sheet).getByLabelText('Password'), 'Rentals-2026');
+    await userEvent.click(within(sheet).getByRole('button', { name: /deactivate account/i }));
+
+    expect(post).toHaveBeenCalledWith('/auth/deactivate', { password: 'Rentals-2026' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/app'));
+  });
+
+  it('explains why when it is refused', async () => {
+    post.mockRejectedValue(httpError(409, 'Finish or cancel your open rental requests before deactivating your account.'));
+    await openProfile();
+    await userEvent.click(screen.getByRole('button', { name: /deactivate account/i }));
+    const sheet = screen.getByRole('dialog', { name: /deactivate your account/i });
+    await userEvent.type(within(sheet).getByLabelText('Password'), 'Rentals-2026');
+    await userEvent.click(within(sheet).getByRole('button', { name: /deactivate account/i }));
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(/open rental requests/);
+  });
+});

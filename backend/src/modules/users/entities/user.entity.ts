@@ -12,6 +12,7 @@ export interface UserRow {
 
 export interface ProfileRow {
   fullName: string;
+  phone: string | null;
   avatarUrl: string | null;
 }
 
@@ -20,7 +21,9 @@ export class UserEntity {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() email: string;
   @ApiProperty() fullName: string;
-  @ApiProperty({ nullable: true, type: String }) avatarUrl: string | null;
+  @ApiProperty({ nullable: true, type: String }) phone: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'A full URL (Google) or a /uploads/… path on this API' })
+  avatarUrl: string | null;
   @ApiProperty({ enum: ['renter', 'owner', 'admin'] }) role: string;
   @ApiProperty({ description: 'False for accounts that only sign in with Google' })
   hasPassword: boolean;
@@ -32,6 +35,7 @@ export class UserEntity {
     entity.id = user.id;
     entity.email = user.email;
     entity.fullName = profile?.fullName ?? user.email.split('@')[0]!;
+    entity.phone = profile?.phone ?? null;
     entity.avatarUrl = profile?.avatarUrl ?? null;
     entity.role = user.role;
     entity.hasPassword = user.passwordHash !== null;

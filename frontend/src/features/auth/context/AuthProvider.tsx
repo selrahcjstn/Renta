@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { refreshSession } from '../../../shared/api/refresh';
 import { sessionEvents, tokenStore } from '../../../shared/api/token-store';
-import type { Session } from '../../../shared/api/types';
+import type { Session, SessionUser } from '../../../shared/api/types';
 import * as authApi from '../api/auth-api';
 import { AuthContext, type AuthContextValue, type AuthState } from './auth-context';
 
@@ -72,9 +72,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [queryClient]);
 
+  const setUser = useCallback((user: SessionUser) => {
+    setState((current) => (current.status === 'authenticated' ? { status: 'authenticated', user } : current));
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, loginWithGoogle, logout }),
-    [state, login, register, loginWithGoogle, logout],
+    () => ({ ...state, login, register, loginWithGoogle, logout, setUser }),
+    [state, login, register, loginWithGoogle, logout, setUser],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

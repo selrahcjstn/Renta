@@ -8,3 +8,6 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
+
+# Files users upload in development (backend/uploads)
+uploads/

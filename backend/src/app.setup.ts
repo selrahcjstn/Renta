@@ -4,6 +4,8 @@ import {
   ValidationError,
   ValidationPipe,
 } from '@nestjs/common';
+import { resolve } from 'node:path';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
@@ -24,6 +26,17 @@ export function configureApp(app: INestApplication) {
   }
   app.use(helmet());
   app.use(cookieParser());
+  // Uploaded photos. The web app runs on another origin, so these files may be embedded cross-origin.
+  (app as NestExpressApplication).useStaticAssets(resolve(env.uploadDir), {
+    prefix: '/uploads/',
+    index: false,
+    dotfiles: 'deny',
+    maxAge: '7d',
+    setHeaders: (res) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  });
   app.enableCors({ origin: env.frontendOrigin, credentials: true });
   app.useGlobalPipes(
     new ValidationPipe({

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   ServiceUnavailableException,
@@ -148,6 +149,80 @@ export class AuthService {
     await this.prisma.db.orm.public.RefreshToken.where((token) => token.tokenHash.eq(sha256(rawToken)))
       .where((token) => token.revokedAt.isNull())
       .updateAll({ revokedAt: new Date() });
+  }
+
+  /**
+   * Changes the password, or sets a first one for a Google-only account. Every other session is
+   * signed out; the session that made the change (its refresh-token family) stays signed in.
+   */
+  async changePassword(
+    userId: string,
+    input: { currentPassword?: string; newPassword: string },
+    rawRefreshToken: string | undefined,
+  ): Promise<UserEntity> {
+    const user = await this.users.findById(userId);
+    if (!user || user.status !== 'active') throw new UnauthorizedException();
+    if (user.passwordHash) {
+      if (!input.currentPassword || !(await verifyPassword(input.currentPassword, user.passwordHash))) {
+        throw new BadRequestException({ message: 'Your current password is incorrect.', errors: ['currentPassword is incorrect'] });
+      }
+      if (await verifyPassword(input.newPassword, user.passwordHash)) {
+        throw new BadRequestException({ message: 'Choose a password you have not used here.', errors: ['newPassword must be different from your current password'] });
+      }
+    }
+    const passwordHash = await hashPassword(input.newPassword);
+    const keepFamily = await this.familyOf(rawRefreshToken, userId);
+    await this.prisma.db.transaction(async (tx) => {
+      await tx.orm.public.User.where({ id: userId }).update({ passwordHash });
+      await tx.orm.public.RefreshToken.where({ userId })
+        .where((token) => token.revokedAt.isNull())
+        .where((token) => (keepFamily ? token.familyId.neq(keepFamily) : token.familyId.isNotNull()))
+        .updateAll({ revokedAt: new Date() });
+    });
+    return this.users.toEntity({ ...user, passwordHash });
+  }
+
+  /**
+   * Deactivates the account (PRD AUTH-06): refused while the user has open rental requests, as a
+   * renter or as an owner. The shop is closed, every session is signed out, and records are kept.
+   */
+  async deactivate(userId: string, password: string | undefined): Promise<void> {
+    const user = await this.users.findById(userId);
+    if (!user || user.status !== 'active') throw new UnauthorizedException();
+    if (user.passwordHash && !(password && (await verifyPassword(password, user.passwordHash)))) {
+      throw new BadRequestException({ message: 'Your password is incorrect.', errors: ['password is incorrect'] });
+    }
+    await this.prisma.db.transaction(async (tx) => {
+      const open = ['PENDING', 'ACCEPTED'];
+      const asRenter = await tx.orm.public.RentalRequest.where({ renterId: userId })
+        .where((request) => request.status.in(open))
+        .first();
+      const shops = await tx.orm.public.ProviderProfile.where({ ownerId: userId }).all();
+      const shopItems = shops.length
+        ? await tx.orm.public.Item.where((item) => item.providerId.in(shops.map((s) => s.id))).all()
+        : [];
+      const asOwner = shopItems.length
+        ? await tx.orm.public.RentalRequest.where((request) => request.itemId.in(shopItems.map((i) => i.id)))
+            .where((request) => request.status.in(open))
+            .first()
+        : null;
+      if (asRenter || asOwner) {
+        throw new ConflictException('Finish or cancel your open rental requests before deactivating your account.');
+      }
+      for (const shop of shops) {
+        await tx.orm.public.ProviderProfile.where({ id: shop.id }).update({ status: 'deactivated' });
+      }
+      await tx.orm.public.User.where({ id: userId }).update({ status: 'deactivated' });
+      await tx.orm.public.RefreshToken.where({ userId })
+        .where((token) => token.revokedAt.isNull())
+        .updateAll({ revokedAt: new Date() });
+    });
+  }
+
+  private async familyOf(rawToken: string | undefined, userId: string): Promise<string | null> {
+    if (!rawToken) return null;
+    const stored = await this.prisma.db.orm.public.RefreshToken.where({ tokenHash: sha256(rawToken) }).first();
+    return stored && stored.userId === userId && !stored.revokedAt ? stored.familyId : null;
   }
 
   private emailTaken() {

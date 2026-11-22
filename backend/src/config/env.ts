@@ -19,6 +19,8 @@ export interface Env {
   jwtRefreshTtl: Ttl;
   /** OAuth client ID for "Sign in with Google". Null turns Google sign-in off. */
   googleClientId: string | null;
+  /** Folder for uploaded photos, served at /uploads. */
+  uploadDir: string;
   /** Express `trust proxy` setting: a hop count or a keyword. Unset when not behind a proxy. */
   trustProxy: number | string | undefined;
   swaggerEnabled: boolean;
@@ -80,6 +82,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     jwtAccessTtl: readTtl(source, 'JWT_ACCESS_TTL', '15m'),
     jwtRefreshTtl: readTtl(source, 'JWT_REFRESH_TTL', '7d'),
     googleClientId: source['GOOGLE_CLIENT_ID']?.trim() || null,
+    uploadDir: source['UPLOAD_DIR']?.trim() || 'uploads',
     trustProxy: readTrustProxy(source),
     // The API docs are on in development and off in production unless SWAGGER_ENABLED says otherwise.
     swaggerEnabled: source['SWAGGER_ENABLED']
