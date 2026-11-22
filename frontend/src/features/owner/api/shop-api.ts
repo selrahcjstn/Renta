@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { api } from '../../../shared/api/client';
+import type { RatingSummary } from '../../reviews/api/reviews-api';
 
 export interface ShopLocation {
   addressLine: string;
@@ -24,6 +25,8 @@ export interface MyShop {
   operatingHours: string | null;
   status: 'active' | 'paused' | 'deactivated' | 'suspended';
   location: ShopLocation | null;
+  /** On the public shop page only, from real reviews. */
+  rating?: RatingSummary | null;
   createdAt: string;
   updatedAt: string;
 }

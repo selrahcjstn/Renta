@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { api } from '../../../shared/api/client';
 import type { LatLng } from '../../../shared/lib/geo';
 import type { Category, RateUnit } from '../../../shared/types';
+import type { RatingSummary } from '../../reviews/api/reviews-api';
 
 /** A shop as search results and the map show it (GET /api/shops). No street address or contacts. */
 export interface ShopCard {
@@ -15,6 +16,8 @@ export interface ShopCard {
   longitude: number;
   distanceKm: number | null;
   activeListings: number;
+  /** From real reviews only; null until the shop has one. */
+  rating: RatingSummary | null;
   createdAt: string;
 }
 

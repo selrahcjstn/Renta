@@ -34,10 +34,14 @@ interface ShopProfileViewProps {
   items: ReactNode;
   /** Where "Message shop" goes; omitted while messaging is not available for this shop. */
   messageTo?: string;
+  /** The written reviews; the summary placeholder is shown without them. */
+  reviews?: ReactNode;
+  /** A report link, for visitors who are not the owner. */
+  report?: ReactNode;
 }
 
 /** Shop profile (design.md 12.5). Only real trust signals: no invented verification badges. */
-export function ShopProfileView({ shop, cover, logo, itemCount, items, messageTo }: ShopProfileViewProps) {
+export function ShopProfileView({ shop, cover, logo, itemCount, items, messageTo, reviews, report }: ShopProfileViewProps) {
   const [tab, setTab] = useState<Tab>('Items');
   return (
     <div className="md:page md:pt-6">
@@ -71,7 +75,7 @@ export function ShopProfileView({ shop, cover, logo, itemCount, items, messageTo
               {shop.rating ? (
                 <span className="inline-flex items-center gap-1">
                   <Star className="size-4 fill-accent text-accent" aria-hidden />
-                  <span className="font-semibold text-ink">{shop.rating.average}</span> ({shop.rating.count} reviews)
+                  <span className="font-semibold text-ink">{shop.rating.average}</span> ({shop.rating.count} {shop.rating.count === 1 ? 'review' : 'reviews'})
                 </span>
               ) : (
                 <span>No reviews yet</span>
@@ -106,10 +110,11 @@ export function ShopProfileView({ shop, cover, logo, itemCount, items, messageTo
 
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="py-5">
           {tab === 'Items' && items}
-          {tab === 'Reviews' && (
+          {tab === 'Reviews' && reviews}
+          {tab === 'Reviews' && !reviews && (
             <EmptyState
               pose="thinking"
-              title={shop.rating ? `${shop.rating.average} average from ${shop.rating.count} reviews` : 'No reviews yet'}
+              title={shop.rating ? `${shop.rating.average} average from ${shop.rating.count} ${shop.rating.count === 1 ? 'review' : 'reviews'}` : 'No reviews yet'}
               description="Written reviews appear here once renters complete rentals with this shop."
             />
           )}
@@ -123,6 +128,7 @@ export function ShopProfileView({ shop, cover, logo, itemCount, items, messageTo
               <Detail label="On Renta since" value={formatDate(shop.joined)} />
             </dl>
           )}
+          {tab === 'About' && report && <div className="mt-3">{report}</div>}
         </div>
       </div>
     </div>

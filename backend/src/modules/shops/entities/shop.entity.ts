@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { RatingSummaryEntity } from '../../reviews/entities/review.entity.js';
 
 export interface ShopRow {
   id: string;
@@ -46,6 +47,7 @@ export class ShopEntity {
   @ApiProperty({ nullable: true, type: String }) operatingHours: string | null;
   @ApiProperty({ enum: ['active', 'paused', 'deactivated', 'suspended'] }) status: string;
   @ApiProperty({ type: ShopLocationEntity, nullable: true }) location: ShopLocationEntity | null;
+  @ApiProperty({ type: RatingSummaryEntity, nullable: true, description: 'From real reviews only' }) rating: RatingSummaryEntity | null = null;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
 

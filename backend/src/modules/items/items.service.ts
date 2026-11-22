@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CategoryEntity } from '../categories/entities/category.entity.js';
+import { shopRatings } from '../reviews/ratings.js';
 import { ShopsService } from '../shops/shops.service.js';
 import type { ShopRow } from '../shops/entities/shop.entity.js';
 import type { UploadedImage } from '../storage/image.js';
@@ -186,6 +187,7 @@ export class ItemsService {
       area: location ? [location.barangay, location.city, location.province].filter(Boolean).join(', ') : '',
       latitude: location ? Number(location.latitude) : null,
       longitude: location ? Number(location.longitude) : null,
+      rating: (await shopRatings(this.db, [shop.id])).get(shop.id) ?? null,
     };
   }
 

@@ -13,6 +13,8 @@ import { useMyShop, usePublicShop, type MyShop } from '../../owner/api/shop-api'
 import { ShopBadge } from '../../owner/components/ShopBadge';
 import { ShopItems } from '../components/ShopItems';
 import { ShopProfileView } from '../components/ShopProfileView';
+import { ReportButton } from '../../reports/ReportButton';
+import { ShopReviews } from '../../reviews/components/ShopReviews';
 
 /**
  * A shop page. Real shops come from the API; the sample shops keep
@@ -45,7 +47,7 @@ function LiveShop({ id }: { id: string }) {
             tagline: null,
             area: where?.area ?? 'Location not set',
             distanceKm: where ? distanceKm(location, { lat: where.latitude, lng: where.longitude }) : null,
-            rating: null,
+            rating: data.rating ?? null,
             about: data.description,
             hours: data.operatingHours,
             contactEmail: data.contactEmail,
@@ -58,6 +60,8 @@ function LiveShop({ id }: { id: string }) {
           itemCount={count}
           items={list}
           messageTo={myShop.data?.id === data.id ? undefined : paths.startConversation({ shop: data.id })}
+          reviews={<ShopReviews shopId={data.id} />}
+          report={myShop.data?.id === data.id ? undefined : <ReportButton targetType="provider" targetId={data.id} label="Report this shop" />}
         />
       )}
     </ShopItems>

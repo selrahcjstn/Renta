@@ -32,6 +32,7 @@ export async function deleteUsersByEmail(emails: string[]) {
     await db.orm.public.RentalRequestEvent.where({ actorId: user.id }).deleteAll();
     await db.orm.public.RentalAgreement.where({ proposedById: user.id }).update({ proposedById: null });
     await db.orm.public.Notification.where({ userId: user.id }).deleteAll();
+    await db.orm.public.Report.where({ reporterId: user.id }).deleteAll();
     await db.orm.public.RefreshToken.where({ userId: user.id }).deleteAll();
     await db.orm.public.UserProfile.where({ userId: user.id }).deleteAll();
     await db.orm.public.User.where({ id: user.id }).deleteAll();
@@ -52,6 +53,9 @@ export async function deleteRequests(requests: { id: string }[]) {
   for (const request of requests) {
     await db.orm.public.RentalRequestEvent.where({ rentalRequestId: request.id }).deleteAll();
     await db.orm.public.RentalAgreement.where({ rentalRequestId: request.id }).deleteAll();
+    for (const rental of await db.orm.public.Rental.where({ rentalRequestId: request.id }).all()) {
+      await db.orm.public.Review.where({ rentalId: rental.id }).deleteAll();
+    }
     await db.orm.public.Rental.where({ rentalRequestId: request.id }).deleteAll();
     await db.orm.public.Conversation.where({ rentalRequestId: request.id }).update({ rentalRequestId: null });
     await db.orm.public.RentalRequest.where({ id: request.id }).deleteAll();

@@ -33,7 +33,7 @@ export interface ItemDetail {
 }
 
 /** Item details (design.md 12.6): everything a renter needs before sending a request. */
-export function ItemDetailView({ item, actions }: { item: ItemDetail; actions: ReactNode }) {
+export function ItemDetailView({ item, actions, report }: { item: ItemDetail; actions: ReactNode; report?: ReactNode }) {
   const toast = useToast();
 
   async function share() {
@@ -136,6 +136,7 @@ export function ItemDetailView({ item, actions }: { item: ItemDetail; actions: R
         <div className="glass-panel fixed inset-x-3 bottom-24 z-30 flex gap-2 rounded-xl p-2 md:static md:mt-6 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
           {actions}
         </div>
+        {report && <div className="mt-3">{report}</div>}
         <div className="h-24 md:hidden" aria-hidden />
       </div>
     </div>

@@ -7,6 +7,8 @@ import { CategoriesModule } from './modules/categories/categories.module.js';
 import { DiscoveryModule } from './modules/discovery/discovery.module.js';
 import { MessagesModule } from './modules/messages/messages.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { RequestsModule } from './modules/requests/requests.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { ItemsModule } from './modules/items/items.module.js';
@@ -17,7 +19,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 
 /** Every route needs a valid access token unless it is marked @Public() or @OptionalAuth(). */
 @Module({
-  imports: [ScheduleModule.forRoot(), PrismaModule, StorageModule, HealthModule, UsersModule, AuthModule, CategoriesModule, ShopsModule, ItemsModule, DiscoveryModule, RequestsModule, MessagesModule, NotificationsModule],
+  imports: [ScheduleModule.forRoot(), PrismaModule, StorageModule, HealthModule, UsersModule, AuthModule, CategoriesModule, ShopsModule, ItemsModule, DiscoveryModule, RequestsModule, MessagesModule, NotificationsModule, ReviewsModule, ReportsModule],
   providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
 export class AppModule {}

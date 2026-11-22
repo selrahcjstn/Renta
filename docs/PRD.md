@@ -863,6 +863,35 @@ notifications can be added based on implementation scope.
                           completed.              
   -----------------------------------------------------------------------
 
+**Review rules (implemented in the MVP):**
+
+-   Only the renter of a completed rental can review the shop, once per
+    rental (a unique index on `reviews.rental_id`), with a rating from 1
+    to 5 and an optional comment of up to 1,000 characters. Reviews
+    cannot be edited; moderation comes with the admin dashboard (5.12).
+-   Reviews are public on the shop page and show the author as first name
+    and last initial ("Ana R."). The owner is notified.
+-   A shop's rating is the average of its reviews to one decimal, shown on
+    shop cards, the shop page and item pages only once it has a review
+    (design.md 10.7).
+
+**Report rules (implemented in the MVP):**
+
+-   Signed-in users can report a listing (`item`), a shop (`provider`),
+    a person (`user`), a message (`message`) or a rental (`rental`, by
+    the rental request's id), with a reason (scam, misleading, unsafe,
+    inappropriate, harassment, spam, item problem, other) and optional
+    details of up to 1,000 characters.
+-   Public listings and shops can be reported by anyone signed in.
+    Messages only by the participant who received them; rentals only by
+    their renter or owner; a person only by someone who has a
+    conversation or rental request with them. Nobody can report
+    themselves or their own shop.
+-   One open report per reporter and target; the reported side is not
+    told. Each account can send up to 10 reports an hour
+    (`REPORT_RATE_LIMIT`). Users can see their own reports and their
+    status. Admins review and act on reports in 5.12.
+
 ### 5.12 Admin dashboard
 
   -----------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { ChevronRight, MapPin } from 'lucide-react';
+import { ChevronRight, MapPin, Star } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatDistance } from '../../../shared/lib/format';
 import { paths } from '../../../shared/routing/paths';
@@ -28,7 +28,15 @@ export function ShopCard({ shop }: { shop: ShopCardData }) {
               {formatDistance(shop.distanceKm)}
             </span>
           )}
-          <span className="min-w-0 truncate text-ink-muted">New on Renta</span>
+          {shop.rating ? (
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <Star className="size-3.5 fill-accent text-accent" aria-hidden />
+              <span className="font-semibold text-ink">{shop.rating.average}</span>
+              <span className="text-ink-muted">({shop.rating.count})</span>
+            </span>
+          ) : (
+            <span className="min-w-0 truncate text-ink-muted">New on Renta</span>
+          )}
           <span className="ml-auto shrink-0">
             {shop.activeListings} {shop.activeListings === 1 ? 'item' : 'items'}
           </span>

@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { shopRatings } from '../reviews/ratings.js';
 import type { UploadedImage } from '../storage/image.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { CreateShopDto, ShopLocationDto, UpdateShopDto } from './dto/shop.dto.js';
@@ -108,6 +109,7 @@ export class ShopsService {
       throw new NotFoundException('This shop is not available.');
     }
     const entity = await this.toEntity(this.prisma.db, shop);
+    entity.rating = (await shopRatings(this.prisma.db, [shop.id])).get(shop.id) ?? null;
     return isOwner ? entity : entity.toPublic();
   }
 

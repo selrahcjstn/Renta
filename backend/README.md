@@ -75,6 +75,11 @@ work without a token and use one when it is valid.
 | GET    | `/api/notifications/unread` | Bearer | `{ count }` of unread notifications |
 | POST   | `/api/notifications/:id/read` | Bearer | Mark one read |
 | POST   | `/api/notifications/read-all` | Bearer | Mark all read |
+| GET    | `/api/rental-requests/:id/review` | Bearer | The rental's review, and whether the viewer can leave one |
+| POST   | `/api/rental-requests/:id/review` | Bearer | Renter: review a completed rental once (`rating` 1–5, optional `comment`) |
+| GET    | `/api/shops/:id/reviews` | Public | A shop's reviews, newest first, 10 at a time, with its rating |
+| POST   | `/api/reports` | Bearer | Report an `item`, `provider`, `user`, `message` or `rental` (10 an hour per account) |
+| GET    | `/api/reports/mine` | Bearer | Reports I sent, with their status |
 | GET    | `/api/shops/mine/items` | Bearer | All my items in every status                            |
 | POST   | `/api/shops/mine/items` | Bearer | Create an item (draft, or `status: "active"` to publish) |
 | GET/PATCH | `/api/shops/mine/items/:id` | Bearer | Read or edit one of my items                    |

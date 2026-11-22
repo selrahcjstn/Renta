@@ -5,7 +5,7 @@ import { CurrentUser } from '../../common/current-user.decorator.js';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { MessagePageDto, SendMessageDto, StartConversationDto } from './dto/message.dto.js';
 import { ConversationEntity, MessageEntity, MessagePageEntity, UnreadEntity } from './entities/conversation.entity.js';
-import { MessageThrottlerGuard } from './message-throttler.guard.js';
+import { UserThrottlerGuard } from '../../common/user-throttler.guard.js';
 import { MessagesService } from './messages.service.js';
 
 /** Messages a minute one account can send. */
@@ -55,7 +55,7 @@ export class MessagesController {
   }
 
   @Post(':id/messages')
-  @UseGuards(MessageThrottlerGuard)
+  @UseGuards(UserThrottlerGuard)
   @Throttle({ default: { limit: SEND_RATE_LIMIT, ttl: 60_000 } })
   @ApiOperation({ summary: 'Send a text message (rate limited)' })
   @ApiOkResponse({ type: MessageEntity })

@@ -17,7 +17,8 @@ export type NotificationType =
   | 'rental.completed'
   | 'rental.due_soon'
   | 'rental.overdue'
-  | 'message.received';
+  | 'message.received'
+  | 'review.received';
 
 export interface NewNotification {
   userId: string;

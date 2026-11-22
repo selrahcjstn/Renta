@@ -107,6 +107,9 @@ async function remove() {
         for (const request of await orm.RentalRequest.where({ itemId: item.id }).all()) {
           await orm.RentalRequestEvent.where({ rentalRequestId: request.id }).deleteAll();
           await orm.RentalAgreement.where({ rentalRequestId: request.id }).deleteAll();
+          for (const rental of await orm.Rental.where({ rentalRequestId: request.id }).all()) {
+            await orm.Review.where({ rentalId: rental.id }).deleteAll();
+          }
           await orm.Rental.where({ rentalRequestId: request.id }).deleteAll();
           await orm.RentalRequest.where({ id: request.id }).deleteAll();
         }

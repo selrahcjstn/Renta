@@ -132,7 +132,10 @@ too (`features/rentals/api/requests-api.ts`): the request form, My rentals, the 
 accept, reject and cancel, the rental agreement (agree to a version, propose changes, earlier
 versions), rental tracking (handover, receipt, return, overdue), and the owner's requests and
 counts on the dashboard. Notifications too (`features/notifications/`): the bell in the header (on
-the home page on phones), the notifications page and the profile shortcut, refreshed by polling. Messages are real as well
+the home page on phones), the notifications page and the profile shortcut, refreshed by polling.
+Reviews (`features/reviews/`): the review form after a completed rental, shop ratings and the
+shop's Reviews tab. Reports (`features/reports/ReportButton.tsx`): on listings, shops, rentals and
+conversations. Messages are real as well
 (`features/messages/api/messages-api.ts`): the inbox, conversations and the unread badge, refreshed
 by polling. "Message" buttons link to `/app/messages/new?item=…` (or `shop=` / `request=`), which
 signs the user in first if needed and then opens the thread. Search sends the selected

@@ -3,6 +3,7 @@ import { distanceKm, type LatLng } from '../../common/geo.js';
 import { Decimal, toMoneyString } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CategoryEntity } from '../categories/entities/category.entity.js';
+import { shopRatings } from '../reviews/ratings.js';
 import type { ItemSearchDto, ShopSearchDto } from './dto/search.dto.js';
 import type { ListingCardEntity, ListingPageEntity, ShopCardEntity, ShopPageEntity } from './entities/cards.entity.js';
 
@@ -118,9 +119,10 @@ export class DiscoveryService {
     const shops = await db.ProviderProfile.where({ status: 'active' }).all();
     if (shops.length === 0) return [];
     const ids = shops.map((s) => s.id);
-    const [locations, active] = await Promise.all([
+    const [locations, active, ratings] = await Promise.all([
       db.ProviderLocation.where((l) => l.providerId.in(ids)).all(),
       db.Item.where((i) => i.providerId.in(ids)).where({ status: 'active' }).all(),
+      shopRatings(this.prisma.db, ids),
     ]);
     const locationByShop = new Map(locations.map((l) => [l.providerId, l]));
     const result: OpenShop[] = [];
@@ -141,6 +143,7 @@ export class DiscoveryService {
         longitude,
         distanceKm: origin ? roundKm(distanceKm(origin, { lat: latitude, lng: longitude })) : null,
         activeListings: active.filter((i) => i.providerId === shop.id).length,
+        rating: ratings.get(shop.id) ?? null,
         createdAt: shop.createdAt,
         searchText: `${shop.name} ${area}`.toLowerCase(),
       });

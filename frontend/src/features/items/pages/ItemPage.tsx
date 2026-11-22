@@ -15,6 +15,7 @@ import { usePublicListing, type Listing } from '../../owner/api/items-api';
 import { useMyShop } from '../../owner/api/shop-api';
 import { ShopBadge } from '../../owner/components/ShopBadge';
 import { ItemDetailView } from '../components/ItemDetailView';
+import { ReportButton } from '../../reports/ReportButton';
 
 const PREVIEW: Partial<Record<Listing['status'], string>> = {
   draft: 'Only you can see this draft. Publish it from the editor.',
@@ -65,11 +66,12 @@ function LiveItem({ id }: { id: string }) {
           name: shop.name,
           area: shop.area,
           distanceKm: shop.latitude !== null && shop.longitude !== null ? distanceKm(location, { lat: shop.latitude, lng: shop.longitude }) : null,
-          rating: null,
+          rating: shop.rating ?? null,
           logo: <ShopBadge name={shop.name} logoUrl={shop.logoUrl} className="size-12 rounded-md text-body-lg" />,
         },
         ownerPreview: isOwner ? (PREVIEW[item.status] ?? 'This is how renters see your item.') : null,
       }}
+      report={isOwner ? undefined : <ReportButton targetType="item" targetId={item.id} label="Report this listing" />}
       actions={
         isOwner ? (
           <ButtonLink to={paths.editListing(item.id)} className="min-w-0 flex-1 px-3" icon={<Pencil className="size-5" aria-hidden />}>

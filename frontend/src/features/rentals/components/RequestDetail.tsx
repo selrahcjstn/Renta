@@ -21,6 +21,8 @@ import { ShopBadge } from '../../owner/components/ShopBadge';
 import { availableActions, displayStatus, useRequest, useRequestAction, type RentalRequest, type RequestAction, type RequestStatus } from '../api/requests-api';
 import { AgreementSection } from './AgreementSection';
 import { RentalTracker } from './RentalTracker';
+import { ReportButton } from '../../reports/ReportButton';
+import { RentalReviewSection } from '../../reviews/components/RentalReviewSection';
 
 const EVENT_TITLE: Record<RequestStatus, string> = {
   PENDING: 'Request sent',
@@ -180,6 +182,8 @@ function RequestView({ request }: { request: RentalRequest }) {
           </section>
 
           {tracking && <RentalTracker requestId={request.id} names={{ renter: request.renter.fullName, owner: request.shop.name }} />}
+          {request.rentalStatus === 'COMPLETED' && <RentalReviewSection requestId={request.id} shopName={request.shop.name} role={request.role} />}
+          <ReportButton targetType="rental" targetId={request.id} label="Report a problem" className="self-start" />
         </div>
 
         <div className="flex flex-col gap-5">

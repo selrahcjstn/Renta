@@ -1,3 +1,4 @@
+import { RatingSummaryEntity } from '../../reviews/entities/review.entity.js';
 import { ApiProperty } from '@nestjs/swagger';
 import { toMoneyString } from '../../../common/money.js';
 import { CategoryEntity } from '../../categories/entities/category.entity.js';
@@ -51,6 +52,7 @@ export class ItemShopEntity {
   @ApiProperty() area: string;
   @ApiProperty({ nullable: true, type: Number }) latitude: number | null;
   @ApiProperty({ nullable: true, type: Number }) longitude: number | null;
+  @ApiProperty({ type: RatingSummaryEntity, nullable: true, description: 'From real reviews only' }) rating: RatingSummaryEntity | null;
 }
 
 /** Conditions are stored one per line; the API speaks arrays. */

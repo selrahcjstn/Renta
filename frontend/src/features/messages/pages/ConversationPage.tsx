@@ -16,6 +16,7 @@ import { getConversation, getItem, getShop } from '../../catalog/catalog';
 import { ItemThumb, ShopLogo } from '../../catalog/components/Placeholders';
 import { inOrder, useConversation, useMarkRead, useMessages, useSendMessage, type ChatMessage } from '../api/messages-api';
 import { Counterpart } from '../components/Counterpart';
+import { ReportButton } from '../../reports/ReportButton';
 
 /** Mirrors the API limit. */
 const MAX = 2000;
@@ -33,6 +34,8 @@ function LiveConversation({ id }: { id: string }) {
   const markRead = useMarkRead(id);
   const all = inOrder(messages.data);
   const newest = all.at(-1);
+  // Reporting covers the latest message the other side sent (PRD MSG-08).
+  const latestFromThem = [...all].reverse().find((m) => !m.mine);
 
   // Reading the thread marks it read, and so does every new message from the other side.
   const readUpTo = useRef<string | null>(null);
@@ -69,6 +72,7 @@ function LiveConversation({ id }: { id: string }) {
         )
       }
       messages={all}
+      report={latestFromThem && <ReportButton targetType="message" targetId={latestFromThem.id} label="Report" />}
       loading={messages.isPending}
       error={messages.isError ? "We couldn't load the messages." : null}
       onRetry={() => void messages.refetch()}
@@ -103,6 +107,8 @@ function SampleConversation({ id }: { id: string }) {
 }
 
 interface ChatViewProps {
+  /** A report link in the header (real threads only). */
+  report?: ReactNode;
   title: string;
   subtitle: string;
   titleLink?: string;
@@ -118,7 +124,7 @@ interface ChatViewProps {
 }
 
 /** Clear header, linked item, readable bubbles with day breaks, simple composer. */
-function ChatView({ title, subtitle, titleLink, avatar, item, banner, messages, loading, error, onRetry, earlier, onSend }: ChatViewProps) {
+function ChatView({ report, title, subtitle, titleLink, avatar, item, banner, messages, loading, error, onRetry, earlier, onSend }: ChatViewProps) {
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -163,6 +169,7 @@ function ChatView({ title, subtitle, titleLink, avatar, item, banner, messages, 
           </h1>
           <p className="truncate text-caption text-ink-soft">{subtitle}</p>
         </div>
+        {report}
       </header>
 
       {item && (

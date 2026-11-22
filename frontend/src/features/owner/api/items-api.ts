@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { api } from '../../../shared/api/client';
+import type { RatingSummary } from '../../reviews/api/reviews-api';
 import type { Category, RateUnit } from '../../../shared/types';
 
 export type ListingStatus = 'draft' | 'active' | 'unavailable' | 'archived' | 'hidden';
@@ -21,7 +22,7 @@ export interface Listing {
   images: { id: string; url: string }[];
   blockedPeriods: { id: string; startsAt: string; endsAt: string; reason: string | null }[];
   /** Present on public item pages. */
-  shop?: { id: string; name: string; providerType: 'individual' | 'business'; logoUrl: string | null; area: string; latitude: number | null; longitude: number | null };
+  shop?: { id: string; name: string; providerType: 'individual' | 'business'; logoUrl: string | null; area: string; latitude: number | null; longitude: number | null; rating?: RatingSummary | null };
   createdAt: string;
   updatedAt: string;
 }
