@@ -65,7 +65,7 @@ export function LandingNav() {
           ))}
         </nav>
         <div className="ml-auto hidden items-center gap-2 sm:flex lg:ml-0">
-          <Link to={paths.welcome} className="rounded-full px-4 py-2 text-label font-semibold text-ink-soft hover:text-ink">
+          <Link to={paths.signIn} className="rounded-full px-4 py-2 text-label font-semibold text-ink-soft hover:text-ink">
             Sign in
           </Link>
           <ButtonLink to={paths.home} size="sm" className="rounded-full px-5">
@@ -110,7 +110,7 @@ export function LandingNav() {
             <ButtonLink to={paths.home} block>
               Open the app
             </ButtonLink>
-            <ButtonLink to={paths.welcome} variant="secondary" block>
+            <ButtonLink to={paths.signIn} variant="secondary" block>
               Sign in
             </ButtonLink>
           </div>

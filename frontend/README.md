@@ -21,17 +21,18 @@ Never type a path string in a component, use `paths.*` or `searchPath()`.
 | ---------------------------- | ---------------------------- | --------- |
 | `/`                          | Landing page                 | marketing |
 | `/welcome`                   | Onboarding                   | marketing |
+| `/signin`, `/signup`         | Sign in / create account     | auth (signed-out only) |
 | `/app`                       | Home / discovery             | app       |
 | `/app/explore`               | Map with list view           | app       |
 | `/app/search`                | Search results (`?q=&category=&sort=&available=`) | app |
 | `/app/shops/:id`             | Shop profile                 | app       |
 | `/app/items/:id`             | Item details                 | app       |
-| `/app/items/:id/request`     | Rental request               | app       |
-| `/app/messages`              | Inbox                        | app       |
-| `/app/messages/:id`          | Conversation                 | app       |
-| `/app/rentals`               | My rentals                   | app       |
-| `/app/rentals/:id`           | Rental tracking + agreement  | app       |
-| `/app/profile`               | Profile                      | app       |
+| `/app/items/:id/request`     | Rental request               | app, sign-in required |
+| `/app/messages`              | Inbox                        | app, sign-in required |
+| `/app/messages/:id`          | Conversation                 | app, sign-in required |
+| `/app/rentals`               | My rentals                   | app, sign-in required |
+| `/app/rentals/:id`           | Rental tracking + agreement  | app, sign-in required |
+| `/app/profile`               | Profile                      | app, sign-in required |
 
 Every page is lazy-loaded and ships as its own chunk. App pages render inside `AppLayout`
 (desktop header, floating bottom navigation on phones); marketing pages have no app chrome.
@@ -72,6 +73,29 @@ Business rules stay out of components: they live in plain modules next to the fe
 - `src/assets/assets.test.ts` checks every SVG: viewBox present, no script, event handler,
   `foreignObject` or external reference, unique ids, and every `url(#id)` resolves.
 - Item and shop photos are never faked. Without an owner photo, cards show a branded placeholder.
+
+## Authentication
+
+- `features/auth/`: sign-in and sign-up pages, `AuthProvider` (who is signed in), `RequireAuth`
+  (pages that need sign-in) and `GuestOnly` (sign-in pages bounce signed-in users onward).
+- The **access token** is kept in memory only (`shared/api/token-store.ts`), never in
+  localStorage. The **refresh token** is an httpOnly cookie the browser sends to `/api/auth`.
+  On page load the app restores the session with one refresh call.
+- `shared/api/client.ts` adds the Bearer header and, on a 401, refreshes once and retries.
+  Every request that fails at the same moment waits for the same refresh (`shared/api/refresh.ts`),
+  because the server treats a reused refresh token as theft and ends the whole session.
+- After signing in the user returns to the page they asked for (`routes/redirect.ts`, in-app paths only).
+
+### Sign in with Google
+
+1. Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID →
+   Web application.
+2. Authorized JavaScript origins: `http://localhost:5173` and `http://localhost` (add your real
+   domain when you deploy). No redirect URI is needed: the app uses Google's popup.
+3. Put the client ID in both `frontend/.env` (`VITE_GOOGLE_CLIENT_ID`) and `backend/.env`
+   (`GOOGLE_CLIENT_ID`), then restart both.
+
+Without it, the Google button is shown as unavailable and email sign-in works as usual.
 
 ## Map
 

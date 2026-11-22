@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '../shared/api/client';
+import { mockSessionRestore } from '../test/auth';
 import { renderApp } from '../test/render-app';
 
 const CATEGORIES = [
@@ -10,8 +11,10 @@ const CATEGORIES = [
 
 let getSpy: ReturnType<typeof vi.spyOn>;
 
+// These tests cover the pages themselves, so a user is signed in; auth.test.tsx covers signed-out visits.
 beforeEach(() => {
   getSpy = vi.spyOn(api, 'get').mockResolvedValue({ data: CATEGORIES });
+  mockSessionRestore(true);
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
 });
 afterEach(() => vi.restoreAllMocks());
@@ -29,7 +32,7 @@ describe('routes', () => {
     ['/app/messages/c-techrental', /techrental hub/i],
     ['/app/rentals', /my rentals/i],
     ['/app/rentals/r-1042', /rental tracking/i],
-    ['/app/profile', /welcome to renta/i],
+    ['/app/profile', /ana reyes/i],
     ['/app/nowhere', /couldn't find that page/i],
     ['/nowhere', /couldn't find that page/i],
     ['/', /right around you/i],

@@ -6,6 +6,9 @@ import { cx } from '../../shared/lib/cx';
 import { unreadCount } from '../../features/catalog/catalog';
 import { LocationPicker } from '../../features/catalog/components/LocationPicker';
 import { paths } from '../../shared/routing/paths';
+import { ButtonLink } from '../../shared/ui/Button';
+import { UserAvatar } from '../../shared/ui/UserAvatar';
+import { useAuth } from '../../features/auth/context/useAuth';
 
 interface NavItem {
   to: string;
@@ -47,7 +50,7 @@ export function AppLayout() {
           </Link>
           <LocationPicker className="ml-2" />
           <nav aria-label="Primary" className="ml-auto flex items-center gap-1">
-            {items.map((item) => (
+            {items.filter((item) => item.to !== paths.profile).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -65,6 +68,7 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
+          <AccountButton />
         </div>
       </header>
 
@@ -116,5 +120,33 @@ function Badge({ count, className }: { count: number; className?: string }) {
       {count}
       <span className="sr-only"> unread</span>
     </span>
+  );
+}
+
+/** Desktop header: the signed-in user's avatar (to the profile), or a sign-in button. */
+function AccountButton() {
+  const auth = useAuth();
+  if (auth.status === 'restoring') return <span className="skeleton size-10 rounded-full" aria-hidden />;
+  if (auth.status === 'unauthenticated') {
+    return (
+      <ButtonLink to={paths.signIn} size="sm" className="rounded-full px-5">
+        Sign in
+      </ButtonLink>
+    );
+  }
+  return (
+    <NavLink
+      to={paths.profile}
+      aria-label={`Your profile, ${auth.user.fullName}`}
+      className={({ isActive }) =>
+        cx(
+          'flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-label font-semibold transition-colors',
+          isActive ? 'bg-primary-tint text-primary-dark' : 'text-ink hover:bg-white',
+        )
+      }
+    >
+      <UserAvatar name={auth.user.fullName} src={auth.user.avatarUrl} className="size-9 text-caption" />
+      <span className="max-w-32 truncate">{auth.user.fullName.split(' ')[0]}</span>
+    </NavLink>
   );
 }

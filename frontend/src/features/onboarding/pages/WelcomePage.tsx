@@ -59,7 +59,7 @@ export function WelcomePage() {
               Get started
               <ArrowRight className="size-5" aria-hidden />
             </ButtonLink>
-            <ButtonLink to={paths.profile} variant="secondary">
+            <ButtonLink to={paths.signIn} variant="secondary">
               Sign in
             </ButtonLink>
           </div>

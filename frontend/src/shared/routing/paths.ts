@@ -4,6 +4,7 @@
  *
  *   /                 marketing landing page (public)
  *   /welcome          onboarding
+ *   /signin /signup   authentication
  *   /app/...          the marketplace app
  */
 const APP = '/app';
@@ -11,6 +12,8 @@ const APP = '/app';
 export const paths = {
   landing: '/',
   welcome: '/welcome',
+  signIn: '/signin',
+  signUp: '/signup',
 
   home: APP,
   explore: `${APP}/explore`,

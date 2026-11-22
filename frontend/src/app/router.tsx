@@ -1,13 +1,17 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { PageLoader } from '../shared/ui/PageLoader';
+import { GuestOnly } from '../features/auth/routes/GuestOnly';
+import { RequireAuth } from '../features/auth/routes/RequireAuth';
 import { NotFoundPage } from '../shared/pages/NotFoundPage';
 import { AppLayout } from './layout/AppLayout';
 
 /**
- * The route table. Two groups:
+ * The route table. Groups:
  *   - marketing: the public landing page and onboarding (no app chrome)
- *   - app (/app/...): the marketplace inside AppLayout (header + bottom navigation)
+ *   - auth: sign in / sign up, only for signed-out visitors (GuestOnly)
+ *   - app (/app/...): the marketplace inside AppLayout. Browsing is public; requests, messages,
+ *     rentals and the profile need a signed-in user (RequireAuth).
  *
  * Every page is lazy-loaded, so each one ships as its own chunk and the landing page stays light.
  * URLs live in shared/routing/paths.ts; keep both files in step.
@@ -24,6 +28,14 @@ const marketing: RouteObject[] = [
   { path: 'welcome', lazy: page(() => import('../features/onboarding/pages/WelcomePage'), 'WelcomePage') },
 ];
 
+const auth: RouteObject = {
+  element: <GuestOnly />,
+  children: [
+    { path: 'signin', lazy: page(() => import('../features/auth/pages/SignInPage'), 'SignInPage') },
+    { path: 'signup', lazy: page(() => import('../features/auth/pages/SignUpPage'), 'SignUpPage') },
+  ],
+};
+
 const app: RouteObject = {
   path: 'app',
   element: <AppLayout />,
@@ -33,12 +45,17 @@ const app: RouteObject = {
     { path: 'search', lazy: page(() => import('../features/search/pages/SearchPage'), 'SearchPage') },
     { path: 'shops/:id', lazy: page(() => import('../features/shops/pages/ShopPage'), 'ShopPage') },
     { path: 'items/:id', lazy: page(() => import('../features/items/pages/ItemPage'), 'ItemPage') },
-    { path: 'items/:id/request', lazy: page(() => import('../features/rentals/pages/RentalRequestPage'), 'RentalRequestPage') },
-    { path: 'messages', lazy: page(() => import('../features/messages/pages/MessagesPage'), 'MessagesPage') },
-    { path: 'messages/:id', lazy: page(() => import('../features/messages/pages/ConversationPage'), 'ConversationPage') },
-    { path: 'rentals', lazy: page(() => import('../features/rentals/pages/RentalsPage'), 'RentalsPage') },
-    { path: 'rentals/:id', lazy: page(() => import('../features/rentals/pages/RentalDetailPage'), 'RentalDetailPage') },
-    { path: 'profile', lazy: page(() => import('../features/profile/pages/ProfilePage'), 'ProfilePage') },
+    {
+      element: <RequireAuth />,
+      children: [
+        { path: 'items/:id/request', lazy: page(() => import('../features/rentals/pages/RentalRequestPage'), 'RentalRequestPage') },
+        { path: 'messages', lazy: page(() => import('../features/messages/pages/MessagesPage'), 'MessagesPage') },
+        { path: 'messages/:id', lazy: page(() => import('../features/messages/pages/ConversationPage'), 'ConversationPage') },
+        { path: 'rentals', lazy: page(() => import('../features/rentals/pages/RentalsPage'), 'RentalsPage') },
+        { path: 'rentals/:id', lazy: page(() => import('../features/rentals/pages/RentalDetailPage'), 'RentalDetailPage') },
+        { path: 'profile', lazy: page(() => import('../features/profile/pages/ProfilePage'), 'ProfilePage') },
+      ],
+    },
     { path: '*', element: <NotFoundPage /> },
   ],
 };
@@ -47,6 +64,6 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     HydrateFallback: PageLoader,
-    children: [...marketing, app, { path: '*', element: <NotFoundPage /> }],
+    children: [...marketing, auth, app, { path: '*', element: <NotFoundPage /> }],
   },
 ];

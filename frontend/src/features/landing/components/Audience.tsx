@@ -73,7 +73,7 @@ export function AudienceSection() {
               </li>
             ))}
             <li className="pt-2">
-              <ButtonLink to={audience === 'renters' ? paths.search : paths.welcome} className="rounded-full px-6">
+              <ButtonLink to={audience === 'renters' ? paths.search : paths.signUp} className="rounded-full px-6">
                 {audience === 'renters' ? 'Start browsing' : 'Open your shop'}
               </ButtonLink>
             </li>

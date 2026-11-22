@@ -19,6 +19,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     // Tests never load the live map (no WebGL in jsdom); the illustrated map is used instead.
-    env: { VITE_API_URL: 'http://localhost:3000/api', VITE_MAPTILER_KEY: '' },
+    env: { VITE_API_URL: 'http://localhost:3000/api', VITE_MAPTILER_KEY: '', VITE_GOOGLE_CLIENT_ID: '' },
   },
 });

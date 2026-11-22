@@ -1,0 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../../shared/api/client';
+import type { Session } from '../../../shared/api/types';
+
+export async function register(input: { fullName: string; email: string; password: string }): Promise<Session> {
+  const { data } = await api.post<Session>('/auth/register', input);
+  return data;
+}
+
+export async function login(email: string, password: string): Promise<Session> {
+  const { data } = await api.post<Session>('/auth/login', { email, password });
+  return data;
+}
+
+/** Exchanges the ID token from Google Identity Services for a Renta session. */
+export async function loginWithGoogle(credential: string): Promise<Session> {
+  const { data } = await api.post<Session>('/auth/google', { credential });
+  return data;
+}
+
+/** Revokes the refresh cookie. Works without an access token, so it also ends expired sessions. */
+export async function logout(): Promise<void> {
+  await api.post('/auth/logout');
+}
+
+/** Whether the server has Google sign-in configured. */
+export function useAuthConfig() {
+  return useQuery({
+    queryKey: ['auth-config'],
+    queryFn: async () => (await api.get<{ google: boolean }>('/auth/config')).data,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
