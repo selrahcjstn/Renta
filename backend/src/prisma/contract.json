@@ -344,8 +344,22 @@
                   "kind": "scalar"
                 }
               },
+              "providerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "rentalRequestId": {
                 "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "renterId": {
+                "nullable": false,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
@@ -409,6 +423,22 @@
                   "namespace": "public"
                 }
               },
+              "provider": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "providerId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ProviderProfile",
+                  "namespace": "public"
+                }
+              },
               "rentalRequest": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -424,6 +454,22 @@
                   "model": "RentalRequest",
                   "namespace": "public"
                 }
+              },
+              "renter": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "renterId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -437,8 +483,14 @@
                 "itemId": {
                   "column": "item_id"
                 },
+                "providerId": {
+                  "column": "provider_id"
+                },
                 "rentalRequestId": {
                   "column": "rental_request_id"
+                },
+                "renterId": {
+                  "column": "renter_id"
                 },
                 "updatedAt": {
                   "column": "updated_at"
@@ -1488,6 +1540,21 @@
               }
             },
             "relations": {
+              "conversations": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "providerId"
+                  ]
+                },
+                "to": {
+                  "model": "Conversation",
+                  "namespace": "public"
+                }
+              },
               "items": {
                 "cardinality": "1:N",
                 "on": {
@@ -2931,6 +2998,21 @@
                   "namespace": "public"
                 }
               },
+              "renterConversations": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "renterId"
+                  ]
+                },
+                "to": {
+                  "model": "Conversation",
+                  "namespace": "public"
+                }
+              },
               "reports": {
                 "cardinality": "1:N",
                 "on": {
@@ -3456,10 +3538,20 @@
                   "dataType": "pg/uuid",
                   "nullable": true
                 },
+                "provider_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
                 "rental_request_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": true
+                },
+                "renter_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
                 },
                 "updated_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -3471,6 +3563,44 @@
                 }
               },
               "foreignKeys": [
+                {
+                  "index": {
+                    "name": "conversations_provider_id_idx_d89e110d"
+                  },
+                  "source": {
+                    "columns": [
+                      "provider_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "conversations"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "provider_profiles"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "conversations_renter_id_idx_51e57d69"
+                  },
+                  "source": {
+                    "columns": [
+                      "renter_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "conversations"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                },
                 {
                   "index": {
                     "name": "conversations_item_id_idx_4b8ce5fb"
@@ -3521,11 +3651,33 @@
                 },
                 {
                   "columns": [
+                    "provider_id"
+                  ],
+                  "name": "conversations_provider_id_idx_d89e110d",
+                  "prefix": "conversations_provider_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "rental_request_id"
                   ],
                   "name": "conversations_rental_request_id_idx_6470db37",
                   "prefix": "conversations_rental_request_id_idx",
                   "unique": false
+                },
+                {
+                  "columns": [
+                    "renter_id"
+                  ],
+                  "name": "conversations_renter_id_idx_51e57d69",
+                  "prefix": "conversations_renter_id_idx",
+                  "unique": false
+                },
+                {
+                  "expression": "renter_id, provider_id, coalesce(item_id, '00000000-0000-0000-0000-000000000000'::uuid)",
+                  "name": "uq_conversations_thread_38629e90",
+                  "prefix": "uq_conversations_thread",
+                  "unique": true
                 }
               ],
               "primaryKey": {
@@ -5678,7 +5830,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "15b0466b8896307b5526cc7db60f7e467a5ecb5cbd8bc111ba72edbb01d12098"
+    "storageHash": "e1186d90fbe2e7780734142e2d2e0d12412f6ff55b5c58ffacfff082eee93506"
   },
   "execution": {
     "executionHash": "ec10b4dab4e1bc972950b6fd84c0a8444bfefb7b9d216d777624a41e6e5aa248",

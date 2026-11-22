@@ -3,12 +3,12 @@ import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { BrandLogo } from '../../shared/brand/BrandLogo';
 import { cx } from '../../shared/lib/cx';
-import { unreadCount } from '../../features/catalog/catalog';
 import { LocationPicker } from '../../features/catalog/components/LocationPicker';
 import { paths } from '../../shared/routing/paths';
 import { ButtonLink } from '../../shared/ui/Button';
 import { UserAvatar } from '../../shared/ui/UserAvatar';
 import { useAuth } from '../../features/auth/context/useAuth';
+import { useUnreadConversations } from '../../features/messages/api/messages-api';
 
 interface NavItem {
   to: string;
@@ -18,11 +18,11 @@ interface NavItem {
 }
 
 /** Mobile primary navigation, in the order design.md 10.9 sets. */
-function navItems(): NavItem[] {
+function navItems(unread: number): NavItem[] {
   return [
     { to: paths.home, label: 'Home', icon: House },
     { to: paths.explore, label: 'Explore', icon: Compass },
-    { to: paths.messages, label: 'Messages', icon: MessageCircle, badge: unreadCount() },
+    { to: paths.messages, label: 'Messages', icon: MessageCircle, badge: unread },
     { to: paths.rentals, label: 'Rentals', icon: CalendarClock },
     { to: paths.profile, label: 'Profile', icon: UserRound },
   ];
@@ -30,8 +30,10 @@ function navItems(): NavItem[] {
 
 export function AppLayout() {
   const { pathname } = useLocation();
-  const items = navItems();
   const auth = useAuth();
+  // Threads with unread messages, only for a signed-in user.
+  const unread = useUnreadConversations(auth.status === 'authenticated');
+  const items = navItems(auth.status === 'authenticated' ? (unread.data ?? 0) : 0);
   // Owners get their shop in the desktop header; on phones it is one tap away from Profile.
   const desktopItems = [
     ...items.filter((item) => item.to !== paths.profile),

@@ -1,4 +1,4 @@
-import { CalendarDays, Check, CheckCircle2, Circle, X } from 'lucide-react';
+import { CalendarDays, Check, CheckCircle2, Circle, MessageCircle, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { parseApiError } from '../../../shared/api/errors';
@@ -8,7 +8,7 @@ import { cx } from '../../../shared/lib/cx';
 import { NotFoundPage } from '../../../shared/pages/NotFoundPage';
 import { paths } from '../../../shared/routing/paths';
 import { BackButton } from '../../../shared/ui/BackLink';
-import { Button } from '../../../shared/ui/Button';
+import { Button, ButtonLink } from '../../../shared/ui/Button';
 import { PageLoader } from '../../../shared/ui/PageLoader';
 import { PaymentNotice } from '../../../shared/ui/PaymentNotice';
 import { Sheet } from '../../../shared/ui/Sheet';
@@ -32,7 +32,7 @@ function nextStep(request: RentalRequest): string {
   const owner = request.role === 'owner';
   switch (request.status) {
     case 'PENDING':
-      return owner ? 'Accept to hold these dates for the renter, or reject the request.' : 'Waiting for the owner to respond.';
+      return owner ? 'Accept to hold these dates for the renter, or reject the request. Message the renter if you have questions first.' : 'Waiting for the owner to respond.';
     case 'ACCEPTED':
       return owner ? 'These dates are held for the renter. Agree on pickup, return and payment directly.' : 'The owner accepted. Agree on pickup, return and payment directly with the owner.';
     case 'REJECTED':
@@ -208,6 +208,14 @@ function RequestView({ request }: { request: RentalRequest }) {
               {error}
             </p>
           )}
+
+          <ButtonLink
+            to={paths.startConversation({ request: request.id })}
+            variant="secondary"
+            icon={<MessageCircle className="size-5 text-primary" aria-hidden />}
+          >
+            {owner ? `Message ${request.renter.fullName}` : `Message ${request.shop.name}`}
+          </ButtonLink>
 
           {actions.length > 0 && (
             <div className="flex flex-wrap gap-3">

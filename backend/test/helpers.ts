@@ -24,6 +24,7 @@ export async function deleteUsersByEmail(emails: string[]) {
   for (const email of emails) {
     const user = await db.orm.public.User.where({ email: email.toLowerCase() }).first();
     if (!user) continue;
+    await deleteConversations(await db.orm.public.Conversation.where({ renterId: user.id }).all());
     await deleteRequests(await db.orm.public.RentalRequest.where({ renterId: user.id }).all());
     for (const shop of await db.orm.public.ProviderProfile.where({ ownerId: user.id }).all()) {
       await deleteShop(shop.id);
@@ -35,6 +36,15 @@ export async function deleteUsersByEmail(emails: string[]) {
   }
 }
 
+/** Removes conversations with their participants and messages. */
+export async function deleteConversations(conversations: { id: string }[]) {
+  for (const conversation of conversations) {
+    await db.orm.public.Message.where({ conversationId: conversation.id }).deleteAll();
+    await db.orm.public.ConversationParticipant.where({ conversationId: conversation.id }).deleteAll();
+    await db.orm.public.Conversation.where({ id: conversation.id }).deleteAll();
+  }
+}
+
 /** Removes rental requests with their history. */
 export async function deleteRequests(requests: { id: string }[]) {
   for (const request of requests) {
@@ -43,8 +53,9 @@ export async function deleteRequests(requests: { id: string }[]) {
   }
 }
 
-/** Removes a shop and everything under it (items, their requests, photos, blocked dates, location). */
+/** Removes a shop and everything under it (conversations, items, their requests, photos, blocked dates, location). */
 export async function deleteShop(shopId: string) {
+  await deleteConversations(await db.orm.public.Conversation.where({ providerId: shopId }).all());
   for (const item of await db.orm.public.Item.where({ providerId: shopId }).all()) {
     await deleteRequests(await db.orm.public.RentalRequest.where({ itemId: item.id }).all());
     await db.orm.public.ItemImage.where({ itemId: item.id }).deleteAll();

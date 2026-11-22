@@ -11,7 +11,6 @@ export const getRental = (id: string) => RENTALS.find((r) => r.id === id);
 export const getConversation = (id: string) => CONVERSATIONS.find((c) => c.id === id);
 export const conversationForShop = (shopId: string) =>
   CONVERSATIONS.find((c) => c.shopId === shopId);
-export const unreadCount = () => CONVERSATIONS.reduce((sum, c) => sum + c.unread, 0);
 
 export function shopDistance(shop: Shop, from: LatLng): number {
   return distanceKm(from, { lat: shop.lat, lng: shop.lng });

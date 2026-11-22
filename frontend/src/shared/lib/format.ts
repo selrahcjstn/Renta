@@ -58,6 +58,12 @@ export function formatTime(iso: string): string {
   return TIME.format(new Date(iso));
 }
 
+/** The time for today's messages, otherwise the date: "2:15 PM", "Nov 20, 2026". */
+export function formatWhen(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  return date.toDateString() === now.toDateString() ? formatTime(iso) : formatDate(iso);
+}
+
 /** Approximate distance, labelled as such: "~850 m", "~2.4 km", "~18 km". */
 export function formatDistance(km: number): string {
   if (km < 1) return `~${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;

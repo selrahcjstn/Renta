@@ -56,6 +56,13 @@ work without a token and use one when it is valid.
 | POST   | `/api/rental-requests/:id/reject` | Bearer | Owner rejects a pending request |
 | POST   | `/api/rental-requests/:id/cancel` | Bearer | Renter cancels a pending or accepted request; owner cancels an accepted one |
 | GET    | `/api/shops/mine/requests` | Bearer | Requests for my items, newest first (renter name and photo, no contact details) |
+| GET    | `/api/conversations` | Bearer | My threads, most recent first, with the other side, item, request, last message and unread count |
+| GET    | `/api/conversations/unread` | Bearer | `{ conversations }`: how many threads have unread messages |
+| POST   | `/api/conversations` | Bearer | Open (or create) the thread for one of `shopId`, `itemId` or `rentalRequestId` |
+| GET    | `/api/conversations/:id` | Bearer | One thread, for its two participants only (404 otherwise) |
+| GET    | `/api/conversations/:id/messages` | Bearer | Messages oldest first, 30 at a time; `before=<messageId>` for older ones |
+| POST   | `/api/conversations/:id/messages` | Bearer | Send a text message (1–2,000 characters; 20 a minute per account) |
+| POST   | `/api/conversations/:id/read` | Bearer | Mark the thread read |
 | GET    | `/api/shops/mine/items` | Bearer | All my items in every status                            |
 | POST   | `/api/shops/mine/items` | Bearer | Create an item (draft, or `status: "active"` to publish) |
 | GET/PATCH | `/api/shops/mine/items/:id` | Bearer | Read or edit one of my items                    |

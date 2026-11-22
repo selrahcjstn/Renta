@@ -23,6 +23,9 @@ export const paths = {
   requestItem: (id: string) => `${APP}/items/${encodeURIComponent(id)}/request`,
   messages: `${APP}/messages`,
   conversation: (id: string) => `${APP}/messages/${encodeURIComponent(id)}`,
+  /** Opens (or creates) the thread for a shop, item or request, after sign-in if needed. */
+  startConversation: (target: { shop: string } | { item: string } | { request: string }) =>
+    `${APP}/messages/new?${new URLSearchParams(target as Record<string, string>).toString()}`,
   rentals: `${APP}/rentals`,
   rental: (id: string) => `${APP}/rentals/${encodeURIComponent(id)}`,
   profile: `${APP}/profile`,

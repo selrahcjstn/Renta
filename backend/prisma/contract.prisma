@@ -25,6 +25,7 @@ model User {
   auditLogs            AdminAuditLog[]
   refreshTokens        RefreshToken[]
   requestEvents        RentalRequestEvent[]
+  renterConversations  Conversation[]
 
   @@index(expression: sql`lower(email)`, unique: true, name: "uq_users_email_lower")
   @@check(expression: sql`password_hash IS NOT NULL OR google_sub IS NOT NULL`, name: "chk_users_has_sign_in_method")
@@ -88,6 +89,7 @@ model ProviderProfile {
   location     ProviderLocation?
   items        Item[]
   reviews      Review[]
+  conversations Conversation[]
 
   @@index([ownerId])
   @@check(expression: sql`provider_type IN ('individual', 'business')`, name: "chk_provider_profiles_type")
@@ -275,12 +277,19 @@ model Rental {
   @@map("rentals")
 }
 
+/// A private thread between a renter and a shop, optionally about one item (and the latest
+/// request for it). One per renter, shop and item; a shop-level thread has no item (PRD 5.7).
 model Conversation {
   id              Uuid                      @id @onCreate(uuid())
+  providerId      Uuid                      @map("provider_id")
+  renterId        Uuid                      @map("renter_id")
   itemId          Uuid?                     @map("item_id")
   rentalRequestId Uuid?                     @map("rental_request_id")
   createdAt       DateTime                  @default(now()) @map("created_at")
+  /// Moves forward with every message, so the inbox can sort by recent activity.
   updatedAt       DateTime                  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  provider        ProviderProfile           @relation(fields: [providerId], references: [id])
+  renter          User                      @relation(fields: [renterId], references: [id])
   item            Item?                     @relation(fields: [itemId], references: [id])
   rentalRequest   RentalRequest?            @relation(fields: [rentalRequestId], references: [id])
   participants    ConversationParticipant[]
@@ -288,6 +297,9 @@ model Conversation {
 
   @@index([itemId])
   @@index([rentalRequestId])
+  @@index([providerId])
+  @@index([renterId])
+  @@index(expression: sql`renter_id, provider_id, coalesce(item_id, '00000000-0000-0000-0000-000000000000'::uuid)`, unique: true, name: "uq_conversations_thread")
   @@map("conversations")
 }
 

@@ -75,14 +75,26 @@ function LiveItem({ id }: { id: string }) {
           <ButtonLink to={paths.editListing(item.id)} className="min-w-0 flex-1 px-3" icon={<Pencil className="size-5" aria-hidden />}>
             Edit this item
           </ButtonLink>
-        ) : available ? (
-          <ButtonLink to={paths.requestItem(item.id)} className="min-w-0 flex-1 px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
-            Request to rent
-          </ButtonLink>
         ) : (
-          <Button disabled className="min-w-0 flex-1 px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
-            Not available
-          </Button>
+          <>
+            <ButtonLink
+              to={paths.startConversation({ item: item.id })}
+              variant="secondary"
+              className="min-w-0 flex-1 px-3 max-md:text-body"
+              icon={<MessageCircle className="size-5 text-primary" aria-hidden />}
+            >
+              Message owner
+            </ButtonLink>
+            {available ? (
+              <ButtonLink to={paths.requestItem(item.id)} className="min-w-0 flex-[1.2] px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
+                Request to rent
+              </ButtonLink>
+            ) : (
+              <Button disabled className="min-w-0 flex-[1.2] px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
+                Not available
+              </Button>
+            )}
+          </>
         )
       }
     />

@@ -1,4 +1,5 @@
 import { useParams } from 'react-router';
+import { useAuth } from '../../auth/context/useAuth';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { distanceKm } from '../../../shared/lib/geo';
 import { NotFoundPage } from '../../../shared/pages/NotFoundPage';
@@ -8,7 +9,7 @@ import { EmptyState, ErrorState } from '../../../shared/ui/States';
 import { conversationForShop, getShop, itemsOfShop, shopDistance } from '../../catalog/catalog';
 import { ItemCard } from '../../catalog/components/ItemCard';
 import { HueCover, ShopCover, ShopLogo, hueFrom } from '../../catalog/components/Placeholders';
-import { usePublicShop, type MyShop } from '../../owner/api/shop-api';
+import { useMyShop, usePublicShop, type MyShop } from '../../owner/api/shop-api';
 import { ShopBadge } from '../../owner/components/ShopBadge';
 import { ShopItems } from '../components/ShopItems';
 import { ShopProfileView } from '../components/ShopProfileView';
@@ -25,7 +26,9 @@ export function ShopPage() {
 
 function LiveShop({ id }: { id: string }) {
   const { location } = useLocationContext();
+  const auth = useAuth();
   const shop = usePublicShop(id);
+  const myShop = useMyShop(auth.status === 'authenticated');
   if (shop.isPending) return <PageLoader />;
   if (shop.isError) return <ErrorState onRetry={() => void shop.refetch()} />;
   if (!shop.data) return <NotFoundPage />;
@@ -54,6 +57,7 @@ function LiveShop({ id }: { id: string }) {
           logo={<ShopBadge name={data.name} logoUrl={data.logoUrl} className="size-20 rounded-xl text-h3 ring-4 ring-canvas" />}
           itemCount={count}
           items={list}
+          messageTo={myShop.data?.id === data.id ? undefined : paths.startConversation({ shop: data.id })}
         />
       )}
     </ShopItems>

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'15b0466b8896307b5526cc7db60f7e467a5ecb5cbd8bc111ba72edbb01d12098'>;
+  StorageHashBase<'e1186d90fbe2e7780734142e2d2e0d12412f6ff55b5c58ffacfff082eee93506'>;
 export type ExecutionHash =
   ExecutionHashBase<'ec10b4dab4e1bc972950b6fd84c0a8444bfefb7b9d216d777624a41e6e5aa248'>;
 export type ProfileHash =
@@ -336,13 +336,18 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['Conversation']['createdAt'];
     id: FieldOutputTypes['public']['Conversation']['id'];
     itemId: FieldOutputTypes['public']['Conversation']['itemId'];
+    providerId: FieldOutputTypes['public']['Conversation']['providerId'];
     rentalRequestId: FieldOutputTypes['public']['Conversation']['rentalRequestId'];
+    renterId: FieldOutputTypes['public']['Conversation']['renterId'];
     updatedAt: FieldOutputTypes['public']['Conversation']['updatedAt'];
     item: public_Item | null;
     messages: public_Message[];
     participants: public_ConversationParticipant[];
+    provider: public_ProviderProfile;
     rentalRequest: public_RentalRequest | null;
-    readonly [RelationKeys]?: 'item' | 'messages' | 'participants' | 'rentalRequest';
+    renter: public_User;
+    readonly [RelationKeys]?:
+      'item' | 'messages' | 'participants' | 'provider' | 'rentalRequest' | 'renter';
   };
   export type public_ConversationParticipant = {
     conversationId: FieldOutputTypes['public']['ConversationParticipant']['conversationId'];
@@ -446,11 +451,12 @@ export namespace Models {
     providerType: FieldOutputTypes['public']['ProviderProfile']['providerType'];
     status: FieldOutputTypes['public']['ProviderProfile']['status'];
     updatedAt: FieldOutputTypes['public']['ProviderProfile']['updatedAt'];
+    conversations: public_Conversation[];
     items: public_Item[];
     location: public_ProviderLocation | null;
     owner: public_User;
     reviews: public_Review[];
-    readonly [RelationKeys]?: 'items' | 'location' | 'owner' | 'reviews';
+    readonly [RelationKeys]?: 'conversations' | 'items' | 'location' | 'owner' | 'reviews';
   };
   export type public_RefreshToken = {
     createdAt: FieldOutputTypes['public']['RefreshToken']['createdAt'];
@@ -575,6 +581,7 @@ export namespace Models {
     providers: public_ProviderProfile[];
     refreshTokens: public_RefreshToken[];
     rentalRequests: public_RentalRequest[];
+    renterConversations: public_Conversation[];
     reports: public_Report[];
     requestEvents: public_RentalRequestEvent[];
     reviews: public_Review[];
@@ -587,6 +594,7 @@ export namespace Models {
       | 'providers'
       | 'refreshTokens'
       | 'rentalRequests'
+      | 'renterConversations'
       | 'reports'
       | 'requestEvents'
       | 'reviews';
@@ -911,10 +919,22 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly provider_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly rental_request_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly renter_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly updated_at: {
@@ -935,13 +955,55 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
+                  readonly name: 'conversations_provider_id_idx_d89e110d';
+                  readonly prefix: 'conversations_provider_id_idx';
+                  readonly columns: readonly ['provider_id'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'conversations_rental_request_id_idx_6470db37';
                   readonly prefix: 'conversations_rental_request_id_idx';
                   readonly columns: readonly ['rental_request_id'];
                   readonly unique: false;
                 },
+                {
+                  readonly name: 'conversations_renter_id_idx_51e57d69';
+                  readonly prefix: 'conversations_renter_id_idx';
+                  readonly columns: readonly ['renter_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'uq_conversations_thread_38629e90';
+                  readonly prefix: 'uq_conversations_thread';
+                  readonly expression: "renter_id, provider_id, coalesce(item_id, '00000000-0000-0000-0000-000000000000'::uuid)";
+                  readonly unique: true;
+                },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'conversations';
+                    readonly columns: readonly ['provider_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'provider_profiles';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'conversations';
+                    readonly columns: readonly ['renter_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -2792,8 +2854,16 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly providerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly rentalRequestId: {
                 readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly renterId: {
+                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly updatedAt: {
@@ -2837,6 +2907,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['conversationId'];
                 };
               };
+              readonly provider: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProviderProfile';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['providerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly rentalRequest: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2849,6 +2931,15 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly renter: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['renterId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'conversations';
@@ -2857,7 +2948,9 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly id: { readonly column: 'id' };
                 readonly itemId: { readonly column: 'item_id' };
+                readonly providerId: { readonly column: 'provider_id' };
                 readonly rentalRequestId: { readonly column: 'rental_request_id' };
+                readonly renterId: { readonly column: 'renter_id' };
                 readonly updatedAt: { readonly column: 'updated_at' };
               };
             };
@@ -3564,6 +3657,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly conversations: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Conversation';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['providerId'];
+                };
+              };
               readonly items: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Item' };
                 readonly cardinality: '1:N';
@@ -4518,6 +4622,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'RentalRequest';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['renterId'];
+                };
+              };
+              readonly renterConversations: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Conversation';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {

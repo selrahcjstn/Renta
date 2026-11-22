@@ -191,6 +191,7 @@ describe('public pages', () => {
     expect(screen.getByRole('img', { name: /photo 2 of 2/i })).toBeInTheDocument();
     expect(screen.getByText('₱500 / day')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /request to rent/i })).toHaveAttribute('href', `/app/items/${listing().id}/request`);
+    expect(screen.getByRole('link', { name: /message owner/i })).toHaveAttribute('href', `/app/messages/new?item=${listing().id}`);
   });
 
   it("lists a shop's published items on its page", async () => {

@@ -579,6 +579,27 @@ multiple units of the same item, inventory quantity must be considered.
 Messaging should support text in the MVP. Image attachments, voice
 calls, and video calls can be considered later.
 
+**Messaging rules (implemented in the MVP):**
+
+-   A conversation belongs to one renter and one shop (`renter_id`,
+    `provider_id`), optionally about one item. There is at most one
+    thread per renter, shop and item, and one shop-level thread without
+    an item; a unique index in the database enforces it.
+-   Renters start threads from a shop or item page. Either side can open
+    the thread from a rental request; it is the item's thread, linked to
+    that request (MSG-09). Owners cannot message their own shop.
+-   Only the two participants can read or write a thread; anyone else
+    gets "not found" (MSG-03). The owner sees the renter's name and
+    photo, never their email or phone.
+-   Messages are plain text, trimmed, 1–2,000 characters, stored with
+    their time (MSG-04, MSG-05). History loads in pages of 30.
+-   Unread counts come from each participant's `last_read_at` (MSG-06).
+-   Each account can send up to 20 messages a minute
+    (`MESSAGE_RATE_LIMIT`).
+-   New messages arrive by polling (every 5 seconds in an open thread,
+    30 seconds elsewhere). Socket.IO (section 10) can replace polling
+    later without changing the API.
+
 ### 5.8 Agreement confirmation
 
 The platform records the details both parties have acknowledged. It does
@@ -940,7 +961,9 @@ during technical design.
   `rentals`                           Confirmed rental and lifecycle
                                       tracking
 
-  `conversations`                     Private conversations between users
+  `conversations`                     Private conversations between a
+                                      renter and a shop, optionally about
+                                      an item or rental request
 
   `conversation_participants`         Users participating in a
                                       conversation

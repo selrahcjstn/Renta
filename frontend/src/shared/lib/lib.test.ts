@@ -1,4 +1,4 @@
-import { formatDistance, formatPeso, formatRate } from './format';
+import { formatDate, formatDistance, formatPeso, formatRate, formatTime, formatWhen } from './format';
 import { distanceKm } from './geo';
 import { billableUnits, estimateTotal, fromCentavos, toCentavos } from './money';
 
@@ -32,6 +32,14 @@ describe('money', () => {
 });
 
 describe('format', () => {
+  it("shows the time for today's messages and the date for older ones", () => {
+    const now = new Date('2026-11-22T15:00:00');
+    const today = new Date('2026-11-22T09:30:00').toISOString();
+    const earlier = new Date('2026-11-20T09:30:00').toISOString();
+    expect(formatWhen(today, now)).toBe(formatTime(today));
+    expect(formatWhen(earlier, now)).toBe(formatDate(earlier));
+  });
+
   it('formats pesos from decimal strings', () => {
     expect(formatPeso('33500.00')).toBe('₱33,500.00');
   });

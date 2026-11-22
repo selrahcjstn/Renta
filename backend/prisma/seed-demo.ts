@@ -96,6 +96,12 @@ async function remove() {
     const user = await orm.User.where({ email: emailFor(shop.key) }).first();
     if (!user) continue;
     for (const profile of await orm.ProviderProfile.where({ ownerId: user.id }).all()) {
+      // Conversations real accounts started with demo shops go too.
+      for (const conversation of await orm.Conversation.where({ providerId: profile.id }).all()) {
+        await orm.Message.where({ conversationId: conversation.id }).deleteAll();
+        await orm.ConversationParticipant.where({ conversationId: conversation.id }).deleteAll();
+        await orm.Conversation.where({ id: conversation.id }).deleteAll();
+      }
       for (const item of await orm.Item.where({ providerId: profile.id }).all()) {
         // Requests real accounts sent to demo items go too, with their history.
         for (const request of await orm.RentalRequest.where({ itemId: item.id }).all()) {

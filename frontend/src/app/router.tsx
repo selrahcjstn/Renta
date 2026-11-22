@@ -50,6 +50,7 @@ const app: RouteObject = {
       children: [
         { path: 'items/:id/request', lazy: page(() => import('../features/rentals/pages/RentalRequestPage'), 'RentalRequestPage') },
         { path: 'messages', lazy: page(() => import('../features/messages/pages/MessagesPage'), 'MessagesPage') },
+        { path: 'messages/new', lazy: page(() => import('../features/messages/pages/StartConversationPage'), 'StartConversationPage') },
         { path: 'messages/:id', lazy: page(() => import('../features/messages/pages/ConversationPage'), 'ConversationPage') },
         { path: 'rentals', lazy: page(() => import('../features/rentals/pages/RentalsPage'), 'RentalsPage') },
         { path: 'rentals/:id', lazy: page(() => import('../features/rentals/pages/RentalDetailPage'), 'RentalDetailPage') },
