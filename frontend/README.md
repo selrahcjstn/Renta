@@ -127,8 +127,10 @@ Without it, the Google button is shown as unavailable and email sign-in works as
 ## Data
 
 Categories, discovery (home, search, explore), the owner area, and shop and item pages for real
-shops come from the API (`features/catalog/api/discovery.ts` for search). Search sends the selected
-location rounded to four decimals (about 10 m), only to compute distances. Messages, rentals and
+shops come from the API (`features/catalog/api/discovery.ts` for search). Rental requests are real
+too (`features/rentals/api/requests-api.ts`): the request form, My rentals, the request page with
+accept, reject and cancel, and the owner's requests on the dashboard. Search sends the selected
+location rounded to four decimals (about 10 m), only to compute distances. Messages, the sample rental tracking page and
 the landing demo still use the sample data in `src/mocks/sample-data.ts` until their endpoints
 exist; `features/catalog/catalog.ts` is the only place that reads it. Shop and item pages pick the
 source by ID: a sample ID shows sample data, anything else asks the API.

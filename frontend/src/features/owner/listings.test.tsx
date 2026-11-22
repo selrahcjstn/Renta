@@ -52,6 +52,7 @@ beforeEach(() => {
     if (url === '/shops/mine') return { data: SHOP };
     if (url === '/categories') return { data: [CATEGORY] };
     if (url === '/shops/mine/items') return { data: items };
+    if (url === '/shops/mine/requests') return { data: [] };
     const mine = items.find((i) => url === `/shops/mine/items/${i.id}`);
     if (mine) return { data: mine };
     const pub = items.find((i) => url === `/items/${i.id}`);
@@ -180,7 +181,7 @@ describe('listing editor', () => {
 });
 
 describe('public pages', () => {
-  it('shows a published item with its photos and shop, without a request button yet', async () => {
+  it('shows a published item with its photos, its shop and a way to request it', async () => {
     items = [listing({ status: 'active', images: [{ id: 'i1', url: '/uploads/items/a.png' }, { id: 'i2', url: '/uploads/items/b.png' }] })];
     mockSessionRestore(false);
     renderApp(`/app/items/${listing().id}`);
@@ -189,7 +190,7 @@ describe('public pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next photo' }));
     expect(screen.getByRole('img', { name: /photo 2 of 2/i })).toBeInTheDocument();
     expect(screen.getByText('₱500 / day')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /requests open soon/i })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /request to rent/i })).toHaveAttribute('href', `/app/items/${listing().id}/request`);
   });
 
   it("lists a shop's published items on its page", async () => {

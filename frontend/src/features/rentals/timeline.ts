@@ -24,6 +24,3 @@ export function stepIndex(status: RentalStatus): number {
 export function reachedAt(rental: Rental, status: RentalStatus): string | undefined {
   return rental.history.find((h) => h.status === status)?.at;
 }
-
-export const isClosed = (status: RentalStatus) =>
-  status === 'COMPLETED' || status === 'REJECTED' || status === 'CANCELLED';

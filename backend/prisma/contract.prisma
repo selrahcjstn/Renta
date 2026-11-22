@@ -24,6 +24,7 @@ model User {
   reports              Report[]
   auditLogs            AdminAuditLog[]
   refreshTokens        RefreshToken[]
+  requestEvents        RentalRequestEvent[]
 
   @@index(expression: sql`lower(email)`, unique: true, name: "uq_users_email_lower")
   @@check(expression: sql`password_hash IS NOT NULL OR google_sub IS NOT NULL`, name: "chk_users_has_sign_in_method")
@@ -202,6 +203,7 @@ model RentalRequest {
   agreements    RentalAgreement[]
   rental        Rental?
   conversations Conversation[]
+  events        RentalRequestEvent[]
 
   @@index([itemId])
   @@index([renterId])
@@ -209,6 +211,22 @@ model RentalRequest {
   @@check(expression: sql`ends_at > starts_at`, name: "chk_rental_requests_period")
   @@check(expression: sql`status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED')`, name: "chk_rental_requests_status")
   @@map("rental_requests")
+}
+
+/// The history of a rental request (PRD RENT-09, rule 16): every status it reached, when, and who
+/// made the change. Rows are only ever added.
+model RentalRequestEvent {
+  id              Uuid                                 @id @onCreate(uuid())
+  rentalRequestId Uuid                                 @map("rental_request_id")
+  status          String(storage: varchar, length: 20)
+  actorId         Uuid                                 @map("actor_id")
+  createdAt       DateTime                             @default(now()) @map("created_at")
+  rentalRequest   RentalRequest                        @relation(fields: [rentalRequestId], references: [id])
+  actor           User                                 @relation(fields: [actorId], references: [id])
+
+  @@index([rentalRequestId])
+  @@check(expression: sql`status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED')`, name: "chk_rental_request_events_status")
+  @@map("rental_request_events")
 }
 
 model RentalAgreement {

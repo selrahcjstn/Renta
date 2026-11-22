@@ -24,18 +24,29 @@ export async function deleteUsersByEmail(emails: string[]) {
   for (const email of emails) {
     const user = await db.orm.public.User.where({ email: email.toLowerCase() }).first();
     if (!user) continue;
+    await deleteRequests(await db.orm.public.RentalRequest.where({ renterId: user.id }).all());
     for (const shop of await db.orm.public.ProviderProfile.where({ ownerId: user.id }).all()) {
       await deleteShop(shop.id);
     }
+    await db.orm.public.RentalRequestEvent.where({ actorId: user.id }).deleteAll();
     await db.orm.public.RefreshToken.where({ userId: user.id }).deleteAll();
     await db.orm.public.UserProfile.where({ userId: user.id }).deleteAll();
     await db.orm.public.User.where({ id: user.id }).deleteAll();
   }
 }
 
-/** Removes a shop and everything under it (items, photos, blocked dates, location). */
+/** Removes rental requests with their history. */
+export async function deleteRequests(requests: { id: string }[]) {
+  for (const request of requests) {
+    await db.orm.public.RentalRequestEvent.where({ rentalRequestId: request.id }).deleteAll();
+    await db.orm.public.RentalRequest.where({ id: request.id }).deleteAll();
+  }
+}
+
+/** Removes a shop and everything under it (items, their requests, photos, blocked dates, location). */
 export async function deleteShop(shopId: string) {
   for (const item of await db.orm.public.Item.where({ providerId: shopId }).all()) {
+    await deleteRequests(await db.orm.public.RentalRequest.where({ itemId: item.id }).all());
     await db.orm.public.ItemImage.where({ itemId: item.id }).deleteAll();
     await db.orm.public.ItemAvailability.where({ itemId: item.id }).deleteAll();
     await db.orm.public.Item.where({ id: item.id }).deleteAll();

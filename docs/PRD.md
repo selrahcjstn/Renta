@@ -512,6 +512,29 @@ a user's exact GPS coordinates to other users.
 the same single-quantity item from overlapping. If owners later support
 multiple units of the same item, inventory quantity must be considered.
 
+**Request rules (implemented in the MVP):**
+
+-   Statuses: `PENDING` → `ACCEPTED` or `REJECTED`; `PENDING` or
+    `ACCEPTED` → `CANCELLED`. Rejected and cancelled requests are closed
+    and kept as history.
+-   Until agreements exist (5.8), an accepted request holds its dates:
+    no other request for the same item may be created or accepted for an
+    overlapping period, and no request may overlap the owner's blocked
+    dates. Periods that only touch (one return at the next pickup) do not
+    overlap.
+-   Creating and accepting a request lock the item row inside a database
+    transaction, so two overlapping requests can never both be accepted,
+    even at the same moment. (An `EXCLUDE` constraint is not used because
+    the schema contract cannot describe it.)
+-   The pickup must be in the future and at most 365 days ahead; the
+    return must be after the pickup; the message is optional, up to 500
+    characters. Owners cannot request their own items, and a renter can
+    have only one pending request per item.
+-   The estimate shown is the item's current rate times started rate
+    units. It is not a charge.
+-   Each status change is recorded in `rental_request_events` with the
+    acting account and time (RENT-09, business rule 16).
+
 ### 5.7 Messaging
 
   -----------------------------------------------------------------------
@@ -907,6 +930,9 @@ during technical design.
                                       dates
 
   `rental_requests`                   Renter requests for items
+
+  `rental_request_events`             Every status a request reached,
+                                      when, and which account changed it
 
   `rental_agreements`                 Versioned agreement details and
                                       acknowledgment state
@@ -1306,13 +1332,17 @@ database schema and detailed UI:
 6.  **Deposits:** Should owners be able to specify refundable deposits
     as offline terms?
 7.  **Availability:** Will an item represent one physical unit, or can a
-    listing represent multiple identical units?
+    listing represent multiple identical units? *Decided for the MVP:*
+    one listing is one physical unit.
 8.  **Contact details:** Should users communicate only through in-app
     messaging, or may owners choose to share phone numbers?
 9.  **Verification:** Will provider identity or business documents be
     required before publishing listings?
 10. **Cancellation policy:** Who can cancel after an owner accepts or
-    both parties confirm an agreement?
+    both parties confirm an agreement? *Decided for requests:* the
+    renter can cancel a pending or accepted request; the owner rejects a
+    pending request and can cancel an accepted one. Cancelling after an
+    agreement is confirmed is decided with agreements (5.8).
 11. **Handover confirmation:** Must both renter and owner confirm
     release and return, or is one party's confirmation sufficient?
 12. **Platform responsibility:** What support or dispute-reporting

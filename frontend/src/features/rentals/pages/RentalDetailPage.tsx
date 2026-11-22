@@ -10,12 +10,18 @@ import { PaymentNotice } from '../../../shared/ui/PaymentNotice';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { conversationForShop, getItem, getRental, getShop } from '../../catalog/catalog';
 import { ItemThumb } from '../../catalog/components/Placeholders';
+import { RequestDetail } from '../components/RequestDetail';
 import { STEPS, reachedAt, stepIndex } from '../timeline';
 import { paths } from '../../../shared/routing/paths';
 
-/** Rental tracking (design.md 12.10) with the agreement summary (12.9) on a solid, document-like card. */
+/** A rental page: sample rentals show the full tracking demo; anything else is a real request. */
 export function RentalDetailPage() {
   const { id = '' } = useParams();
+  return getRental(id) ? <SampleRental id={id} /> : <RequestDetail id={id} />;
+}
+
+/** Rental tracking (design.md 12.10) with the agreement summary (12.9) on a solid, document-like card. */
+function SampleRental({ id }: { id: string }) {
   const rental = getRental(id);
   const item = rental && getItem(rental.itemId);
   const shop = item && getShop(item.shopId);

@@ -12,6 +12,7 @@ import { useToast } from '../../../shared/ui/Toast';
 import { setShopStatus, useMyShop, useSetMyShop, type MyShop } from '../api/shop-api';
 import { ShopBadge } from '../components/ShopBadge';
 import { ListingsSection } from '../components/ListingsSection';
+import { RequestsSection, usePendingCount } from '../components/RequestsSection';
 
 /** Owner dashboard (design.md 12.11): calm and operational, with restrained clay accents. */
 export function OwnerDashboardPage() {
@@ -26,6 +27,7 @@ function Dashboard({ shop }: { shop: MyShop }) {
   const toast = useToast();
   const setMyShop = useSetMyShop();
   const [busy, setBusy] = useState(false);
+  const pending = usePendingCount();
   const paused = shop.status === 'paused';
 
   async function toggle() {
@@ -75,11 +77,13 @@ function Dashboard({ shop }: { shop: MyShop }) {
         </div>
       </section>
 
+      <RequestsSection />
+
       <ListingsSection
         stats={(active) => (
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             <Stat icon={<Package className="size-5" aria-hidden />} label="Active listings" value={String(active)} />
-            <Stat icon={<Inbox className="size-5" aria-hidden />} label="Pending requests" value="—" note="Arrives with rental requests" />
+            <Stat icon={<Inbox className="size-5" aria-hidden />} label="Pending requests" value={pending} />
             <Stat icon={<CalendarClock className="size-5" aria-hidden />} label="Ongoing rentals" value="—" note="Arrives with rental tracking" />
           </div>
         )}

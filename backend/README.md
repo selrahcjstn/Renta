@@ -49,6 +49,13 @@ work without a token and use one when it is valid.
 | GET    | `/api/shops/:id`      | Optional | Public shop page: active shops only, no street address; owners see their own paused shop |
 | GET    | `/api/shops/:id/items`| Public | A shop's published listings (active and unavailable), newest first |
 | GET    | `/api/items/:id`      | Optional | Public item page; owners also see their own unpublished items |
+| POST   | `/api/rental-requests` | Bearer | Request an active item: `itemId`, `startsAt`, `endsAt`, optional `message` (409 if the dates are blocked or booked) |
+| GET    | `/api/rental-requests/mine` | Bearer | Requests I sent; `scope=open` (pending, accepted) or `closed` |
+| GET    | `/api/rental-requests/:id` | Bearer | One request with estimate and history, for its renter or the item owner only (404 otherwise) |
+| POST   | `/api/rental-requests/:id/accept` | Bearer | Owner accepts a pending request; the dates are then held |
+| POST   | `/api/rental-requests/:id/reject` | Bearer | Owner rejects a pending request |
+| POST   | `/api/rental-requests/:id/cancel` | Bearer | Renter cancels a pending or accepted request; owner cancels an accepted one |
+| GET    | `/api/shops/mine/requests` | Bearer | Requests for my items, newest first (renter name and photo, no contact details) |
 | GET    | `/api/shops/mine/items` | Bearer | All my items in every status                            |
 | POST   | `/api/shops/mine/items` | Bearer | Create an item (draft, or `status: "active"` to publish) |
 | GET/PATCH | `/api/shops/mine/items/:id` | Bearer | Read or edit one of my items                    |

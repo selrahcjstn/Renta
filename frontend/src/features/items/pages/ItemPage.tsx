@@ -75,9 +75,13 @@ function LiveItem({ id }: { id: string }) {
           <ButtonLink to={paths.editListing(item.id)} className="min-w-0 flex-1 px-3" icon={<Pencil className="size-5" aria-hidden />}>
             Edit this item
           </ButtonLink>
+        ) : available ? (
+          <ButtonLink to={paths.requestItem(item.id)} className="min-w-0 flex-1 px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
+            Request to rent
+          </ButtonLink>
         ) : (
           <Button disabled className="min-w-0 flex-1 px-3 max-md:text-body" icon={<CalendarCheck className="size-5" aria-hidden />}>
-            {available ? 'Requests open soon' : 'Not available'}
+            Not available
           </Button>
         )
       }

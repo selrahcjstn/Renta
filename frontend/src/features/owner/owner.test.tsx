@@ -31,6 +31,7 @@ beforeEach(() => {
       if (!myShop) throw httpError(404, "You don't have a shop yet.");
       return { data: myShop };
     }
+    if (url === '/shops/mine/requests') return { data: [] };
     if (url === `/shops/${SHOP.id}`) return { data: { ...SHOP, location: { ...SHOP.location!, addressLine: '' } } };
     if (url === '/auth/me') return { data: { ...TEST_USER, role: 'owner' } };
     if (url.startsWith('/shops/')) throw httpError(404, 'This shop is not available.');

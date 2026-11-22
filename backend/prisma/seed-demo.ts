@@ -97,6 +97,11 @@ async function remove() {
     if (!user) continue;
     for (const profile of await orm.ProviderProfile.where({ ownerId: user.id }).all()) {
       for (const item of await orm.Item.where({ providerId: profile.id }).all()) {
+        // Requests real accounts sent to demo items go too, with their history.
+        for (const request of await orm.RentalRequest.where({ itemId: item.id }).all()) {
+          await orm.RentalRequestEvent.where({ rentalRequestId: request.id }).deleteAll();
+          await orm.RentalRequest.where({ id: request.id }).deleteAll();
+        }
         await orm.ItemImage.where({ itemId: item.id }).deleteAll();
         await orm.ItemAvailability.where({ itemId: item.id }).deleteAll();
         await orm.Item.where({ id: item.id }).deleteAll();

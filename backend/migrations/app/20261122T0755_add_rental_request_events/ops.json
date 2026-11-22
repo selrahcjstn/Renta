@@ -1,0 +1,251 @@
+[
+  {
+    "id": "table.rental_request_events",
+    "label": "Create table \"rental_request_events\"",
+    "summary": "Creates table \"rental_request_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "rental_request_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"rental_request_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rental_request_events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"rental_request_events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"rental_request_events\"",
+        "sql": "CREATE TABLE \"public\".\"rental_request_events\" (\n  \"actor_id\" uuid NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"rental_request_id\" uuid NOT NULL,\n  \"status\" character varying(20) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_rental_request_events_status_9486181e\" CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"rental_request_events\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"rental_request_events\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"rental_request_events\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.rental_request_events.rental_request_events_actor_id_idx_69a2164d",
+    "label": "Create index \"rental_request_events_actor_id_idx_69a2164d\" on \"rental_request_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "rental_request_events_actor_id_idx_69a2164d",
+        "table": "rental_request_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"rental_request_events_actor_id_idx_69a2164d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rental_request_events_actor_id_idx_69a2164d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"rental_request_events_actor_id_idx_69a2164d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"rental_request_events_actor_id_idx_69a2164d\"",
+        "sql": "CREATE INDEX \"rental_request_events_actor_id_idx_69a2164d\" ON \"public\".\"rental_request_events\" (\"actor_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"rental_request_events_actor_id_idx_69a2164d\" exists on \"rental_request_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"rental_request_events_actor_id_idx_69a2164d\"",
+          "i",
+          "I",
+          "\"public\".\"rental_request_events\"",
+          "btree",
+          "[\"actor_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.rental_request_events.rental_request_events_rental_request_id_idx_6470db37",
+    "label": "Create index \"rental_request_events_rental_request_id_idx_6470db37\" on \"rental_request_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "rental_request_events_rental_request_id_idx_6470db37",
+        "table": "rental_request_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"rental_request_events_rental_request_id_idx_6470db37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rental_request_events_rental_request_id_idx_6470db37\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"rental_request_events_rental_request_id_idx_6470db37\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"rental_request_events_rental_request_id_idx_6470db37\"",
+        "sql": "CREATE INDEX \"rental_request_events_rental_request_id_idx_6470db37\" ON \"public\".\"rental_request_events\" (\"rental_request_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"rental_request_events_rental_request_id_idx_6470db37\" exists on \"rental_request_events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"rental_request_events_rental_request_id_idx_6470db37\"",
+          "i",
+          "I",
+          "\"public\".\"rental_request_events\"",
+          "btree",
+          "[\"rental_request_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.rental_request_events.rental_request_events_rental_request_id_fkey",
+    "label": "Add foreign key \"rental_request_events_rental_request_id_fkey\" on \"rental_request_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "rental_request_events_rental_request_id_fkey",
+        "table": "rental_request_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"rental_request_events_rental_request_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "rental_request_events_rental_request_id_fkey",
+          "public",
+          "\"public\".\"rental_request_events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"rental_request_events_rental_request_id_fkey\" on \"rental_request_events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"rental_request_events_rental_request_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"rental_request_events\"\nADD CONSTRAINT \"rental_request_events_rental_request_id_fkey\"\nFOREIGN KEY (\"rental_request_id\")\nREFERENCES \"public\".\"rental_requests\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"rental_request_events_rental_request_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "rental_request_events_rental_request_id_fkey",
+          "public",
+          "\"public\".\"rental_request_events\"",
+          "f",
+          "[\"rental_request_id\"]",
+          "\"public\".\"rental_requests\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.rental_request_events.rental_request_events_actor_id_fkey",
+    "label": "Add foreign key \"rental_request_events_actor_id_fkey\" on \"rental_request_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "rental_request_events_actor_id_fkey",
+        "table": "rental_request_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"rental_request_events_actor_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "rental_request_events_actor_id_fkey",
+          "public",
+          "\"public\".\"rental_request_events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"rental_request_events_actor_id_fkey\" on \"rental_request_events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"rental_request_events_actor_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"rental_request_events\"\nADD CONSTRAINT \"rental_request_events_actor_id_fkey\"\nFOREIGN KEY (\"actor_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"rental_request_events_actor_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "rental_request_events_actor_id_fkey",
+          "public",
+          "\"public\".\"rental_request_events\"",
+          "f",
+          "[\"actor_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,96 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../../shared/api/client';
+import type { RateUnit } from '../../../shared/types';
+
+export type RequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
+export type RequestScope = 'open' | 'closed';
+export type RequestAction = 'accept' | 'reject' | 'cancel';
+
+/** A rental request as its renter or the item's owner sees it (GET /api/rental-requests/:id). */
+export interface RentalRequest {
+  id: string;
+  status: RequestStatus;
+  startsAt: string;
+  endsAt: string;
+  message: string | null;
+  role: 'renter' | 'owner';
+  item: { id: string; name: string; categorySlug: string; rentalRate: string; rateUnit: RateUnit; depositAmount: string | null; coverUrl: string | null };
+  shop: { id: string; name: string; logoUrl: string | null; area: string };
+  renter: { id: string; fullName: string; avatarUrl: string | null };
+  estimate: { units: number; total: string };
+  events: { status: RequestStatus; at: string; by: 'renter' | 'owner' }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewRequest {
+  itemId: string;
+  startsAt: string;
+  endsAt: string;
+  message: string | null;
+}
+
+const keys = {
+  all: ['requests'] as const,
+  mine: (scope: RequestScope) => ['requests', 'mine', scope] as const,
+  incoming: (scope?: RequestScope) => ['requests', 'incoming', scope ?? 'all'] as const,
+  one: (id: string) => ['requests', 'one', id] as const,
+};
+
+/** Requests I sent (renter side). */
+export function useMyRequests(scope: RequestScope) {
+  return useQuery({
+    queryKey: keys.mine(scope),
+    queryFn: async () => (await api.get<RentalRequest[]>('/rental-requests/mine', { params: { scope } })).data,
+  });
+}
+
+/** Requests for items in my shop (owner side). */
+export function useIncomingRequests(enabled = true) {
+  return useQuery({
+    queryKey: keys.incoming(),
+    enabled,
+    queryFn: async () => (await api.get<RentalRequest[]>('/shops/mine/requests')).data,
+  });
+}
+
+export function useRequest(id: string) {
+  return useQuery({
+    queryKey: keys.one(id),
+    retry: false,
+    queryFn: async () => (await api.get<RentalRequest>(`/rental-requests/${encodeURIComponent(id)}`)).data,
+  });
+}
+
+/** Sends a request; every request list refreshes afterwards. */
+export function useCreateRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: NewRequest) => (await api.post<RentalRequest>('/rental-requests', body)).data,
+    onSuccess: (request) => {
+      client.setQueryData(keys.one(request.id), request);
+      void client.invalidateQueries({ queryKey: keys.all, predicate: (q) => q.queryKey[1] !== 'one' });
+    },
+  });
+}
+
+/** Accept, reject or cancel. The server decides what the viewer may do and returns the new state. */
+export function useRequestAction(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: RequestAction) => (await api.post<RentalRequest>(`/rental-requests/${encodeURIComponent(id)}/${action}`)).data,
+    onSuccess: (request) => {
+      client.setQueryData(keys.one(request.id), request);
+      void client.invalidateQueries({ queryKey: keys.all, predicate: (q) => q.queryKey[1] !== 'one' });
+    },
+  });
+}
+
+/** Which actions the viewer has on a request; mirrors the server's rules. */
+export function availableActions(request: Pick<RentalRequest, 'role' | 'status'>): RequestAction[] {
+  if (request.role === 'owner') {
+    if (request.status === 'PENDING') return ['accept', 'reject'];
+    return request.status === 'ACCEPTED' ? ['cancel'] : [];
+  }
+  return request.status === 'PENDING' || request.status === 'ACCEPTED' ? ['cancel'] : [];
+}

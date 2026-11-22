@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7cd70babc5992309f32553cc0cb972e6f78e8472b1afbd55829dd07f54bf8eca'>;
+  StorageHashBase<'15b0466b8896307b5526cc7db60f7e467a5ecb5cbd8bc111ba72edbb01d12098'>;
 export type ExecutionHash =
-  ExecutionHashBase<'2f0c126eb3d06c6758ea6bdd783018319f319becc20bdfd7c67aaf3134b95515'>;
+  ExecutionHashBase<'ec10b4dab4e1bc972950b6fd84c0a8444bfefb7b9d216d777624a41e6e5aa248'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -515,10 +515,22 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['RentalRequest']['updatedAt'];
     agreements: public_RentalAgreement[];
     conversations: public_Conversation[];
+    events: public_RentalRequestEvent[];
     item: public_Item;
     rental: public_Rental | null;
     renter: public_User;
-    readonly [RelationKeys]?: 'agreements' | 'conversations' | 'item' | 'rental' | 'renter';
+    readonly [RelationKeys]?:
+      'agreements' | 'conversations' | 'events' | 'item' | 'rental' | 'renter';
+  };
+  export type public_RentalRequestEvent = {
+    actorId: FieldOutputTypes['public']['RentalRequestEvent']['actorId'];
+    createdAt: FieldOutputTypes['public']['RentalRequestEvent']['createdAt'];
+    id: FieldOutputTypes['public']['RentalRequestEvent']['id'];
+    rentalRequestId: FieldOutputTypes['public']['RentalRequestEvent']['rentalRequestId'];
+    status: FieldOutputTypes['public']['RentalRequestEvent']['status'];
+    actor: public_User;
+    rentalRequest: public_RentalRequest;
+    readonly [RelationKeys]?: 'actor' | 'rentalRequest';
   };
   export type public_Report = {
     createdAt: FieldOutputTypes['public']['Report']['createdAt'];
@@ -564,6 +576,7 @@ export namespace Models {
     refreshTokens: public_RefreshToken[];
     rentalRequests: public_RentalRequest[];
     reports: public_Report[];
+    requestEvents: public_RentalRequestEvent[];
     reviews: public_Review[];
     readonly [RelationKeys]?:
       | 'auditLogs'
@@ -575,6 +588,7 @@ export namespace Models {
       | 'refreshTokens'
       | 'rentalRequests'
       | 'reports'
+      | 'requestEvents'
       | 'reviews';
   };
   export type public_UserProfile = {
@@ -607,6 +621,7 @@ export declare const models: {
     Rental: Models.public_Rental;
     RentalAgreement: Models.public_RentalAgreement;
     RentalRequest: Models.public_RentalRequest;
+    RentalRequestEvent: Models.public_RentalRequestEvent;
     Report: Models.public_Report;
     Review: Models.public_Review;
     User: Models.public_User;
@@ -1886,6 +1901,85 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly rental_request_events: {
+              columns: {
+                readonly actor_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly rental_request_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 20 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'rental_request_events_actor_id_idx_69a2164d';
+                  readonly prefix: 'rental_request_events_actor_id_idx';
+                  readonly columns: readonly ['actor_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'rental_request_events_rental_request_id_idx_6470db37';
+                  readonly prefix: 'rental_request_events_rental_request_id_idx';
+                  readonly columns: readonly ['rental_request_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rental_request_events';
+                    readonly columns: readonly ['rental_request_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rental_requests';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rental_request_events';
+                    readonly columns: readonly ['actor_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly rental_requests: {
               columns: {
                 readonly created_at: {
@@ -2510,6 +2604,10 @@ type ContractBase = Omit<
     readonly rental_agreements: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RentalAgreement';
+    };
+    readonly rental_request_events: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RentalRequestEvent';
     };
     readonly rental_requests: {
       readonly namespace: 'public' & NamespaceId;
@@ -3980,6 +4078,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['rentalRequestId'];
                 };
               };
+              readonly events: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RentalRequestEvent';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['rentalRequestId'];
+                };
+              };
               readonly item: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Item' };
                 readonly cardinality: 'N:1';
@@ -4024,6 +4133,72 @@ type ContractBase = Omit<
                 readonly startsAt: { readonly column: 'starts_at' };
                 readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly RentalRequestEvent: {
+            readonly fields: {
+              readonly actorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly rentalRequestId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly actor: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['actorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly rentalRequest: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RentalRequest';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['rentalRequestId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'rental_request_events';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly actorId: { readonly column: 'actor_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly rentalRequestId: { readonly column: 'rental_request_id' };
+                readonly status: { readonly column: 'status' };
               };
             };
           };
@@ -4361,6 +4536,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['reporterId'];
                 };
               };
+              readonly requestEvents: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RentalRequestEvent';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['actorId'];
+                };
+              };
               readonly reviews: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4686,6 +4872,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'rental_agreements';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'rental_request_events';
             readonly field: 'id';
             readonly namespace: 'public';
           };
