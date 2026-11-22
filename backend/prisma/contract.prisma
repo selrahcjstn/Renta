@@ -26,6 +26,7 @@ model User {
   refreshTokens        RefreshToken[]
   requestEvents        RentalRequestEvent[]
   renterConversations  Conversation[]
+  proposedAgreements   RentalAgreement[]
 
   @@index(expression: sql`lower(email)`, unique: true, name: "uq_users_email_lower")
   @@check(expression: sql`password_hash IS NOT NULL OR google_sub IS NOT NULL`, name: "chk_users_has_sign_in_method")
@@ -231,6 +232,8 @@ model RentalRequestEvent {
   @@map("rental_request_events")
 }
 
+/// One version of the agreed rental details (PRD 5.8). Versions are only ever added; an
+/// agreement is confirmed when both sides acknowledged the latest version.
 model RentalAgreement {
   id                 Uuid                             @id @onCreate(uuid())
   rentalRequestId    Uuid                             @map("rental_request_id")
@@ -245,10 +248,13 @@ model RentalAgreement {
   conditionNotes     String?                          @map("condition_notes")
   returnArrangement  String?                          @map("return_arrangement")
   terms              String?
+  /// Who proposed this version; null for the draft made when the owner accepted the request.
+  proposedById       Uuid?                            @map("proposed_by_id")
   renterAckAt        DateTime?                        @map("renter_ack_at")
   ownerAckAt         DateTime?                        @map("owner_ack_at")
   createdAt          DateTime                         @default(now()) @map("created_at")
   rentalRequest      RentalRequest                    @relation(fields: [rentalRequestId], references: [id])
+  proposedBy         User?                            @relation(fields: [proposedById], references: [id])
 
   @@index([rentalRequestId, version], unique: true, name: "uq_rental_agreements_request_version")
   @@check(expression: sql`version >= 1`, name: "chk_rental_agreements_version")

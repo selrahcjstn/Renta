@@ -55,6 +55,9 @@ work without a token and use one when it is valid.
 | POST   | `/api/rental-requests/:id/accept` | Bearer | Owner accepts a pending request; the dates are then held |
 | POST   | `/api/rental-requests/:id/reject` | Bearer | Owner rejects a pending request |
 | POST   | `/api/rental-requests/:id/cancel` | Bearer | Renter cancels a pending or accepted request; owner cancels an accepted one |
+| GET    | `/api/rental-requests/:id/agreement` | Bearer | The agreement of an accepted request: current version, who agreed and when, earlier versions |
+| POST   | `/api/rental-requests/:id/agreement` | Bearer | Propose a new version (every field); both sides must agree again |
+| POST   | `/api/rental-requests/:id/agreement/acknowledge` | Bearer | Agree to `{ version }`; confirmed once both agreed to the current version |
 | GET    | `/api/shops/mine/requests` | Bearer | Requests for my items, newest first (renter name and photo, no contact details) |
 | GET    | `/api/conversations` | Bearer | My threads, most recent first, with the other side, item, request, last message and unread count |
 | GET    | `/api/conversations/unread` | Bearer | `{ conversations }`: how many threads have unread messages |

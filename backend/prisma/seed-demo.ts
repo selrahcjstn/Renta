@@ -106,6 +106,8 @@ async function remove() {
         // Requests real accounts sent to demo items go too, with their history.
         for (const request of await orm.RentalRequest.where({ itemId: item.id }).all()) {
           await orm.RentalRequestEvent.where({ rentalRequestId: request.id }).deleteAll();
+          await orm.RentalAgreement.where({ rentalRequestId: request.id }).deleteAll();
+          await orm.Rental.where({ rentalRequestId: request.id }).deleteAll();
           await orm.RentalRequest.where({ id: request.id }).deleteAll();
         }
         await orm.ItemImage.where({ itemId: item.id }).deleteAll();

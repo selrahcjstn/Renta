@@ -40,6 +40,8 @@ export class EstimateEntity {
 export class RentalRequestEntity {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: REQUEST_STATUSES }) status: string;
+  @ApiProperty({ nullable: true, type: String, description: 'Set once accepted: AGREEMENT_PENDING, AGREEMENT_CONFIRMED, … (PRD 5.8, 5.9)' })
+  rentalStatus: string | null;
   @ApiProperty() startsAt: Date;
   @ApiProperty() endsAt: Date;
   @ApiProperty({ nullable: true, type: String }) message: string | null;

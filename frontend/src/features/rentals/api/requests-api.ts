@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../shared/api/client';
-import type { RateUnit } from '../../../shared/types';
+import type { RateUnit, RentalStatus } from '../../../shared/types';
 
 export type RequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
 export type RequestScope = 'open' | 'closed';
@@ -10,6 +10,8 @@ export type RequestAction = 'accept' | 'reject' | 'cancel';
 export interface RentalRequest {
   id: string;
   status: RequestStatus;
+  /** Set once accepted: the agreement and, later, handover progress. */
+  rentalStatus: RentalStatus | null;
   startsAt: string;
   endsAt: string;
   message: string | null;
@@ -94,3 +96,83 @@ export function availableActions(request: Pick<RentalRequest, 'role' | 'status'>
   }
   return request.status === 'PENDING' || request.status === 'ACCEPTED' ? ['cancel'] : [];
 }
+
+/** One version of the agreed details (GET /api/rental-requests/:id/agreement). */
+export interface AgreementVersion {
+  version: number;
+  startsAt: string;
+  endsAt: string;
+  rentalRate: string;
+  rateUnit: RateUnit;
+  units: number;
+  estimatedTotal: string;
+  depositTerms: string | null;
+  meetingArrangement: string | null;
+  conditionNotes: string | null;
+  returnArrangement: string | null;
+  terms: string | null;
+  proposedBy: 'renter' | 'owner' | 'system';
+  renterAckAt: string | null;
+  ownerAckAt: string | null;
+  createdAt: string;
+}
+
+export interface Agreement {
+  status: RentalStatus;
+  confirmed: boolean;
+  canRevise: boolean;
+  role: 'renter' | 'owner';
+  current: AgreementVersion;
+  history: AgreementVersion[];
+}
+
+export interface AgreementProposal {
+  startsAt: string;
+  endsAt: string;
+  rentalRate: string;
+  rateUnit: RateUnit;
+  depositTerms: string | null;
+  meetingArrangement: string | null;
+  conditionNotes: string | null;
+  returnArrangement: string | null;
+  terms: string | null;
+}
+
+const agreementKey = (id: string) => ['requests', 'agreement', id] as const;
+
+export function useAgreement(requestId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: agreementKey(requestId),
+    enabled,
+    retry: false,
+    queryFn: async () => (await api.get<Agreement>(`/rental-requests/${encodeURIComponent(requestId)}/agreement`)).data,
+  });
+}
+
+/** Proposing or agreeing returns the new state; the request (its rental status) refreshes too. */
+function useAgreementMutation<T>(requestId: string, send: (body: T) => Promise<Agreement>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSuccess: (agreement) => {
+      client.setQueryData(agreementKey(requestId), agreement);
+      void client.invalidateQueries({ queryKey: keys.all, predicate: (q) => q.queryKey[1] !== 'agreement' });
+    },
+  });
+}
+
+export function useReviseAgreement(requestId: string) {
+  return useAgreementMutation(requestId, async (body: AgreementProposal) =>
+    (await api.post<Agreement>(`/rental-requests/${encodeURIComponent(requestId)}/agreement`, body)).data,
+  );
+}
+
+export function useAcknowledgeAgreement(requestId: string) {
+  return useAgreementMutation(requestId, async (version: number) =>
+    (await api.post<Agreement>(`/rental-requests/${encodeURIComponent(requestId)}/agreement/acknowledge`, { version })).data,
+  );
+}
+
+/** The status a request card shows: its rental progress once there is one. */
+export const displayStatus = (request: Pick<RentalRequest, 'status' | 'rentalStatus'>): RentalStatus =>
+  request.status === 'ACCEPTED' && request.rentalStatus ? request.rentalStatus : request.status;

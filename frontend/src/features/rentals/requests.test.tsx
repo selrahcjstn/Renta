@@ -4,7 +4,7 @@ import { api } from '../../shared/api/client';
 import { httpError, mockSessionRestore } from '../../test/auth';
 import { renderApp } from '../../test/render-app';
 import type { Listing } from '../owner/api/items-api';
-import type { RentalRequest } from './api/requests-api';
+import type { Agreement, AgreementVersion, RentalRequest } from './api/requests-api';
 import { availableActions } from './api/requests-api';
 
 const ITEM_ID = '33333333-3333-4333-8333-333333333333';
@@ -33,6 +33,7 @@ const ITEM: Listing = {
 const request = (over: Partial<RentalRequest> = {}): RentalRequest => ({
   id: REQUEST_ID,
   status: 'PENDING',
+  rentalStatus: null,
   startsAt: '2026-12-24T02:00:00.000Z',
   endsAt: '2026-12-26T02:00:00.000Z',
   message: 'Morning pickup please',
@@ -146,5 +147,96 @@ describe('availableActions', () => {
     expect(availableActions({ role: 'owner', status: 'ACCEPTED' })).toEqual(['cancel']);
     expect(availableActions({ role: 'renter', status: 'ACCEPTED' })).toEqual(['cancel']);
     expect(availableActions({ role: 'renter', status: 'REJECTED' })).toEqual([]);
+  });
+});
+
+describe('the agreement', () => {
+  const version = (over: Partial<AgreementVersion> = {}): AgreementVersion => ({
+    version: 1,
+    startsAt: '2026-12-24T02:00:00.000Z',
+    endsAt: '2026-12-26T02:00:00.000Z',
+    rentalRate: '500.00',
+    rateUnit: 'day',
+    units: 2,
+    estimatedTotal: '1000.00',
+    depositTerms: '₱3,000.00 refundable deposit',
+    meetingArrangement: null,
+    conditionNotes: null,
+    returnArrangement: null,
+    terms: null,
+    proposedBy: 'system',
+    renterAckAt: null,
+    ownerAckAt: null,
+    createdAt: '2026-11-22T08:00:00.000Z',
+    ...over,
+  });
+  let agreement: Agreement;
+
+  beforeEach(() => {
+    current = request({ status: 'ACCEPTED', rentalStatus: 'AGREEMENT_PENDING' });
+    agreement = { status: 'AGREEMENT_PENDING', confirmed: false, canRevise: true, role: 'renter', current: version(), history: [] };
+    const base = getSpy.getMockImplementation()!;
+    getSpy.mockImplementation((async (url: string, config?: unknown) =>
+      url === `/rental-requests/${REQUEST_ID}/agreement` ? { data: agreement } : base(url, config)) as never);
+  });
+
+  it('shows the agreed details and lets me agree to the current version', async () => {
+    post.mockImplementation((async (url: string, body: { version: number }) => {
+      expect(url).toBe(`/rental-requests/${REQUEST_ID}/agreement/acknowledge`);
+      agreement = { ...agreement, current: version({ version: body.version, renterAckAt: '2026-11-22T09:00:00.000Z' }) };
+      return { data: agreement };
+    }) as never);
+    renderApp(`/app/rentals/${REQUEST_ID}`);
+    const card = await screen.findByRole('region', { name: 'Rental agreement' });
+    expect(within(card).getByText('₱3,000.00 refundable deposit')).toBeInTheDocument();
+    expect(within(card).getByText('Needs your agreement')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Original request' })).toBeInTheDocument();
+
+    await userEvent.click(within(card).getByRole('button', { name: 'I agree to version 1' }));
+    expect(post).toHaveBeenCalledWith(`/rental-requests/${REQUEST_ID}/agreement/acknowledge`, { version: 1 });
+    expect(await within(card).findByText('Waiting for the other side')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /i agree/i })).not.toBeInTheDocument();
+  });
+
+  it('explains when the details changed before I agreed', async () => {
+    post.mockRejectedValue(httpError(409, 'The details changed: version 2 is the current one. Review it before agreeing.'));
+    renderApp(`/app/rentals/${REQUEST_ID}`);
+    const card = await screen.findByRole('region', { name: 'Rental agreement' });
+    await userEvent.click(within(card).getByRole('button', { name: 'I agree to version 1' }));
+    expect(await within(card).findByRole('alert')).toHaveTextContent('version 2 is the current one');
+  });
+
+  it('proposes changes as a new version', async () => {
+    post.mockImplementation((async (url: string, body: { rentalRate: string; meetingArrangement: string | null }) => {
+      expect(url).toBe(`/rental-requests/${REQUEST_ID}/agreement`);
+      agreement = { ...agreement, current: version({ version: 2, rentalRate: '450.00', proposedBy: 'renter', meetingArrangement: body.meetingArrangement }), history: [agreement.current] };
+      return { data: agreement };
+    }) as never);
+    renderApp(`/app/rentals/${REQUEST_ID}`);
+    const card = await screen.findByRole('region', { name: 'Rental agreement' });
+    await userEvent.click(within(card).getByRole('button', { name: 'Propose changes' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Propose changes' });
+    const rate = within(dialog).getByLabelText('Rate (₱)');
+    await userEvent.clear(rate);
+    await userEvent.type(rate, '450');
+    await userEvent.type(within(dialog).getByLabelText('Pickup / meeting'), 'At the shop, 9 AM');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Propose version 2' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith(`/rental-requests/${REQUEST_ID}/agreement`, expect.objectContaining({ rentalRate: '450', meetingArrangement: 'At the shop, 9 AM', rateUnit: 'day' })));
+    expect(await within(card).findByText(/version 2 · proposed by you/i)).toBeInTheDocument();
+    expect(within(card).getByText('Earlier versions (1)')).toBeInTheDocument();
+  });
+
+  it('refuses an invalid rate before sending', async () => {
+    renderApp(`/app/rentals/${REQUEST_ID}`);
+    const card = await screen.findByRole('region', { name: 'Rental agreement' });
+    await userEvent.click(within(card).getByRole('button', { name: 'Propose changes' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Propose changes' });
+    const rate = within(dialog).getByLabelText('Rate (₱)');
+    await userEvent.clear(rate);
+    await userEvent.type(rate, '0');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Propose version 2' }));
+    expect(await within(dialog).findByText(/enter a rate/i)).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
   });
 });

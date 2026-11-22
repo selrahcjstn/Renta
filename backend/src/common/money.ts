@@ -21,3 +21,9 @@ export type MoneyInput = string | number | Decimal;
 /** Display rounding: 2 decimals, half up. The only place money is rounded. */
 export const toMoneyString = (value: MoneyInput): string =>
   new Decimal(value).toFixed(2);
+
+/** "3000" -> "₱3,000.00", for amounts written into text such as agreement terms. */
+export function formatPeso(value: MoneyInput): string {
+  const [whole, cents] = toMoneyString(value).split('.');
+  return `₱${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
+}

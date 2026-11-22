@@ -2077,6 +2077,13 @@
                   }
                 }
               },
+              "proposedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "rateUnit": {
                 "nullable": false,
                 "type": {
@@ -2148,6 +2155,22 @@
               }
             },
             "relations": {
+              "proposedBy": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "proposedById"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
               "rentalRequest": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -2190,6 +2213,9 @@
                 },
                 "ownerAckAt": {
                   "column": "owner_ack_at"
+                },
+                "proposedById": {
+                  "column": "proposed_by_id"
                 },
                 "rateUnit": {
                   "column": "rate_unit"
@@ -2950,6 +2976,21 @@
                 },
                 "to": {
                   "model": "UserProfile",
+                  "namespace": "public"
+                }
+              },
+              "proposedAgreements": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "proposedById"
+                  ]
+                },
+                "to": {
+                  "model": "RentalAgreement",
                   "namespace": "public"
                 }
               },
@@ -4823,6 +4864,11 @@
                     "precision": 3
                   }
                 },
+                "proposed_by_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
                 "rate_unit": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
@@ -4896,9 +4942,36 @@
                     "namespaceId": "public",
                     "tableName": "rental_requests"
                   }
+                },
+                {
+                  "index": {
+                    "name": "rental_agreements_proposed_by_id_idx_3be75243"
+                  },
+                  "source": {
+                    "columns": [
+                      "proposed_by_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "rental_agreements"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "proposed_by_id"
+                  ],
+                  "name": "rental_agreements_proposed_by_id_idx_3be75243",
+                  "prefix": "rental_agreements_proposed_by_id_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "rental_request_id"
@@ -5830,7 +5903,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e1186d90fbe2e7780734142e2d2e0d12412f6ff55b5c58ffacfff082eee93506"
+    "storageHash": "bc9ddcf35be4c4435cafaad970360236371c7db4821c61e39aac3e400474213c"
   },
   "execution": {
     "executionHash": "ec10b4dab4e1bc972950b6fd84c0a8444bfefb7b9d216d777624a41e6e5aa248",

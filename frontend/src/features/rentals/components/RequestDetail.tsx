@@ -18,7 +18,8 @@ import { useToast } from '../../../shared/ui/Toast';
 import { UserAvatar } from '../../../shared/ui/UserAvatar';
 import { ItemThumb } from '../../catalog/components/Placeholders';
 import { ShopBadge } from '../../owner/components/ShopBadge';
-import { availableActions, useRequest, useRequestAction, type RentalRequest, type RequestAction, type RequestStatus } from '../api/requests-api';
+import { availableActions, displayStatus, useRequest, useRequestAction, type RentalRequest, type RequestAction, type RequestStatus } from '../api/requests-api';
+import { AgreementSection } from './AgreementSection';
 
 const EVENT_TITLE: Record<RequestStatus, string> = {
   PENDING: 'Request sent',
@@ -34,7 +35,10 @@ function nextStep(request: RentalRequest): string {
     case 'PENDING':
       return owner ? 'Accept to hold these dates for the renter, or reject the request. Message the renter if you have questions first.' : 'Waiting for the owner to respond.';
     case 'ACCEPTED':
-      return owner ? 'These dates are held for the renter. Agree on pickup, return and payment directly.' : 'The owner accepted. Agree on pickup, return and payment directly with the owner.';
+      if (request.rentalStatus === 'AGREEMENT_CONFIRMED') return 'Agreement confirmed. Meet as agreed for the handover.';
+      return owner
+        ? 'These dates are held for the renter. Review the agreement and agree to it; the renter does the same.'
+        : 'The owner accepted. Review the agreement and agree to it; the owner does the same.';
     case 'REJECTED':
       return owner ? 'You rejected this request.' : 'The owner could not take this request. Try other dates or a similar item nearby.';
     case 'CANCELLED':
@@ -66,6 +70,8 @@ function RequestView({ request }: { request: RentalRequest }) {
   const actions = availableActions(request);
   const owner = request.role === 'owner';
   const closed = request.status === 'REJECTED' || request.status === 'CANCELLED';
+  // Once accepted there is an agreement; it shows the agreed details instead of the estimate.
+  const agreed = request.rentalStatus !== null;
 
   const run = async (name: RequestAction, done: string) => {
     setError(null);
@@ -91,7 +97,7 @@ function RequestView({ request }: { request: RentalRequest }) {
           <section className="surface-card flex items-center gap-3 p-3">
             <ItemThumb categorySlug={request.item.categorySlug} photoUrl={request.item.coverUrl} muted={closed} className="size-18 shrink-0 rounded-md" />
             <div className="min-w-0 flex-1">
-              <StatusChip status={request.status} />
+              <StatusChip status={displayStatus(request)} />
               <p className="mt-1 truncate font-semibold">
                 <Link to={paths.item(request.item.id)} className="hover:text-primary-dark">
                   {request.item.name}
@@ -158,9 +164,11 @@ function RequestView({ request }: { request: RentalRequest }) {
         </div>
 
         <div className="flex flex-col gap-5">
+          {agreed && <AgreementSection requestId={request.id} names={{ renter: request.renter.fullName, owner: request.shop.name }} />}
+
           <section className="surface-card p-5" aria-labelledby="details-title">
             <h2 id="details-title" className="text-h4 font-semibold">
-              Request details
+              {agreed ? 'Original request' : 'Request details'}
             </h2>
             <dl className="mt-3 grid gap-3 text-body">
               <div className="flex items-start gap-3">
@@ -177,16 +185,18 @@ function RequestView({ request }: { request: RentalRequest }) {
                   <dd className="tabular font-semibold">{formatDateTime(request.endsAt)}</dd>
                 </div>
               </div>
-              <div>
-                <dt className="text-caption text-ink-soft">Estimated amount</dt>
-                <dd className="tabular">
-                  <span className="text-h3 font-bold">{formatPeso(request.estimate.total)}</span>{' '}
-                  <span className="text-caption text-ink-soft">
-                    {formatRate(request.item.rentalRate, request.item.rateUnit)} × {request.estimate.units}
-                  </span>
-                </dd>
-              </div>
-              {request.item.depositAmount && (
+              {!agreed && (
+                <div>
+                  <dt className="text-caption text-ink-soft">Estimated amount</dt>
+                  <dd className="tabular">
+                    <span className="text-h3 font-bold">{formatPeso(request.estimate.total)}</span>{' '}
+                    <span className="text-caption text-ink-soft">
+                      {formatRate(request.item.rentalRate, request.item.rateUnit)} × {request.estimate.units}
+                    </span>
+                  </dd>
+                </div>
+              )}
+              {!agreed && request.item.depositAmount && (
                 <div>
                   <dt className="text-caption text-ink-soft">Deposit (arranged with the owner)</dt>
                   <dd className="tabular font-semibold">{formatPeso(request.item.depositAmount)}</dd>
@@ -201,7 +211,9 @@ function RequestView({ request }: { request: RentalRequest }) {
             </dl>
           </section>
 
-          <PaymentNotice>{`Renta does not collect payment. The estimate is a guide; you and the ${owner ? 'renter' : 'owner'} agree on the final amount and pay directly.`}</PaymentNotice>
+          {!agreed && (
+            <PaymentNotice>{`Renta does not collect payment. The estimate is a guide; you and the ${owner ? 'renter' : 'owner'} agree on the final amount and pay directly.`}</PaymentNotice>
+          )}
 
           {error && (
             <p role="alert" className="rounded-md border border-danger/30 bg-danger-tint px-4 py-3 text-body font-medium text-danger-ink">

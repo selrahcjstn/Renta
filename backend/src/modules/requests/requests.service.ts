@@ -1,7 +1,9 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { estimate, overlaps, type RateUnit } from '../../common/rental.js';
+import { estimate, type RateUnit } from '../../common/rental.js';
 import { toMoneyString } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { AgreementsService, OPEN_RENTAL_STATUSES } from './agreements.service.js';
+import { assertPeriodFree } from './availability.js';
 import { OPEN_STATUSES, type CreateRequestDto, type RequestListDto, type RequestStatus } from './dto/request.dto.js';
 import type { RentalRequestEntity } from './entities/request.entity.js';
 
@@ -35,7 +37,10 @@ type Action = 'accept' | 'reject' | 'cancel';
  */
 @Injectable()
 export class RequestsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly agreements: AgreementsService,
+  ) {}
 
   private get db() {
     return this.prisma.db;
@@ -65,7 +70,7 @@ export class RequestsService {
       if (item.status !== 'active') throw new ConflictException('This item is not taking requests right now.');
 
       const period = { startsAt: dto.startsAt, endsAt: dto.endsAt };
-      await this.assertFree(tx, item.id, period);
+      await assertPeriodFree(tx, item.id, period);
       const pending = await db.RentalRequest.where({ itemId: item.id, renterId, status: 'PENDING' }).first();
       if (pending) throw new ConflictException('You already have a pending request for this item.');
 
@@ -128,10 +133,17 @@ export class RequestsService {
         if (request.startsAt.getTime() < Date.now() - CLOCK_SLACK_MS) {
           throw new ConflictException('The pickup time has passed. Ask the renter to send a new request.');
         }
-        await this.assertFree(tx, item.id, request, request.id);
+        await assertPeriodFree(tx, item.id, request, request.id);
+      }
+      const rental = await db.Rental.where({ rentalRequestId: request.id }).first();
+      if (next === 'CANCELLED' && rental && !OPEN_RENTAL_STATUSES.includes(rental.status)) {
+        throw new ConflictException('The item was already handed over, so this rental can no longer be cancelled.');
       }
       await db.RentalRequest.where({ id: request.id }).update({ status: next });
       await db.RentalRequestEvent.create({ rentalRequestId: request.id, status: next, actorId: viewerId });
+      // Accepting drafts the agreement (PRD AGR-01); cancelling ends the rental with the request.
+      if (next === 'ACCEPTED') await this.agreements.ensureDraft(tx, request.id);
+      if (next === 'CANCELLED' && rental) await db.Rental.where({ id: rental.id }).update({ status: 'CANCELLED' });
     });
     return this.get(viewerId, id);
   }
@@ -152,21 +164,6 @@ export class RequestsService {
     return 'CANCELLED';
   }
 
-  /** The period must not touch blocked dates or another accepted request of the item. */
-  private async assertFree(client: Client, itemId: string, period: { startsAt: Date; endsAt: Date }, ignoreId?: string) {
-    const db = client.orm.public;
-    const [blocks, accepted] = await Promise.all([
-      db.ItemAvailability.where({ itemId }).all(),
-      db.RentalRequest.where({ itemId, status: 'ACCEPTED' }).all(),
-    ]);
-    if (blocks.some((block) => overlaps(block, period))) {
-      throw new ConflictException('The owner has blocked some of these dates. Choose other dates.');
-    }
-    if (accepted.some((other) => other.id !== ignoreId && overlaps(other, period))) {
-      throw new ConflictException('These dates are already booked. Choose other dates.');
-    }
-  }
-
   private inScope(rows: RequestRow[], query: RequestListDto) {
     if (!query.scope) return rows;
     const open = query.scope === 'open';
@@ -181,13 +178,14 @@ export class RequestsService {
     const items = await db.Item.where((i) => i.id.in(itemIds)).all();
     const shopIds = [...new Set(items.map((i) => i.providerId))];
     const renterIds = [...new Set(rows.map((r) => r.renterId))];
-    const [shops, locations, categories, images, profiles, events] = await Promise.all([
+    const [shops, locations, categories, images, profiles, events, rentals] = await Promise.all([
       db.ProviderProfile.where((s) => s.id.in(shopIds)).all(),
       db.ProviderLocation.where((l) => l.providerId.in(shopIds)).all(),
       db.Category.where((c) => c.id.in([...new Set(items.map((i) => i.categoryId))])).all(),
       db.ItemImage.where((image) => image.itemId.in(itemIds)).all(),
       db.UserProfile.where((p) => p.userId.in(renterIds)).all(),
       db.RentalRequestEvent.where((e) => e.rentalRequestId.in(rows.map((r) => r.id))).all(),
+      db.Rental.where((r) => r.rentalRequestId.in(rows.map((row) => row.id))).all(),
     ]);
 
     const result: RentalRequestEntity[] = [];
@@ -203,6 +201,7 @@ export class RequestsService {
       result.push({
         id: row.id,
         status: row.status,
+        rentalStatus: rentals.find((r) => r.rentalRequestId === row.id)?.status ?? null,
         startsAt: row.startsAt,
         endsAt: row.endsAt,
         message: row.message,

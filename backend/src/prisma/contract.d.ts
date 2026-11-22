@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'e1186d90fbe2e7780734142e2d2e0d12412f6ff55b5c58ffacfff082eee93506'>;
+  StorageHashBase<'bc9ddcf35be4c4435cafaad970360236371c7db4821c61e39aac3e400474213c'>;
 export type ExecutionHash =
   ExecutionHashBase<'ec10b4dab4e1bc972950b6fd84c0a8444bfefb7b9d216d777624a41e6e5aa248'>;
 export type ProfileHash =
@@ -498,6 +498,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['RentalAgreement']['id'];
     meetingArrangement: FieldOutputTypes['public']['RentalAgreement']['meetingArrangement'];
     ownerAckAt: FieldOutputTypes['public']['RentalAgreement']['ownerAckAt'];
+    proposedById: FieldOutputTypes['public']['RentalAgreement']['proposedById'];
     rateUnit: FieldOutputTypes['public']['RentalAgreement']['rateUnit'];
     rentalRate: FieldOutputTypes['public']['RentalAgreement']['rentalRate'];
     rentalRequestId: FieldOutputTypes['public']['RentalAgreement']['rentalRequestId'];
@@ -506,8 +507,9 @@ export namespace Models {
     startsAt: FieldOutputTypes['public']['RentalAgreement']['startsAt'];
     terms: FieldOutputTypes['public']['RentalAgreement']['terms'];
     version: FieldOutputTypes['public']['RentalAgreement']['version'];
+    proposedBy: public_User | null;
     rentalRequest: public_RentalRequest;
-    readonly [RelationKeys]?: 'rentalRequest';
+    readonly [RelationKeys]?: 'proposedBy' | 'rentalRequest';
   };
   export type public_RentalRequest = {
     createdAt: FieldOutputTypes['public']['RentalRequest']['createdAt'];
@@ -578,6 +580,7 @@ export namespace Models {
     notifications: public_Notification[];
     participants: public_ConversationParticipant[];
     profile: public_UserProfile | null;
+    proposedAgreements: public_RentalAgreement[];
     providers: public_ProviderProfile[];
     refreshTokens: public_RefreshToken[];
     rentalRequests: public_RentalRequest[];
@@ -591,6 +594,7 @@ export namespace Models {
       | 'notifications'
       | 'participants'
       | 'profile'
+      | 'proposedAgreements'
       | 'providers'
       | 'refreshTokens'
       | 'rentalRequests'
@@ -1879,6 +1883,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly proposed_by_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly rate_unit: {
                   readonly dataType: 'pg/varchar';
                   readonly codecId: 'sql/varchar@1';
@@ -1936,6 +1946,12 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
+                  readonly name: 'rental_agreements_proposed_by_id_idx_3be75243';
+                  readonly prefix: 'rental_agreements_proposed_by_id_idx';
+                  readonly columns: readonly ['proposed_by_id'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'rental_agreements_rental_request_id_idx_6470db37';
                   readonly prefix: 'rental_agreements_rental_request_id_idx';
                   readonly columns: readonly ['rental_request_id'];
@@ -1958,6 +1974,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'rental_requests';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'rental_agreements';
+                    readonly columns: readonly ['proposed_by_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -4014,6 +4042,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly proposedById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly rateUnit: {
                 readonly nullable: false;
                 readonly type: {
@@ -4064,6 +4096,15 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly proposedBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['proposedById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly rentalRequest: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4089,6 +4130,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly meetingArrangement: { readonly column: 'meeting_arrangement' };
                 readonly ownerAckAt: { readonly column: 'owner_ack_at' };
+                readonly proposedById: { readonly column: 'proposed_by_id' };
                 readonly rateUnit: { readonly column: 'rate_unit' };
                 readonly rentalRate: { readonly column: 'rental_rate' };
                 readonly rentalRequestId: { readonly column: 'rental_request_id' };
@@ -4594,6 +4636,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly proposedAgreements: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RentalAgreement';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['proposedById'];
                 };
               };
               readonly providers: {

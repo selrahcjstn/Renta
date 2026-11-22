@@ -666,6 +666,31 @@ The system should preserve prior agreement versions when details are
 changed. A confirmation should not silently overwrite an earlier
 acknowledgment.
 
+**Agreement rules (implemented in the MVP):**
+
+-   When the owner accepts a request, version 1 is drafted from the
+    request and the item: the requested period, the item's current rate
+    and unit, the estimate, the deposit and the item's conditions. The
+    rental record is created at the same time with status
+    `AGREEMENT_PENDING`.
+-   Either side can propose a new version with every field filled in as
+    it should read. Each version records who proposed it
+    (`proposed_by_id`; empty for the draft). Versions are only added,
+    never changed, so earlier acknowledgments stay on record.
+-   Agreeing names the version number. Only the latest version can be
+    agreed to; agreeing to an older one is refused. Agreeing twice keeps
+    the first time.
+-   The agreement is confirmed (`AGREEMENT_CONFIRMED`) when both sides
+    have agreed to the latest version. A new version moves it back to
+    `AGREEMENT_PENDING` until both agree again.
+-   The estimated total is the agreed rate times started rate units,
+    calculated on the server. It is not a charge.
+-   The agreed period is what holds the item: changing it frees the old
+    dates and must not overlap another accepted rental or blocked dates.
+-   Changes and agreement are possible until the item is handed over
+    (5.9). Cancelling the request also cancels the rental record and
+    makes the agreement read-only.
+
 ### 5.9 Rental tracking and handover
 
   -----------------------------------------------------------------------
@@ -1364,8 +1389,10 @@ database schema and detailed UI:
 10. **Cancellation policy:** Who can cancel after an owner accepts or
     both parties confirm an agreement? *Decided for requests:* the
     renter can cancel a pending or accepted request; the owner rejects a
-    pending request and can cancel an accepted one. Cancelling after an
-    agreement is confirmed is decided with agreements (5.8).
+    pending request and can cancel an accepted one. *Decided for
+    agreements:* either side can still cancel after the agreement is
+    confirmed, until the item is handed over; after handover the rental
+    can no longer be cancelled.
 11. **Handover confirmation:** Must both renter and owner confirm
     release and return, or is one party's confirmation sufficient?
 12. **Platform responsibility:** What support or dispute-reporting
