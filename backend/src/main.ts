@@ -10,7 +10,7 @@ async function bootstrap() {
   // Close the database pool and finish in-flight requests on SIGTERM / SIGINT.
   app.enableShutdownHooks();
   if (env.swaggerEnabled) {
-    const swagger = new DocumentBuilder().setTitle('Renta API').build();
+    const swagger = new DocumentBuilder().setTitle('Renta API').addBearerAuth().build();
     SwaggerModule.setup(
       'api/docs',
       app,

@@ -11,6 +11,8 @@ export default defineConfig({
     env: {
       DATABASE_URL: 'postgresql://unit:test@localhost:5432/renta_unit',
       FRONTEND_ORIGIN: 'http://localhost:5173',
+      JWT_ACCESS_SECRET: 'unit-test-access-secret-0123456789abcdef',
+      JWT_REFRESH_SECRET: 'unit-test-refresh-secret-0123456789abcdef',
     },
   },
 });

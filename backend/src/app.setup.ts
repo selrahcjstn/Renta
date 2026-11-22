@@ -4,6 +4,7 @@ import {
   ValidationError,
   ValidationPipe,
 } from '@nestjs/common';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { env } from './config/env.js';
@@ -22,6 +23,7 @@ export function configureApp(app: INestApplication) {
     app.getHttpAdapter().getInstance().set('trust proxy', env.trustProxy);
   }
   app.use(helmet());
+  app.use(cookieParser());
   app.enableCors({ origin: env.frontendOrigin, credentials: true });
   app.useGlobalPipes(
     new ValidationPipe({

@@ -3,6 +3,8 @@ import { loadEnv } from './env.js';
 const valid = {
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
   FRONTEND_ORIGIN: 'http://localhost:5173',
+  JWT_ACCESS_SECRET: 'a'.repeat(32),
+  JWT_REFRESH_SECRET: 'b'.repeat(32),
 };
 
 describe('loadEnv', () => {
@@ -11,7 +13,35 @@ describe('loadEnv', () => {
       port: 3000,
       nodeEnv: 'development',
       trustProxy: undefined,
+      jwtAccessTtl: '15m',
+      jwtRefreshTtl: '7d',
+      googleClientId: null,
     });
+  });
+
+  it('fails when a secret is too short', () => {
+    expect(() => loadEnv({ ...valid, JWT_ACCESS_SECRET: 'short' })).toThrow('at least 32');
+  });
+
+  it('fails when both secrets are the same', () => {
+    expect(() => loadEnv({ ...valid, JWT_REFRESH_SECRET: valid.JWT_ACCESS_SECRET })).toThrow(
+      'must be different',
+    );
+  });
+
+  it.each(['15 minutes', '15mn', '0m', '-5m', 'm', '1.5h', '900', ''])(
+    'fails at startup for the invalid token lifetime "%s"',
+    (ttl) => {
+      expect(() => loadEnv({ ...valid, JWT_ACCESS_TTL: ttl })).toThrow('JWT_ACCESS_TTL');
+      expect(() => loadEnv({ ...valid, JWT_REFRESH_TTL: ttl })).toThrow('JWT_REFRESH_TTL');
+    },
+  );
+
+  it('turns Google sign-in on only when a client ID is given', () => {
+    expect(loadEnv({ ...valid, GOOGLE_CLIENT_ID: '  ' }).googleClientId).toBeNull();
+    expect(loadEnv({ ...valid, GOOGLE_CLIENT_ID: 'abc.apps.googleusercontent.com' }).googleClientId).toBe(
+      'abc.apps.googleusercontent.com',
+    );
   });
 
   it.each(Object.keys(valid))('fails when %s is missing', (key) => {

@@ -1,0 +1,203 @@
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  ConflictException,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { conflictOnUnique } from '../../common/db-errors.js';
+import { hashPassword, verifyPassword } from '../../common/password.js';
+import { env } from '../../config/env.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { UserEntity, type UserRow } from '../users/entities/user.entity.js';
+import { UsersService } from '../users/users.service.js';
+import { GoogleVerifier } from './google-verifier.service.js';
+
+export interface SessionMeta {
+  userAgent?: string;
+  ipAddress?: string;
+}
+
+export interface Session {
+  accessToken: string;
+  refreshToken: string;
+  refreshExpiresAt: Date;
+  refreshTokenId: string;
+  user: UserEntity;
+}
+
+type Client = Pick<PrismaService['db'], 'orm'>;
+
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+const clip = (value: string | undefined, max: number) => (value ? value.slice(0, max) : null);
+
+export const INVALID_LOGIN = 'Invalid email or password';
+
+@Injectable()
+export class AuthService {
+  /** Compared against when the email is unknown, so timing does not reveal which emails exist. */
+  private readonly dummyHash = hashPassword(randomUUID());
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly users: UsersService,
+    private readonly jwt: JwtService,
+    private readonly google: GoogleVerifier,
+  ) {}
+
+  async register(input: { fullName: string; email: string; password: string }, meta: SessionMeta): Promise<Session> {
+    const passwordHash = await hashPassword(input.password);
+    try {
+      return await this.prisma.db.transaction(async (tx) => {
+        if (await this.users.findByEmail(input.email, tx)) throw this.emailTaken();
+        const user = await this.users.create(tx, {
+          email: input.email,
+          passwordHash,
+          googleSub: null,
+          fullName: input.fullName,
+        });
+        return this.openSession(tx, user, randomUUID(), meta);
+      });
+    } catch (error) {
+      // Two sign-ups racing for the same email: the unique index decides, never a 500.
+      if (error instanceof ConflictException) throw error;
+      return conflictOnUnique(error, this.emailTaken().message);
+    }
+  }
+
+  async login(email: string, password: string, meta: SessionMeta): Promise<Session> {
+    const user = await this.users.findByEmail(email);
+    const passwordOk = await verifyPassword(password, user?.passwordHash ?? (await this.dummyHash));
+    if (!user || !user.passwordHash || user.status !== 'active' || !passwordOk) {
+      throw new UnauthorizedException(INVALID_LOGIN);
+    }
+    return this.openSession(this.prisma.db, user, randomUUID(), meta);
+  }
+
+  /**
+   * Signs in with a Google ID token. Finds the account by Google id, else links the account with
+   * the same (Google-verified) email, else creates a new renter account with no password.
+   */
+  async signInWithGoogle(credential: string, meta: SessionMeta): Promise<Session> {
+    if (!env.googleClientId) {
+      throw new ServiceUnavailableException('Google sign-in is not available right now.');
+    }
+    const identity = await this.google.verify(credential, env.googleClientId);
+    try {
+      return await this.prisma.db.transaction(async (tx) => {
+        let user: UserRow | null = await this.users.findByGoogleSub(identity.sub, tx);
+        if (!user) {
+          const byEmail = await this.users.findByEmail(identity.email, tx);
+          if (byEmail) {
+            user = (await tx.orm.public.User.where({ id: byEmail.id }).update({ googleSub: identity.sub })) ?? byEmail;
+          } else {
+            user = await this.users.create(tx, {
+              email: identity.email,
+              passwordHash: null,
+              googleSub: identity.sub,
+              fullName: identity.name ?? identity.email.split('@')[0]!,
+              avatarUrl: identity.picture,
+            });
+          }
+        }
+        if (user.status !== 'active') throw new UnauthorizedException('This account is not active.');
+        return this.openSession(tx, user, randomUUID(), meta);
+      });
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      return conflictOnUnique(error, 'Please try signing in again.');
+    }
+  }
+
+  /**
+   * Rotates the refresh token. A token that was already rotated is a replay:
+   * the whole family is revoked (and that revocation is committed) before the 401.
+   */
+  async refresh(rawToken: string, meta: SessionMeta): Promise<Session> {
+    const payload = await this.verifyRefreshToken(rawToken);
+    const outcome = await this.prisma.db.transaction(async (tx) => {
+      const tokens = tx.orm.public.RefreshToken;
+      const stored = await tokens.where({ tokenHash: sha256(rawToken) }).forUpdate().first();
+      if (!stored || stored.userId !== payload.sub) return null;
+      if (stored.revokedAt) {
+        await this.revokeFamily(tx, stored.familyId);
+        return null;
+      }
+      if (stored.expiresAt <= new Date()) return null;
+
+      const user = await tx.orm.public.User.where({ id: stored.userId }).first();
+      if (user?.status !== 'active') {
+        await this.revokeFamily(tx, stored.familyId);
+        return null;
+      }
+      const session = await this.openSession(tx, user, stored.familyId, meta);
+      await tokens.where({ id: stored.id }).update({
+        revokedAt: new Date(),
+        replacedById: session.refreshTokenId,
+      });
+      return session;
+    });
+    if (!outcome) throw new UnauthorizedException('Your session has ended. Please sign in again.');
+    return outcome;
+  }
+
+  /** Revokes the presented refresh token. Never throws on a bad token: logout always succeeds. */
+  async logout(rawToken: string | undefined): Promise<void> {
+    if (!rawToken) return;
+    await this.prisma.db.orm.public.RefreshToken.where((token) => token.tokenHash.eq(sha256(rawToken)))
+      .where((token) => token.revokedAt.isNull())
+      .updateAll({ revokedAt: new Date() });
+  }
+
+  private emailTaken() {
+    return new ConflictException('An account with this email already exists. Try signing in instead.');
+  }
+
+  private revokeFamily(client: Client, familyId: string) {
+    return client.orm.public.RefreshToken.where({ familyId })
+      .where((token) => token.revokedAt.isNull())
+      .updateAll({ revokedAt: new Date() });
+  }
+
+  private async verifyRefreshToken(rawToken: string): Promise<{ sub: string }> {
+    try {
+      return await this.jwt.verifyAsync<{ sub: string }>(rawToken, {
+        secret: env.jwtRefreshSecret,
+        algorithms: ['HS256'],
+      });
+    } catch {
+      throw new UnauthorizedException('Your session has ended. Please sign in again.');
+    }
+  }
+
+  private async openSession(client: Client, user: UserRow, familyId: string, meta: SessionMeta): Promise<Session> {
+    const tokenId = randomUUID();
+    const refreshToken = await this.jwt.signAsync(
+      { sub: user.id, jti: tokenId, family: familyId },
+      { secret: env.jwtRefreshSecret, algorithm: 'HS256', expiresIn: env.jwtRefreshTtl },
+    );
+    const { exp } = this.jwt.decode<{ exp: number }>(refreshToken);
+    const refreshExpiresAt = new Date(exp * 1000);
+    await client.orm.public.RefreshToken.create({
+      id: tokenId,
+      userId: user.id,
+      familyId,
+      tokenHash: sha256(refreshToken),
+      expiresAt: refreshExpiresAt,
+      userAgent: clip(meta.userAgent, 500),
+      ipAddress: clip(meta.ipAddress, 64),
+    });
+    const accessToken = await this.jwt.signAsync(
+      { sub: user.id, role: user.role },
+      { secret: env.jwtAccessSecret, algorithm: 'HS256', expiresIn: env.jwtAccessTtl },
+    );
+    return {
+      accessToken,
+      refreshToken,
+      refreshExpiresAt,
+      refreshTokenId: tokenId,
+      user: await this.users.toEntity(user, client),
+    };
+  }
+}

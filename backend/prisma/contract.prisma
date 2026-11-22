@@ -6,7 +6,10 @@
 model User {
   id                   Uuid                                  @id @onCreate(uuid())
   email                String(storage: varchar, length: 255)
-  passwordHash         String(storage: varchar, length: 255) @map("password_hash")
+  /// Null for accounts that only sign in with Google.
+  passwordHash         String(storage: varchar, length: 255)? @map("password_hash")
+  /// Google's stable account id ("sub"), set when the account signs in with Google.
+  googleSub            String(storage: varchar, length: 255)? @unique @map("google_sub")
   role                 String(storage: varchar, length: 20)  @default("renter")
   status               String(storage: varchar, length: 20)  @default("active")
   createdAt            DateTime                              @default(now()) @map("created_at")
@@ -20,12 +23,37 @@ model User {
   reviews              Review[]
   reports              Report[]
   auditLogs            AdminAuditLog[]
+  refreshTokens        RefreshToken[]
 
   @@index(expression: sql`lower(email)`, unique: true, name: "uq_users_email_lower")
+  @@check(expression: sql`password_hash IS NOT NULL OR google_sub IS NOT NULL`, name: "chk_users_has_sign_in_method")
   @@check(expression: sql`email = lower(email)`, name: "chk_users_email_lowercase")
   @@check(expression: sql`role IN ('renter', 'owner', 'admin')`, name: "chk_users_role")
   @@check(expression: sql`status IN ('active', 'suspended', 'deactivated')`, name: "chk_users_status")
   @@map("users")
+}
+
+/// One row per issued refresh token. Only the SHA-256 hash is stored. Rotation keeps a family:
+/// presenting an already-rotated token revokes the whole family (reuse detection).
+model RefreshToken {
+  id           Uuid                              @id @onCreate(uuid())
+  userId       Uuid                              @map("user_id")
+  familyId     Uuid                              @map("family_id")
+  tokenHash    String(storage: char, length: 64) @unique @map("token_hash")
+  expiresAt    DateTime                          @map("expires_at")
+  revokedAt    DateTime?                         @map("revoked_at")
+  replacedById Uuid?                             @map("replaced_by_id")
+  userAgent    String(storage: varchar, length: 500)? @map("user_agent")
+  ipAddress    String(storage: varchar, length: 64)?  @map("ip_address")
+  createdAt    DateTime                          @default(now()) @map("created_at")
+  user         User                              @relation(fields: [userId], references: [id])
+  replacedBy   RefreshToken?                     @relation("RotationChain", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces     RefreshToken[]                    @relation("RotationChain")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
 }
 
 model UserProfile {

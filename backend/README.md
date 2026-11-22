@@ -16,7 +16,42 @@ NestJS 12 + Prisma 8 + PostgreSQL. Global prefix `/api`; Swagger at `/api/docs` 
 
 ## Endpoints so far
 
-| Method | Path              | Access | Purpose                          |
-| ------ | ----------------- | ------ | -------------------------------- |
-| GET    | `/api/health`     | Public | API and database reachability    |
-| GET    | `/api/categories` | Public | Active item categories, in order |
+Every route needs `Authorization: Bearer <access token>` unless marked Public.
+
+| Method | Path                  | Access | Purpose                                                   |
+| ------ | --------------------- | ------ | --------------------------------------------------------- |
+| GET    | `/api/health`         | Public | API and database reachability                             |
+| GET    | `/api/categories`     | Public | Active item categories, in order                          |
+| GET    | `/api/auth/config`    | Public | `{ google: boolean }`: whether Google sign-in is on        |
+| POST   | `/api/auth/register`  | Public | Create a renter account (name, email, password); signs in |
+| POST   | `/api/auth/login`     | Public | Email + password; signs in                                |
+| POST   | `/api/auth/google`    | Public | Google ID token (`credential`); signs in or signs up      |
+| POST   | `/api/auth/refresh`   | Public | Rotates the refresh cookie; returns a new access token    |
+| POST   | `/api/auth/logout`    | Public | Revokes the refresh cookie and clears it                  |
+| GET    | `/api/auth/me`        | Bearer | The signed-in user                                        |
+
+## Authentication
+
+- **Access token:** JWT (HS256, `JWT_ACCESS_SECRET`, default 15 minutes) returned in the body.
+  The web app keeps it in memory only and sends it as a Bearer header.
+- **Refresh token:** JWT (HS256, a different secret `JWT_REFRESH_SECRET`, default 7 days) sent only
+  as an `httpOnly`, `SameSite=Strict` cookie (`Secure` in production) scoped to `/api/auth`.
+  Only its SHA-256 hash is stored (`refresh_tokens`).
+- **Rotation and reuse detection:** every refresh revokes the presented token and issues a new one
+  in the same family, in one transaction. Presenting an already-rotated token revokes the whole
+  family, so a stolen token stops working for everyone.
+- **Passwords:** bcrypt (cost 12), 8–72 characters with a letter and a number. Wrong password and
+  unknown email give the same message; sign-in routes are rate limited (5 per minute per IP + email).
+- **Google:** the browser gets an ID token from Google Identity Services and posts it to
+  `/api/auth/google`. The server verifies signature, issuer, expiry and audience (`GOOGLE_CLIENT_ID`)
+  and requires a Google-verified email. It finds the account by Google id, links an existing
+  account with the same email, or creates a renter account without a password.
+  Without `GOOGLE_CLIENT_ID` the route answers 503 and `/api/auth/config` reports `google: false`.
+- Expired refresh tokens are purged daily at 03:00.
+
+## Tests
+
+- `npm test` — unit tests, no database needed.
+- `npm run test:e2e` — full HTTP tests against a separate database (`TEST_DATABASE_URL`, or
+  `DATABASE_URL` with `_test` appended). The suite creates and sets up that database itself and
+  refuses to run against the development database.
