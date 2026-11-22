@@ -38,6 +38,15 @@
   }
 }
 
+/* The centred content column. A Tailwind utility (not a component class) so it also works with
+   screen-size variants such as md:page, which component classes do not get in Tailwind v4. */
+@utility page {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
 @layer components {
   /* Solid content surface: item cards, agreements, lists (design.md 10.6, 12.9). */
   .surface-card {
@@ -111,13 +120,6 @@
 
   .tabular {
     font-variant-numeric: tabular-nums;
-  }
-
-  .page {
-    width: 100%;
-    max-width: var(--content-max);
-    margin-inline: auto;
-    padding-inline: var(--page-gutter);
   }
 
   .scrollbar-none {

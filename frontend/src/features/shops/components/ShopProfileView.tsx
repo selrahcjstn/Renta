@@ -52,7 +52,8 @@ export function ShopProfileView({ shop, cover, logo, itemCount, items, messageTo
             <Pause className="size-4" aria-hidden /> Your shop is paused. Only you can see this page.
           </p>
         )}
-        <div className="-mt-10 flex items-end gap-4">{logo}</div>
+        {/* Its own layer, so the logo sits on top of the cover it overlaps. */}
+        <div className="relative z-10 -mt-10 flex items-end gap-4">{logo}</div>
         <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
             <h1 className="text-h2 font-bold tracking-tight">{shop.name}</h1>
