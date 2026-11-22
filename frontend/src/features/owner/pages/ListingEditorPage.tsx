@@ -21,7 +21,8 @@ import { useMyShop } from '../api/shop-api';
 import { BlockedDates, ConditionsEditor } from '../components/ListingParts';
 import { ListingStatusChip } from '../components/ListingStatusChip';
 import { PhotoManager } from '../components/PhotoManager';
-import { MONEY_RULE, RATE_UNITS, emptyListing, formToListingInput, listingToForm, validateListing, type ListingErrors, type ListingForm } from '../listing-form';
+import { RATE_UNITS, emptyListing, formToListingInput, listingToForm, validateListing, type ListingErrors, type ListingForm } from '../listing-form';
+import { MONEY_RULE } from '../../../shared/lib/money';
 
 /** Create or edit a listing (design.md 12.12): one page of sections with a live preview before publishing. */
 export function ListingEditorPage() {

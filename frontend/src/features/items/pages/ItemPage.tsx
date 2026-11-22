@@ -23,8 +23,8 @@ const PREVIEW: Partial<Record<Listing['status'], string>> = {
 };
 
 /**
- * An item page. Real listings come from the API; the sample items still linked from discovery
- * keep working until discovery reads the API too (step 4).
+ * An item page. Real listings come from the API; the sample items
+ * keep working for links from the sample pages (messages, rentals, the landing demo).
  */
 export function ItemPage() {
   const { id = '' } = useParams();

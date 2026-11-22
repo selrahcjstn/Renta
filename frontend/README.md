@@ -116,7 +116,11 @@ Without it, the Google button is shown as unavailable and email sign-in works as
 
 ## Data
 
-Categories, the owner area, and shop and item pages for real shops come from the API. Discovery
-(home, search, explore), messages and rentals still use the sample data in `src/mocks/sample-data.ts`
-until their endpoints exist; `features/catalog/catalog.ts` is the only place that reads it. Shop and
-item pages pick the source by ID: a sample ID shows sample data, anything else asks the API.
+Categories, discovery (home, search, explore), the owner area, and shop and item pages for real
+shops come from the API (`features/catalog/api/discovery.ts` for search). Search sends the selected
+location rounded to four decimals (about 10 m), only to compute distances. Messages, rentals and
+the landing demo still use the sample data in `src/mocks/sample-data.ts` until their endpoints
+exist; `features/catalog/catalog.ts` is the only place that reads it. Shop and item pages pick the
+source by ID: a sample ID shows sample data, anything else asks the API.
+
+For local content to browse, run `npm run seed:demo` in `backend/`.

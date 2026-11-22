@@ -138,7 +138,9 @@ export default function LiveMap({ shops, selectedId, onSelect, className, intera
     frame.current = () => {
       const map = mapRef.current;
       const container = containerRef.current;
-      if (!map || !container || shops.length === 0) return;
+      if (!map || !container) return;
+      // Nothing to frame: show the renter's own area.
+      if (shops.length === 0) return void map.jumpTo({ center: [location.lng, location.lat], zoom: 11 });
       const bounds = new LngLatBounds([location.lng, location.lat], [location.lng, location.lat]);
       for (const shop of shops) bounds.extend([shop.lng, shop.lat]);
       // Pins hang above their point, so leave room for a pin's height at the top.

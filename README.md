@@ -25,6 +25,7 @@ cp .env.example .env        # set DATABASE_URL
 npm install
 npx prisma db migrate       # create the tables by applying every migration
 npm run seed                # starter categories
+npm run seed:demo           # optional: demo shops and items to browse (development only)
 npm run start:dev           # http://localhost:3000/api, docs at /api/docs
 
 # Frontend

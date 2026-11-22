@@ -9,7 +9,7 @@ import { ItemThumb } from './Placeholders';
 import { paths } from '../../../shared/routing/paths';
 
 interface ItemCardProps {
-  item: Item;
+  item: Pick<Item, 'id' | 'name' | 'categorySlug' | 'rate' | 'rateUnit' | 'status'>;
   shop: Pick<Shop, 'name'>;
   km?: number;
   layout?: 'grid' | 'row';

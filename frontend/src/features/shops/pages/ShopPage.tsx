@@ -14,8 +14,8 @@ import { ShopItems } from '../components/ShopItems';
 import { ShopProfileView } from '../components/ShopProfileView';
 
 /**
- * A shop page. Real shops come from the API; the sample shops still linked from discovery keep
- * working until discovery reads the API too (step 4).
+ * A shop page. Real shops come from the API; the sample shops keep
+ * working for links from the sample pages (messages, rentals, the landing demo).
  */
 export function ShopPage() {
   const { id = '' } = useParams();

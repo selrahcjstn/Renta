@@ -1,5 +1,5 @@
-import { ArrowRight, List, Map as MapIcon, MapPin, Star, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, List, Map as MapIcon, MapPin, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { formatDistance } from '../../../shared/lib/format';
@@ -7,16 +7,19 @@ import { useMediaQuery } from '../../../shared/lib/use-media-query';
 import { paths, searchPath } from '../../../shared/routing/paths';
 import { Chip } from '../../../shared/ui/Chip';
 import { IconButton } from '../../../shared/ui/IconButton';
-import { EmptyState } from '../../../shared/ui/States';
-import { itemsOfShop, shopsByDistance } from '../../catalog/catalog';
+import { EmptyState, ErrorState, Skeleton } from '../../../shared/ui/States';
+import { shopPin } from '../../catalog/adapters';
+import { useShopSearch } from '../../catalog/api/discovery';
 import { LocationPicker } from '../../catalog/components/LocationPicker';
 import { SearchBar } from '../../catalog/components/SearchBar';
 import { ShopCard } from '../../catalog/components/ShopCard';
-import { ShopLogo } from '../../catalog/components/Placeholders';
+import { ShopBadge } from '../../owner/components/ShopBadge';
 import { DiscoveryMap } from '../components/DiscoveryMap';
-import type { Insets } from '../components/map-props';
+import type { Insets, MapShop } from '../components/map-props';
 
 const RADII = [5, 10, 25] as const;
+/** Every pin within the widest radius fits in one request (the API's largest page). */
+const MAP_PAGE_SIZE = 48;
 
 /** Explore map (design.md 12.3) with a list alternative (PRD DISC-10). */
 export function ExplorePage() {
@@ -26,10 +29,17 @@ export function ExplorePage() {
   const [view, setView] = useState<'map' | 'list'>('map');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const results = shopsByDistance(location, radius);
-  const selected = results.find((r) => r.shop.id === selectedId) ?? null;
+  const query = useShopSearch({ radiusKm: radius, pageSize: MAP_PAGE_SIZE }, location);
+  const results = query.data?.results;
+  const total = query.data?.total ?? 0;
+  const pins = useMemo(() => (results ?? []).map(shopPin), [results]);
+  const selected = results?.find((shop) => shop.id === selectedId) ?? null;
   const search = (text: string) => void navigate(text ? searchPath({ q: text }) : paths.search);
-  const count = `${results.length} ${results.length === 1 ? 'shop' : 'shops'} within ${radius} km`;
+  const count = query.isError
+    ? "Couldn't load shops"
+    : !results
+      ? 'Finding shops…'
+      : `${total} ${total === 1 ? 'shop' : 'shops'} within ${radius} km`;
 
   const chips = (
     <div className="scrollbar-none flex min-w-0 flex-1 items-center gap-2 overflow-x-auto" role="group" aria-label="Search radius">
@@ -54,12 +64,20 @@ export function ExplorePage() {
         <p className="mt-4 text-caption text-ink-soft" aria-live="polite">
           {count}
         </p>
-        {results.length === 0 ? (
+        {query.isError ? (
+          <ErrorState className="mt-3" description="We couldn't load nearby shops." onRetry={() => void query.refetch()} />
+        ) : !results ? (
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-48" />
+            ))}
+          </div>
+        ) : results.length === 0 ? (
           <EmptyState pose="searching" title="Nothing nearby yet." description="Try a wider search area." />
         ) : (
           <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {results.map(({ shop, km }) => (
-              <ShopCard key={shop.id} shop={shop} km={km} />
+            {results.map((shop) => (
+              <ShopCard key={shop.id} shop={shop} />
             ))}
           </div>
         )}
@@ -73,31 +91,29 @@ export function ExplorePage() {
       chips={chips}
       onSearch={search}
       onList={() => setView('list')}
-      shops={results.map((r) => r.shop)}
+      shops={pins}
       selectedId={selectedId}
       onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
       preview={
         selected && (
           <article className="glass-panel relative flex items-center gap-3 rounded-xl p-3 animate-rise">
-            <ShopLogo shop={selected.shop} className="size-16 rounded-lg text-h4" />
+            <ShopBadge name={selected.name} logoUrl={selected.logoUrl} className="size-16 rounded-lg text-h4" />
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-body-lg font-semibold">{selected.shop.name}</h2>
-              <p className="truncate text-caption text-ink-soft">{selected.shop.area}</p>
+              <h2 className="truncate text-body-lg font-semibold">{selected.name}</h2>
+              <p className="truncate text-caption text-ink-soft">{selected.area}</p>
               <p className="tabular mt-1 flex items-center gap-3 text-caption text-ink-soft">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5" aria-hidden />
-                  {formatDistance(selected.km)}
-                </span>
-                {selected.shop.rating && (
+                {selected.distanceKm !== null && (
                   <span className="inline-flex items-center gap-1">
-                    <Star className="size-3.5 fill-accent text-accent" aria-hidden />
-                    {selected.shop.rating.average}
+                    <MapPin className="size-3.5" aria-hidden />
+                    {formatDistance(selected.distanceKm)}
                   </span>
                 )}
-                <span>{itemsOfShop(selected.shop.id).length} items</span>
+                <span>
+                  {selected.activeListings} {selected.activeListings === 1 ? 'item' : 'items'}
+                </span>
               </p>
             </div>
-            <Link to={paths.shop(selected.shop.id)} aria-label={`View ${selected.shop.name}`} className="clay-button grid size-11 shrink-0 place-items-center rounded-md">
+            <Link to={paths.shop(selected.id)} aria-label={`View ${selected.name}`} className="clay-button grid size-11 shrink-0 place-items-center rounded-md">
               <ArrowRight className="size-5" aria-hidden />
             </Link>
             <button
@@ -120,7 +136,7 @@ interface MapViewProps {
   chips: ReactNode;
   onSearch: (text: string) => void;
   onList: () => void;
-  shops: Parameters<typeof DiscoveryMap>[0]['shops'];
+  shops: MapShop[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   preview: ReactNode;

@@ -28,8 +28,8 @@ interface LocationContextValue {
 const LocationContext = createContext<LocationContextValue | null>(null);
 
 /**
- * The renter's selected location stays in this browser tab. It is used only to compute
- * approximate distances and is never sent to shop owners (PRD LOC-08).
+ * The renter's selected location stays in this browser tab. Search receives it rounded to about
+ * 10 m, only to compute approximate distances; it is never stored or shown to shop owners (PRD LOC-08).
  */
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<SelectedLocation>(MANUAL_PLACES[0]!);

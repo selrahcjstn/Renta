@@ -1,12 +1,13 @@
 import { ArrowRight, Map as MapIcon } from 'lucide-react';
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { PipAvatar, PipMascot } from '../../../shared/brand/PipMascot';
 import { useLocationContext } from '../../../shared/location/LocationProvider';
 import { ButtonLink } from '../../../shared/ui/Button';
 import { SectionHeader } from '../../../shared/ui/SectionHeader';
-import { EmptyState } from '../../../shared/ui/States';
-import { SHOPS } from '../../../mocks/sample-data';
-import { getShop, recentItems, shopDistance, shopsByDistance } from '../../catalog/catalog';
+import { EmptyState, ErrorState, Skeleton } from '../../../shared/ui/States';
+import { cardAsItem, shopPin } from '../../catalog/adapters';
+import { useItemSearch, useShopSearch } from '../../catalog/api/discovery';
 import { CategoryChips } from '../../catalog/components/CategoryChips';
 import { ItemCard } from '../../catalog/components/ItemCard';
 import { LocationPicker } from '../../catalog/components/LocationPicker';
@@ -28,8 +29,11 @@ function greeting(): string {
 export function HomePage() {
   const navigate = useNavigate();
   const { location } = useLocationContext();
-  const nearby = shopsByDistance(location, NEARBY_KM);
-  const recent = recentItems(6);
+  const nearby = useShopSearch({ radiusKm: NEARBY_KM, pageSize: 8 }, location);
+  const recent = useItemSearch({ sort: 'newest', pageSize: 6 }, location);
+  const shops = nearby.data?.results;
+  const recentItems = recent.data?.pages[0]?.results;
+  const pins = useMemo(() => (shops ?? []).map(shopPin), [shops]);
 
   const search = (text: string, category?: string | null) => {
     void navigate(searchPath({ q: text, category }));
@@ -72,7 +76,15 @@ export function HomePage() {
 
       <section className="mt-8" aria-labelledby="nearby-title">
         <SectionHeader id="nearby-title" title="Nearby shops" action={{ to: paths.explore, label: 'See map' }} />
-        {nearby.length === 0 ? (
+        {nearby.isError ? (
+          <ErrorState description="We couldn't load nearby shops." onRetry={() => void nearby.refetch()} />
+        ) : !shops ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className={i > 0 ? 'hidden h-48 sm:block' : 'h-48'} />
+            ))}
+          </div>
+        ) : shops.length === 0 ? (
           <EmptyState
             pose="searching"
             title="Nothing nearby yet."
@@ -81,8 +93,8 @@ export function HomePage() {
           />
         ) : (
           <div className="scrollbar-none -mx-[var(--page-gutter)] flex gap-4 overflow-x-auto px-[var(--page-gutter)] pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-            {nearby.map(({ shop, km }) => (
-              <ShopCard key={shop.id} shop={shop} km={km} />
+            {shops.map((shop) => (
+              <ShopCard key={shop.id} shop={shop} />
             ))}
           </div>
         )}
@@ -90,18 +102,29 @@ export function HomePage() {
 
       <section className="mt-8" aria-labelledby="recent-title">
         <SectionHeader id="recent-title" title="Recently added" action={{ to: paths.search, label: 'See all' }} />
-        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
-          {recent.map((item) => {
-            const shop = getShop(item.shopId)!;
-            return <ItemCard key={item.id} item={item} shop={shop} km={shopDistance(shop, location)} />;
-          })}
-        </div>
+        {recent.isError ? (
+          <ErrorState description="We couldn't load new listings." onRetry={() => void recent.refetch()} />
+        ) : !recentItems ? (
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-72" />
+            ))}
+          </div>
+        ) : recentItems.length === 0 ? (
+          <EmptyState pose="waiting" title="No listings yet." description="New rentals show up here as soon as owners publish them." />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
+            {recentItems.map((card) => (
+              <ItemCard key={card.id} item={cardAsItem(card)} shop={card.shop} km={card.distanceKm ?? undefined} photoUrl={card.coverUrl} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Map preview card with a glass caption */}
       <section className="mt-8" aria-labelledby="map-title">
         <Link to={paths.explore} className="group relative block overflow-hidden rounded-xl border border-line">
-          <DiscoveryMap shops={SHOPS} selectedId={null} onSelect={() => undefined} interactive={false} insets={{ top: 36, right: 32, bottom: 96, left: 32 }} className="h-48 md:h-60" />
+          <DiscoveryMap shops={pins} selectedId={null} onSelect={() => undefined} interactive={false} insets={{ top: 36, right: 32, bottom: 96, left: 32 }} className="h-48 md:h-60" />
           <div className="glass-panel absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-lg p-3 md:inset-x-auto md:left-4 md:w-96">
             <span className="grid size-11 place-items-center rounded-md bg-primary text-white">
               <MapIcon className="size-5" aria-hidden />

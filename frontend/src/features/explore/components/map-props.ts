@@ -1,8 +1,15 @@
-import type { Shop } from '../../../shared/types';
+/** What a pin needs: sample shops and API shop cards both fit. */
+export interface MapShop {
+  id: string;
+  name: string;
+  area: string;
+  lat: number;
+  lng: number;
+}
 
 /** Shared by the live and the illustrated map, so callers never care which one renders. */
 export interface MapProps {
-  shops: Shop[];
+  shops: MapShop[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   className?: string;

@@ -9,6 +9,9 @@ NestJS 12 + Prisma 8 + PostgreSQL. Global prefix `/api`; Swagger at `/api/docs` 
   writes under `migrations/app/`, and apply with `npx prisma db migrate --advance-ref db`.
   A fresh database is set up with `npx prisma db migrate`; never edit an applied migration.
 - `prisma/seed.ts` — idempotent seed (`npm run seed`).
+- `prisma/seed-demo.ts` — optional development content: four demo shops in Bulacan with eight items
+  (`npm run seed:demo`; remove with `npm run seed:demo -- --remove`). The demo owners use
+  `@renta.test` emails and random passwords, so nobody can sign in as them. Never run it in production.
 - `src/config/` — environment validation; the app refuses to start without required variables.
 - `src/common/` — the error filter (`{ statusCode, message, errors[] }`), database error mapping, `@Public()`.
 - `src/prisma/` — the shared database client and `PrismaService`. `contract.json` / `contract.d.ts` are generated.
@@ -41,6 +44,8 @@ work without a token and use one when it is valid.
 | PATCH  | `/api/shops/mine/status` | Bearer | Pause or resume my shop                                |
 | POST   | `/api/shops/mine/logo`| Bearer | Upload my shop logo (multipart `file`)                    |
 | DELETE | `/api/shops/mine/logo`| Bearer | Remove my shop logo                                       |
+| GET    | `/api/items`          | Public | Search published items of active shops: `q`, `category` (slug), `minRate`/`maxRate`, `availableOnly`, `lat`+`lng`, `radiusKm`, `sort` (`relevance`, `distance`, `price`, `newest`), `page`, `pageSize` (max 48) |
+| GET    | `/api/shops`          | Public | Search active shops with a map pin: `q`, `lat`+`lng`, `radiusKm`, `sort` (`distance`, `name`), paging; cards have the area and active listing count, never the street |
 | GET    | `/api/shops/:id`      | Optional | Public shop page: active shops only, no street address; owners see their own paused shop |
 | GET    | `/api/shops/:id/items`| Public | A shop's published listings (active and unavailable), newest first |
 | GET    | `/api/items/:id`      | Optional | Public item page; owners also see their own unpublished items |

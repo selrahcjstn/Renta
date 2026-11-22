@@ -1,8 +1,7 @@
 import type { RateUnit } from '../../shared/types';
+import { MONEY_RULE } from '../../shared/lib/money';
 import type { Listing, ListingInput } from './api/items-api';
 
-/** Mirrors backend MONEY_PATTERN: up to 8 digits and 2 decimals, as text. Money never becomes a float. */
-export const MONEY_RULE = /^\d{1,8}(\.\d{1,2})?$/;
 export const MAX_CONDITIONS = 10;
 export const MAX_PHOTOS = 8;
 

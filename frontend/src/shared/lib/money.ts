@@ -1,5 +1,8 @@
 import type { RateUnit } from '../types';
 
+/** Mirrors backend MONEY_PATTERN: up to 8 digits and 2 decimals, as text. Money never becomes a float. */
+export const MONEY_RULE = /^\d{1,8}(\.\d{1,2})?$/;
+
 /** "500.5" -> 50050n. Money is handled as whole centavos in a bigint, never as a float. */
 export function toCentavos(amount: string): bigint {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount.trim());

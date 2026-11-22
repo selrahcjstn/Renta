@@ -2,7 +2,6 @@ import { Store } from 'lucide-react';
 import storefrontArt from '../../../assets/illustrations/storefront.svg';
 import { cx } from '../../../shared/lib/cx';
 import { mediaUrl } from '../../../shared/lib/media';
-import type { Shop } from '../../../shared/types';
 import { CategoryIcon } from '../../../shared/ui/CategoryIcon';
 
 const CATEGORY_ICON: Record<string, string> = {
@@ -67,7 +66,18 @@ export function ItemThumb({
   );
 }
 
-export function ShopLogo({ shop, className }: { shop: Shop; className?: string }) {
+/** Sample shops carry a hue; any other shop gets a stable one from its id. */
+interface ShopLook {
+  id: string;
+  name: string;
+  hue?: number;
+}
+
+const hueOf = (shop: ShopLook) => shop.hue ?? hueFrom(shop.id);
+
+/** Initials on the sample shop's own colour (real shops use ShopBadge with their logo). */
+export function ShopLogo({ shop, className }: { shop: ShopLook; className?: string }) {
+  const hue = hueOf(shop);
   const initials = shop.name
     .split(/\s+/)
     .filter((w) => /^[A-Za-z]/.test(w))
@@ -79,8 +89,8 @@ export function ShopLogo({ shop, className }: { shop: Shop; className?: string }
       aria-hidden
       className={cx('grid shrink-0 place-items-center font-bold text-white', className)}
       style={{
-        background: `linear-gradient(145deg, hsl(${shop.hue} 72% 64%), hsl(${shop.hue} 62% 46%))`,
-        boxShadow: `inset 0 2px 2px rgba(255,255,255,0.3), 0 6px 14px hsl(${shop.hue} 60% 40% / 0.25)`,
+        background: `linear-gradient(145deg, hsl(${hue} 72% 64%), hsl(${hue} 62% 46%))`,
+        boxShadow: `inset 0 2px 2px rgba(255,255,255,0.3), 0 6px 14px hsl(${hue} 60% 40% / 0.25)`,
       }}
     >
       {initials || <Store className="size-1/2" />}
@@ -88,9 +98,9 @@ export function ShopLogo({ shop, className }: { shop: Shop; className?: string }
   );
 }
 
-/** Soft gradient cover with storefront shapes, shown until the owner uploads a storefront photo. */
-export function ShopCover({ shop, className }: { shop: Shop; className?: string }) {
-  return <HueCover hue={shop.hue} className={className} />;
+/** Soft gradient cover with storefront shapes, shown until shops can upload a cover photo. */
+export function ShopCover({ shop, className }: { shop: ShopLook; className?: string }) {
+  return <HueCover hue={hueOf(shop)} className={className} />;
 }
 
 /** A stable hue (0–359) from any id, so a real shop always gets the same cover colours. */
