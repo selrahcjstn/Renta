@@ -131,7 +131,8 @@ shops come from the API (`features/catalog/api/discovery.ts` for search). Rental
 too (`features/rentals/api/requests-api.ts`): the request form, My rentals, the request page with
 accept, reject and cancel, the rental agreement (agree to a version, propose changes, earlier
 versions), rental tracking (handover, receipt, return, overdue), and the owner's requests and
-counts on the dashboard. Messages are real as well
+counts on the dashboard. Notifications too (`features/notifications/`): the bell in the header (on
+the home page on phones), the notifications page and the profile shortcut, refreshed by polling. Messages are real as well
 (`features/messages/api/messages-api.ts`): the inbox, conversations and the unread badge, refreshed
 by polling. "Message" buttons link to `/app/messages/new?item=…` (or `shop=` / `request=`), which
 signs the user in first if needed and then opens the thread. Search sends the selected

@@ -27,6 +27,7 @@ export const paths = {
   startConversation: (target: { shop: string } | { item: string } | { request: string }) =>
     `${APP}/messages/new?${new URLSearchParams(target as Record<string, string>).toString()}`,
   rentals: `${APP}/rentals`,
+  notifications: `${APP}/notifications`,
   rental: (id: string) => `${APP}/rentals/${encodeURIComponent(id)}`,
   profile: `${APP}/profile`,
 

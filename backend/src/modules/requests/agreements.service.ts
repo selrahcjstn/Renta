@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { formatPeso, toMoneyString } from '../../common/money.js';
 import { estimate, type RateUnit } from '../../common/rental.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { assertPeriodFree } from './availability.js';
 import type { AcknowledgeAgreementDto, ReviseAgreementDto } from './dto/agreement.dto.js';
 import type { AgreementEntity, AgreementVersionEntity } from './entities/agreement.entity.js';
@@ -41,7 +42,10 @@ const FIELDS = ['depositTerms', 'meetingArrangement', 'conditionNotes', 'returnA
  */
 @Injectable()
 export class AgreementsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   private get db() {
     return this.prisma.db;
@@ -118,6 +122,17 @@ export class AgreementsService {
       });
       // A new version needs both acknowledgments again (AGR-06).
       if (rental.status !== 'AGREEMENT_PENDING') await tx.orm.public.Rental.where({ id: rental.id }).update({ status: 'AGREEMENT_PENDING' });
+      const p = await this.notifications.parties(tx, request.id);
+      const viewerIsRenter = viewerId === p.renterId;
+      await this.notifications.notify(tx, [
+        {
+          userId: viewerIsRenter ? p.ownerId : p.renterId,
+          type: 'agreement.revised',
+          title: `${viewerIsRenter ? p.renterName : p.shopName} proposed changes to the agreement`,
+          body: `Version ${latest.version + 1} for ${p.itemName} needs your agreement.`,
+          link: p.link,
+        },
+      ]);
     });
     return this.toEntity(viewerId, requestId);
   }
@@ -133,7 +148,16 @@ export class AgreementsService {
       const at = new Date();
       await tx.orm.public.RentalAgreement.where({ rentalRequestId: requestId, version: latest.version }).update(role === 'renter' ? { renterAckAt: at } : { ownerAckAt: at });
       const other = role === 'renter' ? latest.ownerAckAt : latest.renterAckAt;
-      if (other) await tx.orm.public.Rental.where({ id: rental.id }).update({ status: 'AGREEMENT_CONFIRMED' });
+      if (other) {
+        await tx.orm.public.Rental.where({ id: rental.id }).update({ status: 'AGREEMENT_CONFIRMED' });
+        // Both sides hear that it is confirmed (PRD NOTIF-04).
+        const p = await this.notifications.parties(tx, requestId);
+        const title = `Agreement confirmed for ${p.itemName}`;
+        await this.notifications.notify(tx, [
+          { userId: p.renterId, type: 'agreement.confirmed', title, body: `You and ${p.shopName} agreed to version ${latest.version}. Meet as agreed for the pickup.`, link: p.link },
+          { userId: p.ownerId, type: 'agreement.confirmed', title, body: `You and ${p.renterName} agreed to version ${latest.version}. Record the handover at pickup.`, link: p.link },
+        ]);
+      }
     });
     return this.toEntity(viewerId, requestId);
   }

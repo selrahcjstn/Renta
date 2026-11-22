@@ -71,6 +71,10 @@ work without a token and use one when it is valid.
 | GET    | `/api/conversations/:id/messages` | Bearer | Messages oldest first, 30 at a time; `before=<messageId>` for older ones |
 | POST   | `/api/conversations/:id/messages` | Bearer | Send a text message (1–2,000 characters; 20 a minute per account) |
 | POST   | `/api/conversations/:id/read` | Bearer | Mark the thread read |
+| GET    | `/api/notifications` | Bearer | My notifications, newest first, 20 at a time (`before=<id>` for older), with the unread count |
+| GET    | `/api/notifications/unread` | Bearer | `{ count }` of unread notifications |
+| POST   | `/api/notifications/:id/read` | Bearer | Mark one read |
+| POST   | `/api/notifications/read-all` | Bearer | Mark all read |
 | GET    | `/api/shops/mine/items` | Bearer | All my items in every status                            |
 | POST   | `/api/shops/mine/items` | Bearer | Create an item (draft, or `status: "active"` to publish) |
 | GET/PATCH | `/api/shops/mine/items/:id` | Bearer | Read or edit one of my items                    |

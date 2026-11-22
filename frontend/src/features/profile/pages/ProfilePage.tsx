@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, CircleHelp, Heart, KeyRound, LogOut, MapPin, type LucideIcon } from 'lucide-react';
+import { ChevronRight, CircleHelp, Heart, KeyRound, LogOut, MapPin, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import googleG from '../../../assets/brand/google-g.svg';
@@ -11,6 +11,7 @@ import { AvatarEditor } from '../components/AvatarEditor';
 import { Card } from '../../../shared/ui/Card';
 import { DeactivateAccount, DetailsForm, PasswordForm } from '../components/AccountForms';
 import { OwnerShortcut } from '../components/OwnerShortcut';
+import { NotificationsShortcut } from '../../notifications/components/NotificationsShortcut';
 
 interface Row {
   icon: LucideIcon;
@@ -32,7 +33,6 @@ export function ProfilePage() {
   const comingSoon: Row[] = [
     { icon: Heart, label: 'Saved items' },
     { icon: MapPin, label: 'Location preferences', detail: location.label },
-    { icon: Bell, label: 'Notifications', detail: 'In-app' },
     { icon: CircleHelp, label: 'Help and reporting' },
   ];
 
@@ -60,6 +60,7 @@ export function ProfilePage() {
 
       <div className="mt-6 flex flex-col gap-5">
         <OwnerShortcut role={user.role} />
+        <NotificationsShortcut />
 
         <Card title="Personal details">
           <DetailsForm key={`${user.fullName}|${user.phone ?? ''}`} user={user} onSaved={setUser} />

@@ -807,6 +807,30 @@ arbitrarily skip important steps. For example, a rental cannot become
 Notifications may be delivered in-app first. Push and email
 notifications can be added based on implementation scope.
 
+**Notification rules (implemented in the MVP, in-app only):**
+
+  Event                                   Who is notified
+  --------------------------------------- ---------------------------------
+  New request                             Owner (NOTIF-01)
+  Request accepted or rejected            Renter (NOTIF-02)
+  Request cancelled                       The other side
+  New agreement version proposed          The other side
+  Agreement confirmed                     Both (NOTIF-04)
+  Handover, receipt, return, completion   The other side (NOTIF-05)
+  Return due within 24 hours              Both, once per rental (NOTIF-06)
+  Rental overdue                          Both, once per rental (NOTIF-06)
+  New message                             The recipient (NOTIF-03)
+
+-   A notification is written in the same database transaction as the
+    change it describes, and nobody is notified about their own action.
+-   Messages: while the recipient has an unread notification for a
+    thread, further messages in it add no new one.
+-   Each notification links to the rental or conversation. Users see only
+    their own; opening one marks it read, and all can be marked read at
+    once. Lists load 20 at a time; the bell refreshes every 30 seconds.
+-   Due-soon reminders are checked every 30 minutes; times in the text are
+    shown in Philippine time.
+
 ### 5.11 Reviews and reports
 
   -----------------------------------------------------------------------

@@ -117,6 +117,7 @@ async function remove() {
       await orm.ProviderLocation.where({ providerId: profile.id }).deleteAll();
       await orm.ProviderProfile.where({ id: profile.id }).deleteAll();
     }
+    await orm.Notification.where({ userId: user.id }).deleteAll();
     await orm.RefreshToken.where({ userId: user.id }).deleteAll();
     await orm.UserProfile.where({ userId: user.id }).deleteAll();
     await orm.User.where({ id: user.id }).deleteAll();

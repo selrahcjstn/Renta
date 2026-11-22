@@ -9,6 +9,7 @@ import { ButtonLink } from '../../shared/ui/Button';
 import { UserAvatar } from '../../shared/ui/UserAvatar';
 import { useAuth } from '../../features/auth/context/useAuth';
 import { useUnreadConversations } from '../../features/messages/api/messages-api';
+import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 
 interface NavItem {
   to: string;
@@ -77,6 +78,7 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
+          <NotificationBell />
           <AccountButton />
         </div>
       </header>

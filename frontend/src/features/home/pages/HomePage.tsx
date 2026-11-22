@@ -14,6 +14,7 @@ import { LocationPicker } from '../../catalog/components/LocationPicker';
 import { SearchBar } from '../../catalog/components/SearchBar';
 import { ShopCard } from '../../catalog/components/ShopCard';
 import { DiscoveryMap } from '../../explore/components/DiscoveryMap';
+import { NotificationBell } from '../../notifications/components/NotificationBell';
 import { paths, searchPath } from '../../../shared/routing/paths';
 
 const NEARBY_KM = 25;
@@ -50,6 +51,8 @@ export function HomePage() {
           <p className="text-caption text-ink-soft">{greeting()}</p>
           <h1 className="text-h3 font-bold tracking-tight">What do you need today?</h1>
         </div>
+        {/* Phones have no header, so the bell sits here; the desktop header has its own. */}
+        <NotificationBell className="md:hidden" />
       </section>
 
       <div className="mt-3 md:hidden">

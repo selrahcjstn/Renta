@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { isUniqueViolation } from '../../common/db-errors.js';
 import { toMoneyString } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { NotificationsService, conversationLink } from '../notifications/notifications.service.js';
 import type { MessagePageDto, StartConversationDto } from './dto/message.dto.js';
 import type { ConversationEntity, MessageEntity, MessagePageEntity } from './entities/conversation.entity.js';
 
@@ -26,7 +27,10 @@ const UNREAD_CAP = 100;
  */
 @Injectable()
 export class MessagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   private get db() {
     return this.prisma.db;
@@ -112,9 +116,26 @@ export class MessagesService {
       // Sending moves the thread to the top of both inboxes and counts as reading it.
       await tx.orm.public.Conversation.where({ id: conversation.id }).update({ updatedAt: created.createdAt });
       await tx.orm.public.ConversationParticipant.where({ conversationId: conversation.id, userId: viewerId }).update({ lastReadAt: created.createdAt });
+      await this.notifyRecipient(tx, conversation, viewerId, body);
       return created;
     });
     return this.toMessage(message, viewerId);
+  }
+
+  /**
+   * Tells the other participant (PRD NOTIF-03). While they have an unread notification for this
+   * thread, no new one is added, so a conversation never floods their notifications.
+   */
+  private async notifyRecipient(client: Pick<PrismaService['db'], 'orm'>, conversation: ConversationRow, senderId: string, body: string) {
+    const db = client.orm.public;
+    const shop = await db.ProviderProfile.where({ id: conversation.providerId }).first();
+    if (!shop) return;
+    const recipient = senderId === conversation.renterId ? shop.ownerId : conversation.renterId;
+    const link = conversationLink(conversation.id);
+    if (await this.notifications.exists(client, recipient, 'message.received', link, true)) return;
+    const sender = senderId === conversation.renterId ? ((await db.UserProfile.where({ userId: senderId }).first())?.fullName ?? 'A renter') : shop.name;
+    const preview = body.length > 120 ? `${body.slice(0, 119)}…` : body;
+    await this.notifications.notify(client, [{ userId: recipient, type: 'message.received', title: `New message from ${sender}`, body: preview, link }]);
   }
 
   async markRead(viewerId: string, id: string): Promise<void> {

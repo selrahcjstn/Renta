@@ -31,6 +31,7 @@ export async function deleteUsersByEmail(emails: string[]) {
     }
     await db.orm.public.RentalRequestEvent.where({ actorId: user.id }).deleteAll();
     await db.orm.public.RentalAgreement.where({ proposedById: user.id }).update({ proposedById: null });
+    await db.orm.public.Notification.where({ userId: user.id }).deleteAll();
     await db.orm.public.RefreshToken.where({ userId: user.id }).deleteAll();
     await db.orm.public.UserProfile.where({ userId: user.id }).deleteAll();
     await db.orm.public.User.where({ id: user.id }).deleteAll();

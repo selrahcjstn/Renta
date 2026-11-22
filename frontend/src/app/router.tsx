@@ -52,6 +52,7 @@ const app: RouteObject = {
         { path: 'messages', lazy: page(() => import('../features/messages/pages/MessagesPage'), 'MessagesPage') },
         { path: 'messages/new', lazy: page(() => import('../features/messages/pages/StartConversationPage'), 'StartConversationPage') },
         { path: 'messages/:id', lazy: page(() => import('../features/messages/pages/ConversationPage'), 'ConversationPage') },
+        { path: 'notifications', lazy: page(() => import('../features/notifications/pages/NotificationsPage'), 'NotificationsPage') },
         { path: 'rentals', lazy: page(() => import('../features/rentals/pages/RentalsPage'), 'RentalsPage') },
         { path: 'rentals/:id', lazy: page(() => import('../features/rentals/pages/RentalDetailPage'), 'RentalDetailPage') },
         { path: 'profile', lazy: page(() => import('../features/profile/pages/ProfilePage'), 'ProfilePage') },

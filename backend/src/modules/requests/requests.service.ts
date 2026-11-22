@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { estimate, type RateUnit } from '../../common/rental.js';
 import { toMoneyString } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AgreementsService, OPEN_RENTAL_STATUSES } from './agreements.service.js';
 import { assertPeriodFree } from './availability.js';
 import { CLOSED_RENTAL_STATUSES, RentalsService } from './rentals.service.js';
@@ -42,6 +43,7 @@ export class RequestsService {
     private readonly prisma: PrismaService,
     private readonly agreements: AgreementsService,
     private readonly rentals: RentalsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private get db() {
@@ -85,6 +87,10 @@ export class RequestsService {
         status: 'PENDING',
       });
       await db.RentalRequestEvent.create({ rentalRequestId: request.id, status: 'PENDING', actorId: renterId });
+      const p = await this.notifications.parties(tx, request.id);
+      await this.notifications.notify(tx, [
+        { userId: p.ownerId, type: 'request.created', title: `New request for ${p.itemName}`, body: `${p.renterName} wants to rent it. Accept or reject the request.`, link: p.link },
+      ]);
       return request.id;
     });
     return this.get(renterId, id);
@@ -149,6 +155,18 @@ export class RequestsService {
       // Accepting drafts the agreement (PRD AGR-01); cancelling ends the rental with the request.
       if (next === 'ACCEPTED') await this.agreements.ensureDraft(tx, request.id);
       if (next === 'CANCELLED' && rental) await db.Rental.where({ id: rental.id }).update({ status: 'CANCELLED' });
+
+      // Tell the other side (PRD NOTIF-02, NOTIF-05).
+      const p = await this.notifications.parties(tx, request.id);
+      const other = role === 'owner' ? p.renterId : p.ownerId;
+      const who = role === 'owner' ? p.shopName : p.renterName;
+      const message = {
+        ACCEPTED: { type: 'request.accepted' as const, title: `${p.shopName} accepted your request`, body: `Review the agreement for ${p.itemName} and agree to it.` },
+        REJECTED: { type: 'request.rejected' as const, title: `${p.shopName} could not take your request`, body: `Your request for ${p.itemName} was rejected. Try other dates or a similar item nearby.` },
+        CANCELLED: { type: 'request.cancelled' as const, title: `${who} cancelled the request`, body: `The request for ${p.itemName} is cancelled and the dates are free again.` },
+        PENDING: null,
+      }[next];
+      if (message) await this.notifications.notify(tx, [{ userId: other, ...message, link: p.link }]);
     });
     return this.get(viewerId, id);
   }
