@@ -12,6 +12,8 @@ NestJS 12 + Prisma 8 + PostgreSQL. Global prefix `/api`; Swagger at `/api/docs` 
 - `prisma/seed-demo.ts` — optional development content: four demo shops in Bulacan with eight items
   (`npm run seed:demo`; remove with `npm run seed:demo -- --remove`). The demo owners use
   `@renta.test` emails and random passwords, so nobody can sign in as them. Never run it in production.
+- `prisma/make-admin.ts` — admin account setup. There is no admin sign-up: make an existing account an
+  admin with `npm run admin:grant -- someone@example.com` (undo with `-- someone@example.com --revoke`).
 - `src/config/` — environment validation; the app refuses to start without required variables.
 - `src/common/` — the error filter (`{ statusCode, message, errors[] }`), database error mapping, `@Public()`.
 - `src/prisma/` — the shared database client and `PrismaService`. `contract.json` / `contract.d.ts` are generated.
@@ -20,7 +22,8 @@ NestJS 12 + Prisma 8 + PostgreSQL. Global prefix `/api`; Swagger at `/api/docs` 
 ## Endpoints so far
 
 Every route needs `Authorization: Bearer <access token>` unless marked Public. Optional routes
-work without a token and use one when it is valid.
+work without a token and use one when it is valid. Admin routes also need an admin account
+(403 otherwise), and every change they make is written to the audit log.
 
 | Method | Path                  | Access | Purpose                                                   |
 | ------ | --------------------- | ------ | --------------------------------------------------------- |
@@ -80,6 +83,14 @@ work without a token and use one when it is valid.
 | GET    | `/api/shops/:id/reviews` | Public | A shop's reviews, newest first, 10 at a time, with its rating |
 | POST   | `/api/reports` | Bearer | Report an `item`, `provider`, `user`, `message` or `rental` (10 an hour per account) |
 | GET    | `/api/reports/mine` | Bearer | Reports I sent, with their status |
+| GET    | `/api/admin/summary` | Admin | Counts of accounts, shops, listings, rentals, open reports; latest actions |
+| GET    | `/api/admin/users`, `/shops`, `/items`, `/reviews`, `/reports`, `/rentals` | Admin | Search (`q`), filter (`status`) and page (`page`, 25 a page) |
+| POST   | `/api/admin/users/:id/suspend`, `/reactivate` | Admin | Suspend an account (signed out at once, its shops suspended) or reactivate it |
+| POST   | `/api/admin/shops/:id/suspend`, `/reactivate` | Admin | Suspend or reactivate a shop; the owner is told |
+| POST   | `/api/admin/items/:id/hide`, `/restore` | Admin | Hide a listing, or restore it as a draft; the owner is told |
+| POST   | `/api/admin/reviews/:id/hide`, `/restore` | Admin | Hide a review from the shop page and its rating, or show it again |
+| PATCH  | `/api/admin/reports/:id` | Admin | `reviewing`, `resolved` or `dismissed`; closing tells the reporter |
+| GET    | `/api/admin/audit` | Admin | Every admin action, newest first |
 | GET    | `/api/shops/mine/items` | Bearer | All my items in every status                            |
 | POST   | `/api/shops/mine/items` | Bearer | Create an item (draft, or `status: "active"` to publish) |
 | GET/PATCH | `/api/shops/mine/items/:id` | Bearer | Read or edit one of my items                    |

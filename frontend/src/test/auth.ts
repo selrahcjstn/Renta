@@ -25,14 +25,14 @@ export function httpError(status: number, message: string, errors: string[] = []
 
 /**
  * Decides what the session restore on page load returns: a signed-in user, or a 401 (signed out).
- * The restore is the only call made through `authClient`.
+ * The restore is the only call made through `authClient`. Pass a user to sign in as someone else.
  */
-export function mockSessionRestore(signedIn: boolean) {
+export function mockSessionRestore(signedIn: boolean, user: SessionUser = TEST_USER) {
   tokenStore.set(null);
   return vi
     .spyOn(authClient, 'post')
     .mockImplementation(async () => {
-      if (signedIn) return { data: TEST_SESSION };
+      if (signedIn) return { data: { ...TEST_SESSION, user } };
       throw httpError(401, 'Your session has ended. Please sign in again.');
     });
 }

@@ -1,4 +1,4 @@
-import { CalendarClock, Compass, House, MessageCircle, Store, UserRound, type LucideIcon } from 'lucide-react';
+import { CalendarClock, Compass, House, MessageCircle, ShieldCheck, Store, UserRound, type LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { BrandLogo } from '../../shared/brand/BrandLogo';
@@ -35,10 +35,13 @@ export function AppLayout() {
   // Threads with unread messages, only for a signed-in user.
   const unread = useUnreadConversations(auth.status === 'authenticated');
   const items = navItems(auth.status === 'authenticated' ? (unread.data ?? 0) : 0);
-  // Owners get their shop in the desktop header; on phones it is one tap away from Profile.
+  // Owners get their shop and admins the dashboard in the desktop header; on phones both are one
+  // tap away from Profile.
+  const role = auth.status === 'authenticated' ? auth.user.role : null;
   const desktopItems = [
     ...items.filter((item) => item.to !== paths.profile),
-    ...(auth.status === 'authenticated' && auth.user.role !== 'renter' ? [{ to: paths.owner, label: 'My shop', icon: Store }] : []),
+    ...(role === 'owner' ? [{ to: paths.owner, label: 'My shop', icon: Store }] : []),
+    ...(role === 'admin' ? [{ to: paths.admin, label: 'Admin', icon: ShieldCheck }] : []),
   ];
   // Full-bleed pages (the map, a chat) manage their own height and hide the floating nav's padding.
   const fullBleed = pathname === paths.explore || pathname.startsWith(`${paths.messages}/`);

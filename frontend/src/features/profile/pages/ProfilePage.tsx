@@ -11,6 +11,7 @@ import { AvatarEditor } from '../components/AvatarEditor';
 import { Card } from '../../../shared/ui/Card';
 import { DeactivateAccount, DetailsForm, PasswordForm } from '../components/AccountForms';
 import { OwnerShortcut } from '../components/OwnerShortcut';
+import { AdminShortcut } from '../components/AdminShortcut';
 import { NotificationsShortcut } from '../../notifications/components/NotificationsShortcut';
 
 interface Row {
@@ -59,6 +60,7 @@ export function ProfilePage() {
       </section>
 
       <div className="mt-6 flex flex-col gap-5">
+        {user.role === 'admin' && <AdminShortcut />}
         <OwnerShortcut role={user.role} />
         <NotificationsShortcut />
 

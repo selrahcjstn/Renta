@@ -74,12 +74,14 @@ export class ReviewsService {
     return this.forRental(viewerId, requestId);
   }
 
-  /** A shop's public reviews, newest first, with its rating (PRD DISC-11). */
+  /** A shop's public reviews, newest first, with its rating (PRD DISC-11). Hidden reviews are left out. */
   async forShop(shopId: string, before?: string): Promise<ShopReviewsEntity> {
     const db = this.db.orm.public;
     const shop = await db.ProviderProfile.where({ id: shopId }).first();
     if (!shop || shop.status !== 'active') throw new NotFoundException('This shop is not available.');
-    let query = db.Review.where({ providerId: shopId }).orderBy([(r) => r.createdAt.desc(), (r) => r.id.desc()]);
+    let query = db.Review.where({ providerId: shopId })
+      .where((r) => r.hiddenAt.isNull())
+      .orderBy([(r) => r.createdAt.desc(), (r) => r.id.desc()]);
     if (before) {
       const anchor = await db.Review.where({ id: before, providerId: shopId }).first();
       if (anchor) query = query.cursor({ createdAt: anchor.createdAt, id: anchor.id });

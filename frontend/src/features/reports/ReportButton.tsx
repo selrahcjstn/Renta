@@ -15,7 +15,7 @@ import { useAuth } from '../auth/context/useAuth';
 export type ReportTarget = 'item' | 'provider' | 'user' | 'message' | 'rental';
 
 /** Reasons, as the API names them, in plain words. */
-const REASONS = [
+export const REASONS = [
   { value: 'scam', label: 'Scam or fraud' },
   { value: 'misleading', label: 'Misleading or wrong information' },
   { value: 'unsafe', label: 'Unsafe or illegal item' },

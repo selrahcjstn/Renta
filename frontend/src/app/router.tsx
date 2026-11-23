@@ -12,6 +12,7 @@ import { AppLayout } from './layout/AppLayout';
  *   - auth: sign in / sign up, only for signed-out visitors (GuestOnly)
  *   - app (/app/...): the marketplace inside AppLayout. Browsing is public; requests, messages,
  *     rentals, the profile and the owner area need a signed-in user (RequireAuth).
+ *   - admin (/admin/...): the admin dashboard in its own layout, for admins only.
  *
  * Every page is lazy-loaded, so each one ships as its own chunk and the landing page stays light.
  * URLs live in shared/routing/paths.ts; keep both files in step.
@@ -67,10 +68,31 @@ const app: RouteObject = {
   ],
 };
 
+const admin: RouteObject = {
+  path: 'admin',
+  element: <RequireAuth />,
+  children: [
+    {
+      lazy: page(() => import('../features/admin/layout/AdminLayout'), 'AdminLayout'),
+      children: [
+        { index: true, lazy: page(() => import('../features/admin/pages/AdminOverviewPage'), 'AdminOverviewPage') },
+        { path: 'reports', lazy: page(() => import('../features/admin/pages/AdminReportsPage'), 'AdminReportsPage') },
+        { path: 'users', lazy: page(() => import('../features/admin/pages/AdminDirectoryPages'), 'AdminUsersPage') },
+        { path: 'shops', lazy: page(() => import('../features/admin/pages/AdminDirectoryPages'), 'AdminShopsPage') },
+        { path: 'listings', lazy: page(() => import('../features/admin/pages/AdminDirectoryPages'), 'AdminListingsPage') },
+        { path: 'reviews', lazy: page(() => import('../features/admin/pages/AdminDirectoryPages'), 'AdminReviewsPage') },
+        { path: 'rentals', lazy: page(() => import('../features/admin/pages/AdminDirectoryPages'), 'AdminRentalsPage') },
+        { path: 'audit', lazy: page(() => import('../features/admin/pages/AdminAuditPage'), 'AdminAuditPage') },
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+  ],
+};
+
 export const routes: RouteObject[] = [
   {
     path: '/',
     HydrateFallback: PageLoader,
-    children: [...marketing, auth, app, { path: '*', element: <NotFoundPage /> }],
+    children: [...marketing, auth, app, admin, { path: '*', element: <NotFoundPage /> }],
   },
 ];

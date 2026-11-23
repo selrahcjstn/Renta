@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { JwtAuthGuard } from './common/jwt-auth.guard.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { DiscoveryModule } from './modules/discovery/discovery.module.js';
@@ -19,7 +20,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 
 /** Every route needs a valid access token unless it is marked @Public() or @OptionalAuth(). */
 @Module({
-  imports: [ScheduleModule.forRoot(), PrismaModule, StorageModule, HealthModule, UsersModule, AuthModule, CategoriesModule, ShopsModule, ItemsModule, DiscoveryModule, RequestsModule, MessagesModule, NotificationsModule, ReviewsModule, ReportsModule],
+  imports: [ScheduleModule.forRoot(), PrismaModule, StorageModule, HealthModule, UsersModule, AuthModule, CategoriesModule, ShopsModule, ItemsModule, DiscoveryModule, RequestsModule, MessagesModule, NotificationsModule, ReviewsModule, ReportsModule, AdminModule],
   providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
 export class AppModule {}

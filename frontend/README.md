@@ -37,9 +37,13 @@ Never type a path string in a component, use `paths.*` or `searchPath()`.
 | `/app/owner/setup`           | Open your shop (4 steps)     | app, sign-in required |
 | `/app/owner/shop`            | Edit shop                    | app, sign-in required |
 | `/app/owner/items/new`, `/app/owner/items/:id` | Listing editor with preview | app, sign-in required |
+| `/admin`                     | Admin overview               | admin     |
+| `/admin/reports`, `/admin/users`, `/admin/shops`, `/admin/listings`, `/admin/reviews`, `/admin/rentals`, `/admin/audit` | Moderation queue, tables and audit log (`?q=&status=&page=`) | admin |
 
 Every page is lazy-loaded and ships as its own chunk. App pages render inside `AppLayout`
 (desktop header, floating bottom navigation on phones); marketing pages have no app chrome.
+Admin pages render inside `AdminLayout` (a sidebar, a tab row on phones). Signed-out visitors are
+asked to sign in; signed-in users who are not admins see "page not found".
 
 ## Folders
 
@@ -135,7 +139,9 @@ counts on the dashboard. Notifications too (`features/notifications/`): the bell
 the home page on phones), the notifications page and the profile shortcut, refreshed by polling.
 Reviews (`features/reviews/`): the review form after a completed rental, shop ratings and the
 shop's Reviews tab. Reports (`features/reports/ReportButton.tsx`): on listings, shops, rentals and
-conversations. Messages are real as well
+conversations. The admin dashboard (`features/admin/`): the reports queue, accounts, shops,
+listings, reviews, rentals and the audit log, with confirmation dialogs that ask for a reason
+before suspending or hiding anything. Messages are real as well
 (`features/messages/api/messages-api.ts`): the inbox, conversations and the unread badge, refreshed
 by polling. "Message" buttons link to `/app/messages/new?item=…` (or `shop=` / `request=`), which
 signs the user in first if needed and then opens the thread. Search sends the selected

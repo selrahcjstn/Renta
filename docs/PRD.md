@@ -868,10 +868,11 @@ notifications can be added based on implementation scope.
 -   Only the renter of a completed rental can review the shop, once per
     rental (a unique index on `reviews.rental_id`), with a rating from 1
     to 5 and an optional comment of up to 1,000 characters. Reviews
-    cannot be edited; moderation comes with the admin dashboard (5.12).
+    cannot be edited. Admins can hide a review (5.12); a hidden review
+    leaves the shop page and its rating, and the author is not told.
 -   Reviews are public on the shop page and show the author as first name
     and last initial ("Ana R."). The owner is notified.
--   A shop's rating is the average of its reviews to one decimal, shown on
+-   A shop's rating is the average of its visible reviews to one decimal, shown on
     shop cards, the shop page and item pages only once it has a review
     (design.md 10.7).
 
@@ -890,7 +891,9 @@ notifications can be added based on implementation scope.
 -   One open report per reporter and target; the reported side is not
     told. Each account can send up to 10 reports an hour
     (`REPORT_RATE_LIMIT`). Users can see their own reports and their
-    status. Admins review and act on reports in 5.12.
+    status. Admins review and act on reports in 5.12; when a report is
+    resolved or dismissed the reporter is notified, without being told
+    what was done.
 
 ### 5.12 Admin dashboard
 
@@ -926,6 +929,41 @@ notifications can be added based on implementation scope.
                           are recorded in an      
                           audit log.              
   -----------------------------------------------------------------------
+
+**Admin rules (implemented in the MVP):**
+
+-   Admin account setup: there is no admin sign-up. Someone with database
+    access makes an existing, active account an admin with
+    `npm run admin:grant -- <email>` (and `--revoke` to undo). Admin
+    routes answer 403 for everyone else; the web dashboard at `/admin`
+    shows "page not found" to signed-in users who are not admins.
+-   Nothing is deleted. Accounts and shops are suspended, listings and
+    reviews hidden, and every step can be undone. Suspending or hiding
+    needs a reason (3–500 characters); undoing takes an optional note.
+-   Suspending an account signs it out at once (its sessions are revoked
+    and every request is refused) and also suspends its active or paused
+    shops. Reactivating the account does not reopen its shops; an admin
+    reactivates each shop separately, and only once the owner's account
+    is active. Admins cannot suspend themselves or another admin.
+-   Suspending a shop hides it and its listings from renters; the owner
+    is notified with the reason. Reactivating sets it back to active.
+-   Hiding a listing hides it from renters and locks it for the owner,
+    who is notified with the reason. Restoring makes it a draft, so
+    nothing becomes public again until the owner publishes it.
+-   Reports move from open to under review, then to resolved or
+    dismissed. Closed reports cannot be reopened. The queue shows open
+    work by default, newest first, with what was reported (admins may
+    read a reported message, business rule 13), how many open reports
+    the same target has, and the action it may need: hide the listing,
+    suspend the shop, or suspend the person (for a message, its sender).
+-   Rental records are visible to admins read-only, for support
+    (ADMIN-07).
+-   Every admin change writes an audit entry in the same transaction:
+    the admin, the action, the target and the reason or note. Audit
+    entries cannot be edited. Rental requests and agreements already in
+    progress are left as they are when an account or shop is suspended.
+-   Admin tables are searched (every word must match), filtered by status
+    and paged 25 at a time.
 
 ------------------------------------------------------------------------
 

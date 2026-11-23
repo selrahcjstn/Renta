@@ -6,6 +6,7 @@
  *   /welcome          onboarding
  *   /signin /signup   authentication
  *   /app/...          the marketplace app
+ *   /admin/...        the admin dashboard
  */
 const APP = '/app';
 
@@ -37,6 +38,16 @@ export const paths = {
   editShop: `${APP}/owner/shop`,
   newListing: `${APP}/owner/items/new`,
   editListing: (id: string) => `${APP}/owner/items/${encodeURIComponent(id)}`,
+
+  /** Admin dashboard (admins only). */
+  admin: '/admin',
+  adminReports: '/admin/reports',
+  adminUsers: '/admin/users',
+  adminShops: '/admin/shops',
+  adminListings: '/admin/listings',
+  adminReviews: '/admin/reviews',
+  adminRentals: '/admin/rentals',
+  adminAudit: '/admin/audit',
 } as const;
 
 /** `paths.search` with query parameters, skipping empty ones. */

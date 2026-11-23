@@ -359,6 +359,8 @@ model Review {
   authorId   Uuid            @map("author_id")
   rating     Int
   comment    String?
+  /// Set when an admin hides the review (PRD REP-05); hidden reviews leave the shop page and its rating.
+  hiddenAt   DateTime?       @map("hidden_at")
   createdAt  DateTime        @default(now()) @map("created_at")
   rental     Rental          @relation(fields: [rentalId], references: [id])
   provider   ProviderProfile @relation(fields: [providerId], references: [id])
