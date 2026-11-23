@@ -13,6 +13,7 @@ const ACTIONS: Record<string, string> = {
   'report.reviewing': 'Started reviewing report',
   'report.resolved': 'Resolved report',
   'report.dismissed': 'Dismissed report',
+  'request.cancel': 'Cancelled request',
 };
 
 export const actionText = (action: string) => ACTIONS[action] ?? action;

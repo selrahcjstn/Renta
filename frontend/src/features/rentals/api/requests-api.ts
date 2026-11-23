@@ -20,7 +20,8 @@ export interface RentalRequest {
   shop: { id: string; name: string; logoUrl: string | null; area: string };
   renter: { id: string; fullName: string; avatarUrl: string | null };
   estimate: { units: number; total: string };
-  events: { status: RequestStatus; at: string; by: 'renter' | 'owner' }[];
+  /** `renta`: an admin, for example a request cancelled when an account or shop was suspended. */
+  events: { status: RequestStatus; at: string; by: 'renter' | 'owner' | 'renta' }[];
   createdAt: string;
   updatedAt: string;
 }

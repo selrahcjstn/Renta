@@ -191,4 +191,58 @@ describe('Admin dashboard (e2e)', () => {
     const rentals = (await get(admin, 'admin/rentals', { q: 'projector', status: 'COMPLETED' }).expect(200)).body.results as { id: string }[];
     expect(rentals.find((r) => r.id === id)).toMatchObject({ state: 'COMPLETED', itemName: 'Projector', renter: { email: renter.email }, shop: { id: shopId } });
   });
+
+  describe('suspensions and open requests', () => {
+    let shop2: string;
+    let item2: string;
+    let owner2: TestAccount;
+    let renter2: TestAccount;
+    const request = async (fromDays: number) => (await post(renter2, 'rental-requests', { itemId: item2, startsAt: at(fromDays), endsAt: at(fromDays + 1) }).expect(201)).body.id as string;
+    const status = async (account: TestAccount, id: string) => (await get(account, `rental-requests/${id}`).expect(200)).body as { status: string; rentalStatus: string | null; events: { status: string; by: string }[] };
+
+    beforeAll(async () => {
+      owner2 = await signUp(app, 'Nora Second');
+      renter2 = await signUp(app, 'Leo Renter');
+      emails.push(owner2.email, renter2.email);
+      shop2 = (await post(owner2, 'shops', { ...SHOP_BODY, name: 'Second Test Rentals' }).expect(201)).body.id;
+      const category = await sharedCategory();
+      item2 = (await post(owner2, 'shops/mine/items', { name: 'Tripod', description: 'A tripod for the suspension tests.', categoryId: category.id, rentalRate: '200', rateUnit: 'day', status: 'active' }).expect(201)).body.id;
+    });
+
+    it("cancels a suspended shop's open requests and tells the renter, but keeps rentals with the item out", async () => {
+      // One pending request per item at a time, so each is accepted before the next is sent.
+      const out = await request(26);
+      await post(owner2, `rental-requests/${out}/accept`).expect(200);
+      for (const account of [renter2, owner2]) await post(account, `rental-requests/${out}/agreement/acknowledge`, { version: 1 }).expect(200);
+      await post(owner2, `rental-requests/${out}/rental/handover`).expect(200);
+      const accepted = await request(23);
+      await post(owner2, `rental-requests/${accepted}/accept`).expect(200);
+      const pending = await request(20);
+
+      await post(admin, `admin/shops/${shop2}/suspend`, { note: 'Fake shop.' }).expect(200);
+
+      const cancelled = await status(renter2, pending);
+      expect(cancelled.status).toBe('CANCELLED');
+      expect(cancelled.events.at(-1)).toMatchObject({ status: 'CANCELLED', by: 'renta' });
+      expect(await status(renter2, accepted)).toMatchObject({ status: 'CANCELLED', rentalStatus: 'CANCELLED' });
+      expect(await status(renter2, out)).toMatchObject({ status: 'ACCEPTED', rentalStatus: 'ITEM_RELEASED' });
+      const notes = (await get(renter2, 'notifications').expect(200)).body.notifications as { type: string; title: string }[];
+      expect(notes.filter((n) => n.type === 'request.cancelled' && n.title === 'Your request for Tripod was cancelled')).toHaveLength(2);
+      const log = (await get(admin, 'admin/audit').expect(200)).body.results as { action: string; targetId: string; targetLabel: string }[];
+      expect(log.find((a) => a.action === 'request.cancel' && a.targetId === pending)?.targetLabel).toBe('Rental of Tripod by Leo Renter');
+
+      // Finish the rental that was out, so the next test starts clean.
+      await post(admin, `admin/shops/${shop2}/reactivate`).expect(200);
+      await post(owner2, `rental-requests/${out}/rental/return`).expect(200);
+    });
+
+    it("cancels a suspended renter's open requests and tells the owner", async () => {
+      const pending = await request(40);
+      const renterId = (await get(admin, 'admin/users', { q: renter2.email }).expect(200)).body.results[0].id as string;
+      await post(admin, `admin/users/${renterId}/suspend`, { note: 'Scam reports.' }).expect(200);
+      expect((await status(owner2, pending)).status).toBe('CANCELLED');
+      const notes = (await get(owner2, 'notifications').expect(200)).body.notifications as { type: string; title: string }[];
+      expect(notes.some((n) => n.type === 'request.cancelled' && n.title === 'A request for Tripod was cancelled')).toBe(true);
+    });
+  });
 });

@@ -24,7 +24,7 @@ export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
 export interface AuditEntry {
   id: string;
   action: string;
-  targetType: 'user' | 'provider' | 'item' | 'review' | 'report';
+  targetType: 'user' | 'provider' | 'item' | 'review' | 'report' | 'rental';
   targetId: string;
   targetLabel: string;
   note: string | null;

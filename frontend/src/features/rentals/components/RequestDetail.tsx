@@ -163,7 +163,7 @@ function RequestView({ request }: { request: RentalRequest }) {
                     <div className="min-w-0 pt-0.5">
                       <p className="font-semibold">{EVENT_TITLE[event.status]}</p>
                       <p className="tabular text-caption text-ink-soft">
-                        {formatDateTime(event.at)} · by {event.by === request.role ? 'you' : event.by === 'owner' ? request.shop.name : request.renter.fullName}
+                        {formatDateTime(event.at)} · by {event.by === request.role ? 'you' : event.by === 'renta' ? 'Renta' : event.by === 'owner' ? request.shop.name : request.renter.fullName}
                       </p>
                     </div>
                   </li>

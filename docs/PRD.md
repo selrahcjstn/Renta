@@ -982,8 +982,14 @@ notifications can be added based on implementation scope.
     (ADMIN-07).
 -   Every admin change writes an audit entry in the same transaction:
     the admin, the action, the target and the reason or note. Audit
-    entries cannot be edited. Rental requests and agreements already in
-    progress are left as they are when an account or shop is suspended.
+    entries cannot be edited.
+-   Suspending a shop cancels its open rental requests (pending, or
+    accepted with the item not handed over yet); suspending an account
+    cancels the requests it sent and those of its shops. Each
+    cancellation shows "by Renta" in the request's history, is audited,
+    and notifies the other side without giving the reason. Rentals with
+    the item already handed over stay open so the return can still be
+    recorded.
 -   Admin tables are searched (every word must match), filtered by status
     and paged 25 at a time.
 

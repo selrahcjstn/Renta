@@ -18,7 +18,7 @@ export class ShopRef {
 export class AuditEntryEntity {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ example: 'item.hide' }) action: string;
-  @ApiProperty({ enum: ['user', 'provider', 'item', 'review', 'report'] }) targetType: string;
+  @ApiProperty({ enum: ['user', 'provider', 'item', 'review', 'report', 'rental'] }) targetType: string;
   @ApiProperty({ format: 'uuid' }) targetId: string;
   @ApiProperty({ description: 'What the target is called now, or "(removed)"' }) targetLabel: string;
   @ApiProperty({ nullable: true, type: String }) note: string | null;

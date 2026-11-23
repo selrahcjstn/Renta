@@ -254,7 +254,7 @@ export class RequestsService {
         events: events
           .filter((e) => e.rentalRequestId === row.id)
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-          .map((e) => ({ status: e.status, at: e.createdAt, by: e.actorId === row.renterId ? 'renter' : 'owner' })),
+          .map((e) => ({ status: e.status, at: e.createdAt, by: e.actorId === row.renterId ? 'renter' : e.actorId === shop.ownerId ? 'owner' : 'renta' })),
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       });

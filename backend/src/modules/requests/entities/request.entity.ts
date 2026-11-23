@@ -28,7 +28,7 @@ export class RequestRenterEntity {
 export class RequestEventEntity {
   @ApiProperty({ enum: REQUEST_STATUSES }) status: string;
   @ApiProperty() at: Date;
-  @ApiProperty({ enum: ['renter', 'owner'] }) by: 'renter' | 'owner';
+  @ApiProperty({ enum: ['renter', 'owner', 'renta'], description: 'renta: an admin, e.g. a request cancelled when an account or shop was suspended' }) by: 'renter' | 'owner' | 'renta';
 }
 
 export class EstimateEntity {

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { toMoneyString, type MoneyInput } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { OPEN_RENTAL_STATUSES } from '../requests/agreements.service.js';
 import { excerpt, matches, newestFirst, paginate } from './admin-search.js';
 import type { AuditQueryDto, ItemQueryDto, RentalQueryDto, ReportQueryDto, ReviewQueryDto, ShopQueryDto, UserQueryDto } from './dto/admin.dto.js';
 import type {
@@ -20,7 +21,7 @@ import type {
 } from './entities/admin.entity.js';
 
 type Client = Pick<PrismaService['db'], 'orm'>;
-type AuditTarget = 'user' | 'provider' | 'item' | 'review' | 'report';
+type AuditTarget = 'user' | 'provider' | 'item' | 'review' | 'report' | 'rental';
 
 const OPEN_REPORTS = ['open', 'reviewing'];
 const OUT_NOW = ['ITEM_RELEASED', 'ONGOING', 'RETURN_PENDING', 'OVERDUE'];
@@ -154,7 +155,9 @@ export class AdminService {
       for (const shop of await db.ProviderProfile.where({ ownerId: id }).where((s) => s.status.in(['active', 'paused'])).all()) {
         await db.ProviderProfile.where({ id: shop.id }).update({ status: 'suspended' });
         await this.log(tx, adminId, 'shop.suspend', 'provider', shop.id, `With the owner's account: ${note}`);
+        await this.cancelOpenRequests(tx, adminId, { shopId: shop.id });
       }
+      await this.cancelOpenRequests(tx, adminId, { renterId: id });
     });
     return this.user(id);
   }
@@ -182,6 +185,7 @@ export class AdminService {
       if (!['active', 'paused'].includes(shop.status)) throw new ConflictException(`This shop is already ${shop.status}.`);
       await db.ProviderProfile.where({ id }).update({ status: 'suspended' });
       await this.log(tx, adminId, 'shop.suspend', 'provider', id, note);
+      await this.cancelOpenRequests(tx, adminId, { shopId: id });
       await this.notifications.notify(tx, [
         { userId: shop.ownerId, type: 'shop.suspended', title: `${shop.name} was suspended`, body: `Renters can't see your shop or its listings. Reason: ${note}` },
       ]);
@@ -301,6 +305,38 @@ export class AdminService {
     });
     const row = await this.db.orm.public.Report.where({ id }).first();
     return (await this.reportEntities([row!]))[0]!;
+  }
+
+  /**
+   * Cancels the open requests of a suspended renter or shop: pending or accepted, with the item
+   * not handed over yet. The other side is told, without the reason. Rentals with the item out stay
+   * open so its return can still be recorded.
+   */
+  private async cancelOpenRequests(client: Client, adminId: string, whose: { renterId: string } | { shopId: string }) {
+    const db = client.orm.public;
+    let query = db.RentalRequest.where((r) => r.status.in(['PENDING', 'ACCEPTED']));
+    if ('renterId' in whose) {
+      query = query.where({ renterId: whose.renterId });
+    } else {
+      const items = await db.Item.where({ providerId: whose.shopId }).select('id').all();
+      if (items.length === 0) return;
+      query = query.where((r) => r.itemId.in(items.map((i) => i.id)));
+    }
+    for (const request of await query.forUpdate().all()) {
+      const rental = await db.Rental.where({ rentalRequestId: request.id }).first();
+      if (rental && !OPEN_RENTAL_STATUSES.includes(rental.status)) continue;
+      await db.RentalRequest.where({ id: request.id }).update({ status: 'CANCELLED' });
+      await db.RentalRequestEvent.create({ rentalRequestId: request.id, status: 'CANCELLED', actorId: adminId });
+      if (rental) await db.Rental.where({ id: rental.id }).update({ status: 'CANCELLED' });
+      const p = await this.notifications.parties(client, request.id);
+      const renterGone = 'renterId' in whose;
+      await this.notifications.notify(client, [
+        renterGone
+          ? { userId: p.ownerId, type: 'request.cancelled', title: `A request for ${p.itemName} was cancelled`, body: "The renter's account is no longer active, so Renta cancelled the request. The dates are free again.", link: p.link }
+          : { userId: p.renterId, type: 'request.cancelled', title: `Your request for ${p.itemName} was cancelled`, body: `${p.shopName} is no longer available on Renta, so the request was cancelled.`, link: p.link },
+      ]);
+      await this.log(client, adminId, 'request.cancel', 'rental', request.id, renterGone ? 'The renter was suspended.' : `${p.shopName} was suspended.`);
+    }
   }
 
   // ---- Building rows --------------------------------------------------------------------------
@@ -496,6 +532,7 @@ export class AdminService {
       ofType('review').length ? db.Review.where((r) => r.id.in(ofType('review'))).all() : [],
     ]);
     const reviewShops = await this.shopRefs(reviews.map((r) => r.providerId));
+    const rentals = new Map((await this.rentalEntities(ofType('rental').length ? await db.RentalRequest.where((r) => r.id.in(ofType('rental'))).all() : [])).map((r) => [r.id, `Rental of ${r.itemName} by ${r.renter.fullName}`]));
     const reports = ofType('report').length ? await db.Report.where((r) => r.id.in(ofType('report'))).all() : [];
     const reported = new Map<string, string>();
     for (const report of reports) reported.set(report.id, `Report on ${(await this.describe(report.targetType, report.targetId)).target.label}`);
@@ -507,6 +544,7 @@ export class AdminService {
         const review = reviews.find((r) => r.id === id);
         return review ? `${review.rating}-star review of ${reviewShops.get(review.providerId)?.name ?? REMOVED}` : REMOVED;
       }
+      if (type === 'rental') return rentals.get(id) ?? REMOVED;
       return reported.get(id) ?? REMOVED;
     };
     return rows.map((r) => ({
