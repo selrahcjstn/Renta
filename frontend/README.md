@@ -22,6 +22,8 @@ Never type a path string in a component, use `paths.*` or `searchPath()`.
 | `/`                          | Landing page                 | marketing |
 | `/welcome`                   | Onboarding                   | marketing |
 | `/signin`, `/signup`         | Sign in / create account     | auth (signed-out only) |
+| `/forgot-password`           | Ask for a password reset link | auth (signed-out only) |
+| `/reset-password#token=…`    | Choose a new password (from the email) | public |
 | `/app`                       | Home / discovery             | app       |
 | `/app/explore`               | Map with list view           | app       |
 | `/app/search`                | Search results (`?q=&category=&sort=&available=`) | app |
@@ -93,6 +95,9 @@ Business rules stay out of components: they live in plain modules next to the fe
   Every request that fails at the same moment waits for the same refresh (`shared/api/refresh.ts`),
   because the server treats a reused refresh token as theft and ends the whole session.
 - After signing in the user returns to the page they asked for (`routes/redirect.ts`, in-app paths only).
+- Password reset: "Forgot password?" on sign-in opens `/forgot-password`, which sends the link. The
+  emailed link opens `/reset-password#token=…`; the page takes the token from the fragment, removes
+  it from the address bar, and after saving sends the user to sign in with a confirmation message.
 
 ### Sign in with Google
 

@@ -23,6 +23,16 @@ export async function logout(): Promise<void> {
   await api.post('/auth/logout');
 }
 
+/** Asks for a reset link. The answer is the same whether or not the email has an account. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await api.post('/auth/password/forgot', { email });
+}
+
+/** Sets a new password with the token from the emailed link. Signs out every device. */
+export async function resetPassword(token: string, password: string): Promise<void> {
+  await api.post('/auth/password/reset', { token, password });
+}
+
 /** Whether the server has Google sign-in configured. */
 export function useAuthConfig() {
   return useQuery({

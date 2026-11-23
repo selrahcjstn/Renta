@@ -4,7 +4,7 @@
  *
  *   /                 marketing landing page (public)
  *   /welcome          onboarding
- *   /signin /signup   authentication
+ *   /signin /signup   authentication (and /forgot-password, /reset-password)
  *   /app/...          the marketplace app
  *   /admin/...        the admin dashboard
  */
@@ -15,6 +15,9 @@ export const paths = {
   welcome: '/welcome',
   signIn: '/signin',
   signUp: '/signup',
+  forgotPassword: '/forgot-password',
+  /** Opened from the reset email, with the token in the fragment: /reset-password#token=… */
+  resetPassword: '/reset-password',
 
   home: APP,
   explore: `${APP}/explore`,

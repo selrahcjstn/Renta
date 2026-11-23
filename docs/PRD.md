@@ -251,6 +251,28 @@ Priority definitions:
                           control.                
   -----------------------------------------------------------------------
 
+**Password reset rules (implemented in the MVP, AUTH-03):**
+
+-   "Forgot password?" on the sign-in page asks for an email. The answer
+    is always the same ("If an account uses that email, we sent it a
+    link…"), so it never reveals whether an email has an account.
+    Unknown, suspended and deactivated accounts get no email.
+-   The email links to `/reset-password#token=…`. The token is 32 random
+    bytes; only its SHA-256 hash is stored (`password_reset_tokens`). It
+    sits in the fragment, so it never reaches a server log, and the page
+    removes it from the address bar on arrival.
+-   A link works once and expires after 30 minutes. Asking again makes
+    earlier links unusable. Each account gets at most one email a minute
+    and five an hour; the request is also rate limited per IP and email
+    like sign-in.
+-   Setting a new password (same rules as sign-up) signs the account out
+    on every device and sends a "your password was changed" email. The
+    user then signs in with the new password. A Google-only account can
+    use the same flow to set its first password.
+-   Emails are sent over SMTP (`SMTP_URL`, any provider), required in
+    production. In development without `SMTP_URL`, the API writes the
+    email, link included, to its log instead.
+
 ### 5.2 Provider / shop management
 
   -----------------------------------------------------------------------

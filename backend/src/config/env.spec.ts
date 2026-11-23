@@ -7,6 +7,9 @@ const valid = {
   JWT_REFRESH_SECRET: 'b'.repeat(32),
 };
 
+/** Production needs an SMTP connection. */
+const production = { ...valid, NODE_ENV: 'production', SMTP_URL: 'smtp://localhost:25' };
+
 describe('loadEnv', () => {
   it('returns typed settings with defaults', () => {
     expect(loadEnv(valid)).toMatchObject({
@@ -36,6 +39,14 @@ describe('loadEnv', () => {
       expect(() => loadEnv({ ...valid, JWT_REFRESH_TTL: ttl })).toThrow('JWT_REFRESH_TTL');
     },
   );
+
+  it('needs an SMTP connection in production only', () => {
+    expect(loadEnv(valid)).toMatchObject({ smtpUrl: null, mailFrom: 'Renta <no-reply@renta.local>' });
+    expect(() => loadEnv({ ...valid, NODE_ENV: 'production' })).toThrow('SMTP_URL is required');
+    const smtp = 'smtps://user:secret@smtp.example.com:465';
+    expect(loadEnv({ ...valid, NODE_ENV: 'production', SMTP_URL: smtp, MAIL_FROM: 'Renta <hi@example.com>' })).toMatchObject({ smtpUrl: smtp, mailFrom: 'Renta <hi@example.com>' });
+    expect(() => loadEnv({ ...valid, SMTP_URL: 'mail.example.com' })).toThrow('smtp://');
+  });
 
   it('turns Google sign-in on only when a client ID is given', () => {
     expect(loadEnv({ ...valid, GOOGLE_CLIENT_ID: '  ' }).googleClientId).toBeNull();
@@ -76,11 +87,11 @@ describe('loadEnv', () => {
 
   it('turns Swagger on outside production, off in production, and lets SWAGGER_ENABLED override', () => {
     expect(loadEnv(valid).swaggerEnabled).toBe(true);
-    expect(loadEnv({ ...valid, NODE_ENV: 'production' }).swaggerEnabled).toBe(
+    expect(loadEnv({ ...production }).swaggerEnabled).toBe(
       false,
     );
     expect(
-      loadEnv({ ...valid, NODE_ENV: 'production', SWAGGER_ENABLED: 'true' })
+      loadEnv({ ...production, SWAGGER_ENABLED: 'true' })
         .swaggerEnabled,
     ).toBe(true);
     expect(loadEnv({ ...valid, SWAGGER_ENABLED: 'false' }).swaggerEnabled).toBe(

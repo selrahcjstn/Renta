@@ -9,6 +9,7 @@ import { AuthLayout, OrDivider } from '../components/AuthLayout';
 import { FormAlert } from '../components/FormAlert';
 import { GoogleButton } from '../components/GoogleButton';
 import { useAuth } from '../context/useAuth';
+import type { SignInNotice } from '../routes/redirect';
 import { validateSignIn, type FieldErrors } from '../validation';
 
 export function SignInPage() {
@@ -19,6 +20,7 @@ export function SignInPage() {
   const [errors, setErrors] = useState<FieldErrors<'email' | 'password'>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const notice = (location.state as SignInNotice | null)?.notice;
 
   async function run(action: () => Promise<void>) {
     setFormError(null);
@@ -46,6 +48,11 @@ export function SignInPage() {
       <OrDivider />
 
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+        {notice && !formError && (
+          <p role="status" className="rounded-md border border-success/25 bg-success-tint px-4 py-3 text-body text-success-ink">
+            {notice}
+          </p>
+        )}
         {formError && <FormAlert>{formError}</FormAlert>}
         <TextField
           label="Email"
@@ -64,6 +71,9 @@ export function SignInPage() {
           onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
         />
+        <Link to={paths.forgotPassword} state={{ email: email.trim() }} className="-mt-2 self-end text-label font-semibold text-primary-dark hover:underline">
+          Forgot password?
+        </Link>
         <Button type="submit" block loading={busy} className="mt-2 rounded-full">
           {busy ? 'Signing in' : 'Sign in'}
           {!busy && <ArrowRight className="size-5" aria-hidden />}

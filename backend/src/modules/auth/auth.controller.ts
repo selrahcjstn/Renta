@@ -8,10 +8,12 @@ import { env } from '../../config/env.js';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { AuthThrottlerGuard } from './auth-throttler.guard.js';
 import { AuthService, type Session } from './auth.service.js';
+import { PasswordResetService } from './password-reset.service.js';
 import { ChangePasswordDto, DeactivateDto } from './dto/account.dto.js';
 import { AuthConfigDto, AuthResponseDto } from './dto/auth-response.dto.js';
 import { GoogleSignInDto } from './dto/google.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { ForgotPasswordDto, ForgotPasswordResponseDto, ResetPasswordDto } from './dto/password-reset.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 
 export const REFRESH_COOKIE = 'refresh_token';
@@ -27,7 +29,10 @@ const REFRESH_RATE_LIMIT = 30;
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly passwordReset: PasswordResetService,
+  ) {}
 
   @Public()
   @Get('config')
@@ -96,6 +101,27 @@ export class AuthController {
   @ApiOkResponse({ type: UserEntity })
   changePassword(@CurrentUser() user: UserEntity, @Body() dto: ChangePasswordDto, @Req() req: Request) {
     return this.auth.changePassword(user.id, dto, this.cookie(req));
+  }
+
+  // Limited per IP and email like sign-in; the service also sends at most one email a minute and
+  // five an hour per account.
+  @Public()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('password/forgot')
+  @HttpCode(202)
+  @ApiOperation({ summary: 'Email a password reset link; the answer never says whether the email has an account' })
+  @ApiOkResponse({ type: ForgotPasswordResponseDto })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.passwordReset.request(dto.email);
+  }
+
+  @Public()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('password/reset')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Set a new password with the token from the email; signs out every device' })
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    await this.passwordReset.reset(dto.token, dto.password);
   }
 
   @ApiBearerAuth()

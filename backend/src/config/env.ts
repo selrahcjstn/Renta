@@ -24,6 +24,10 @@ export interface Env {
   /** Express `trust proxy` setting: a hop count or a keyword. Unset when not behind a proxy. */
   trustProxy: number | string | undefined;
   swaggerEnabled: boolean;
+  /** SMTP connection for emails, e.g. smtps://user:pass@smtp.example.com:465. Required in production. */
+  smtpUrl: string | null;
+  /** The From address of emails. */
+  mailFrom: string;
 }
 
 function readTtl(source: NodeJS.ProcessEnv, key: string, fallback: Ttl): Ttl {
@@ -72,6 +76,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different');
   }
   const nodeEnv = source['NODE_ENV'] ?? 'development';
+  const smtpUrl = source['SMTP_URL']?.trim() || null;
+  if (nodeEnv === 'production' && !smtpUrl) {
+    throw new Error('SMTP_URL is required in production, so password reset emails can be sent');
+  }
+  if (smtpUrl && !/^smtps?:\/\//.test(smtpUrl)) {
+    throw new Error('SMTP_URL must start with smtp:// or smtps://');
+  }
   return {
     nodeEnv,
     port: readPort(source),
@@ -88,6 +99,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     swaggerEnabled: source['SWAGGER_ENABLED']
       ? source['SWAGGER_ENABLED'] === 'true'
       : nodeEnv !== 'production',
+    smtpUrl,
+    mailFrom: source['MAIL_FROM']?.trim() || 'Renta <no-reply@renta.local>',
   };
 }
 

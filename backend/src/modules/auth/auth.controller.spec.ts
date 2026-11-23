@@ -3,6 +3,7 @@ import type { JwtService } from '@nestjs/jwt';
 import type { Request, Response } from 'express';
 import type { PrismaService } from '../../prisma/prisma.service.js';
 import type { UsersService } from '../users/users.service.js';
+import type { PasswordResetService } from './password-reset.service.js';
 import { AuthController, REFRESH_COOKIE } from './auth.controller.js';
 import { AuthService, type Session } from './auth.service.js';
 import type { GoogleVerifier } from './google-verifier.service.js';
@@ -22,11 +23,14 @@ const fakeResponse = () => ({ cookie: vi.fn(), clearCookie: vi.fn() }) as unknow
 const fakeRequest = (cookie?: string) =>
   ({ headers: { 'user-agent': 'vitest' }, ip: '127.0.0.1', cookies: cookie ? { [REFRESH_COOKIE]: cookie } : {} }) as unknown as Request;
 
+/** These tests don't touch password reset. */
+const noReset = {} as PasswordResetService;
+
 describe('AuthController', () => {
   it('returns the access token in the body and the refresh token only as a strict httpOnly cookie', async () => {
     const auth = { login: vi.fn(async () => session) } as unknown as AuthService;
     const res = fakeResponse();
-    const body = await new AuthController(auth).login({ email: 'ana@example.com', password: 'x' }, fakeRequest(), res);
+    const body = await new AuthController(auth, noReset).login({ email: 'ana@example.com', password: 'x' }, fakeRequest(), res);
 
     expect(body).toEqual({ accessToken: 'access', user: session.user });
     expect(body).not.toHaveProperty('refreshToken');
@@ -42,13 +46,13 @@ describe('AuthController', () => {
   it('logs out with only the cookie and clears it', async () => {
     const logout = vi.fn(async () => undefined);
     const res = fakeResponse();
-    await new AuthController({ logout } as unknown as AuthService).logout(fakeRequest('old-refresh'), res);
+    await new AuthController({ logout } as unknown as AuthService, noReset).logout(fakeRequest('old-refresh'), res);
     expect(logout).toHaveBeenCalledWith('old-refresh');
     expect(res.clearCookie).toHaveBeenCalledWith(REFRESH_COOKIE, expect.objectContaining({ path: '/api/auth' }));
   });
 
   it('reports Google sign-in as off when no client ID is configured', () => {
-    expect(new AuthController({} as AuthService).config()).toEqual({ google: false });
+    expect(new AuthController({} as AuthService, noReset).config()).toEqual({ google: false });
   });
 });
 

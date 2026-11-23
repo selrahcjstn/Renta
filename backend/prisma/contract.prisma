@@ -24,6 +24,7 @@ model User {
   reports              Report[]
   auditLogs            AdminAuditLog[]
   refreshTokens        RefreshToken[]
+  passwordResets       PasswordResetToken[]
   requestEvents        RentalRequestEvent[]
   renterConversations  Conversation[]
   proposedAgreements   RentalAgreement[]
@@ -57,6 +58,22 @@ model RefreshToken {
   @@index([familyId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+/// A "forgot password" link (PRD AUTH-03). Only the SHA-256 hash of the emailed token is stored.
+/// Single use and short-lived; a newer link makes older ones unusable.
+model PasswordResetToken {
+  id        Uuid                              @id @onCreate(uuid())
+  userId    Uuid                              @map("user_id")
+  tokenHash String(storage: char, length: 64) @unique @map("token_hash")
+  expiresAt DateTime                          @map("expires_at")
+  usedAt    DateTime?                         @map("used_at")
+  createdAt DateTime                          @default(now()) @map("created_at")
+  user      User                              @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
 }
 
 model UserProfile {

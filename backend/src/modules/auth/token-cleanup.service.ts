@@ -13,7 +13,11 @@ export class TokenCleanupService {
     const deleted = await this.prisma.db.orm.public.RefreshToken.where(
       (token) => token.expiresAt.lt(new Date()),
     ).deleteAndCount();
-    this.logger.log(`Purged ${deleted} expired refresh tokens`);
+    // Used or not, reset links are removed a day after they expire.
+    const resets = await this.prisma.db.orm.public.PasswordResetToken.where(
+      (token) => token.expiresAt.lt(new Date(Date.now() - 86_400_000)),
+    ).deleteAndCount();
+    this.logger.log(`Purged ${deleted} expired refresh tokens and ${resets} old password reset links`);
     return deleted;
   }
 }

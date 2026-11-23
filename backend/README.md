@@ -38,6 +38,8 @@ work without a token and use one when it is valid. Admin routes also need an adm
 | GET    | `/api/auth/me`        | Bearer | The signed-in user                                        |
 | POST   | `/api/auth/password`  | Bearer | Change password (or set a first one); signs out other devices |
 | POST   | `/api/auth/deactivate`| Bearer | Deactivate account (refused with open rental requests)    |
+| POST   | `/api/auth/password/forgot` | Public | Email a reset link; always the same answer (202)    |
+| POST   | `/api/auth/password/reset`  | Public | New password with the emailed token; signs out every device |
 | PATCH  | `/api/users/me`       | Bearer | Update name and phone                                     |
 | POST   | `/api/users/me/avatar`| Bearer | Upload a profile photo (multipart `file`)                 |
 | DELETE | `/api/users/me/avatar`| Bearer | Remove the profile photo                                  |
@@ -118,7 +120,14 @@ work without a token and use one when it is valid. Admin routes also need an adm
   and requires a Google-verified email. It finds the account by Google id, links an existing
   account with the same email, or creates a renter account without a password.
   Without `GOOGLE_CLIENT_ID` the route answers 503 and `/api/auth/config` reports `google: false`.
-- Expired refresh tokens are purged daily at 03:00.
+- **Password reset:** a single-use link valid for 30 minutes, emailed as
+  `FRONTEND_ORIGIN/reset-password#token=…`; only the token's SHA-256 hash is stored
+  (`password_reset_tokens`). A newer link replaces older ones; at most one email a minute and five
+  an hour per account. Resetting signs out every device and emails a confirmation.
+- **Email:** `src/modules/mail/` sends over SMTP with nodemailer (`SMTP_URL`, `MAIL_FROM`). The API
+  refuses to start in production without `SMTP_URL`. In development without it, emails (reset links
+  included) are written to the API log instead.
+- Expired refresh tokens, and reset links a day past expiry, are purged daily at 03:00.
 
 ## Money
 

@@ -5,7 +5,12 @@ export interface FromState {
   from?: string;
 }
 
-const AUTH_PAGES = [paths.signIn, paths.signUp];
+/** Router state for a message on the sign-in page, such as after a password reset. */
+export interface SignInNotice {
+  notice?: string;
+}
+
+const AUTH_PAGES = [paths.signIn, paths.signUp, paths.forgotPassword, paths.resetPassword];
 
 /** Where to go after signing in: the remembered in-app path, or home. Never an outside URL. */
 export function redirectTarget(state: unknown): string {

@@ -9,7 +9,8 @@ import { AppLayout } from './layout/AppLayout';
 /**
  * The route table. Groups:
  *   - marketing: the public landing page and onboarding (no app chrome)
- *   - auth: sign in / sign up, only for signed-out visitors (GuestOnly)
+ *   - auth: sign in / sign up / forgot password, only for signed-out visitors (GuestOnly); the
+ *     reset page from the email works either way
  *   - app (/app/...): the marketplace inside AppLayout. Browsing is public; requests, messages,
  *     rentals, the profile and the owner area need a signed-in user (RequireAuth).
  *   - admin (/admin/...): the admin dashboard in its own layout, for admins only.
@@ -34,8 +35,12 @@ const auth: RouteObject = {
   children: [
     { path: 'signin', lazy: page(() => import('../features/auth/pages/SignInPage'), 'SignInPage') },
     { path: 'signup', lazy: page(() => import('../features/auth/pages/SignUpPage'), 'SignUpPage') },
+    { path: 'forgot-password', lazy: page(() => import('../features/auth/pages/ForgotPasswordPage'), 'ForgotPasswordPage') },
   ],
 };
+
+/** Opened from an email, so it works whether or not someone is signed in on this browser. */
+const resetPassword: RouteObject = { path: 'reset-password', lazy: page(() => import('../features/auth/pages/ResetPasswordPage'), 'ResetPasswordPage') };
 
 const app: RouteObject = {
   path: 'app',
@@ -93,6 +98,6 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     HydrateFallback: PageLoader,
-    children: [...marketing, auth, app, admin, { path: '*', element: <NotFoundPage /> }],
+    children: [...marketing, auth, resetPassword, app, admin, { path: '*', element: <NotFoundPage /> }],
   },
 ];

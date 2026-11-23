@@ -35,6 +35,7 @@ export async function deleteUsersByEmail(emails: string[]) {
     await db.orm.public.Report.where({ reporterId: user.id }).deleteAll();
     await db.orm.public.AdminAuditLog.where({ adminId: user.id }).deleteAll();
     await db.orm.public.RefreshToken.where({ userId: user.id }).deleteAll();
+    await db.orm.public.PasswordResetToken.where({ userId: user.id }).deleteAll();
     await db.orm.public.UserProfile.where({ userId: user.id }).deleteAll();
     await db.orm.public.User.where({ id: user.id }).deleteAll();
   }
