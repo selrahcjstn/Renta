@@ -1,6 +1,6 @@
 import { BadgeCheck, CalendarCheck2, HandCoins, Inbox, LayoutGrid, MapPinned, MessagesSquare, PackageOpen, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
-import { ITEMS } from '../../../mocks/sample-data';
+import { ITEMS } from '../demo-data';
 import { cx } from '../../../shared/lib/cx';
 import { formatPeso, formatRate } from '../../../shared/lib/format';
 import { estimateTotal, toCentavos } from '../../../shared/lib/money';

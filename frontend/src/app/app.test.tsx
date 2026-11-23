@@ -64,13 +64,8 @@ describe('routes', () => {
     ['/app', /what do you need today/i],
     ['/app/explore', /explore shops on the map/i],
     ['/app/search?q=camera', /results for/i],
-    ['/app/shops/techrental-hub', /techrental hub/i],
-    ['/app/items/canon-eos-250d', /canon eos 250d/i],
-    ['/app/items/canon-eos-250d/request', /request to rent/i],
     ['/app/messages', /^messages$/i],
-    ['/app/messages/c-techrental', /techrental hub/i],
     ['/app/rentals', /my rentals/i],
-    ['/app/rentals/r-1042', /rental tracking/i],
     ['/app/profile', /ana reyes/i],
     ['/app/nowhere', /couldn't find that page/i],
     ['/nowhere', /couldn't find that page/i],
@@ -169,37 +164,10 @@ describe('explore', () => {
 
 describe('item card', () => {
   it('lets the favorite button work on its own without opening the item', async () => {
-    const { router } = renderApp('/app/shops/techrental-hub');
-    const save = await screen.findByRole('button', { name: /save canon eos 250d/i });
+    const { router } = renderApp('/app/search?q=drone');
+    const save = await screen.findByRole('button', { name: /save dji mini 3 drone/i });
     await userEvent.click(save);
     expect(save).toHaveAttribute('aria-pressed', 'true');
-    expect(router.state.location.pathname).toBe('/app/shops/techrental-hub');
-  });
-});
-
-describe('rental request', () => {
-  it('blocks a return before pickup and explains why', async () => {
-    renderApp('/app/items/canon-eos-250d/request');
-    const ret = await screen.findByLabelText('Return');
-    await userEvent.clear(ret);
-    await userEvent.type(ret, '2020-01-01T10:00');
-    await userEvent.click(screen.getByRole('button', { name: /send request/i }));
-    await waitFor(() => expect(screen.getByText(/return must be after pickup/i)).toBeInTheDocument());
-    expect(ret).toHaveAttribute('aria-invalid', 'true');
-  });
-
-  it('states that the estimate is not a payment', async () => {
-    renderApp('/app/items/canon-eos-250d/request');
-    expect(await screen.findByText(/this is an estimate, not a charge/i)).toBeInTheDocument();
-  });
-});
-
-describe('messages', () => {
-  it('adds a sent message to the conversation', async () => {
-    renderApp('/app/messages/c-kampo');
-    const box = await screen.findByLabelText(/message kampo outdoor rentals/i);
-    await userEvent.type(box, 'See you Saturday!{enter}');
-    expect(within(screen.getByRole('log')).getByText('See you Saturday!')).toBeInTheDocument();
-    expect(box).toHaveValue('');
+    expect(router.state.location.pathname).toBe('/app/search');
   });
 });

@@ -91,6 +91,22 @@ describe('sending a request', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Your request' })).toBeInTheDocument();
   });
 
+  it('blocks a return before pickup and explains why', async () => {
+    renderApp(`/app/items/${ITEM_ID}/request`);
+    const ret = await screen.findByLabelText('Return');
+    await userEvent.clear(ret);
+    await userEvent.type(ret, '2020-01-01T10:00');
+    await userEvent.click(screen.getByRole('button', { name: /send request/i }));
+    await waitFor(() => expect(screen.getByText(/return must be after pickup/i)).toBeInTheDocument());
+    expect(ret).toHaveAttribute('aria-invalid', 'true');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('states that the estimate is not a payment', async () => {
+    renderApp(`/app/items/${ITEM_ID}/request`);
+    expect(await screen.findByText(/this is an estimate, not a charge/i)).toBeInTheDocument();
+  });
+
   it("shows the server's reason when the dates are taken", async () => {
     post.mockRejectedValue(httpError(409, 'These dates are already booked. Choose other dates.'));
     renderApp(`/app/items/${ITEM_ID}/request`);

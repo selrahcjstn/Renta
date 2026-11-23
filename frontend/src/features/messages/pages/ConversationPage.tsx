@@ -12,8 +12,7 @@ import { Button } from '../../../shared/ui/Button';
 import { PageLoader } from '../../../shared/ui/PageLoader';
 import { ErrorState } from '../../../shared/ui/States';
 import { StatusChip } from '../../../shared/ui/StatusChip';
-import { getConversation, getItem, getShop } from '../../catalog/catalog';
-import { ItemThumb, ShopLogo } from '../../catalog/components/Placeholders';
+import { ItemThumb } from '../../catalog/components/Placeholders';
 import { inOrder, useConversation, useMarkRead, useMessages, useSendMessage, type ChatMessage } from '../api/messages-api';
 import { Counterpart } from '../components/Counterpart';
 import { ReportButton } from '../../reports/ReportButton';
@@ -21,10 +20,10 @@ import { ReportButton } from '../../reports/ReportButton';
 /** Mirrors the API limit. */
 const MAX = 2000;
 
-/** One conversation (design.md 12.7). Sample threads keep their demo; anything else is real. */
+/** One conversation (design.md 12.7). */
 export function ConversationPage() {
   const { id = '' } = useParams();
-  return getConversation(id) ? <SampleConversation id={id} /> : <LiveConversation id={id} />;
+  return <LiveConversation id={id} />;
 }
 
 function LiveConversation({ id }: { id: string }) {
@@ -79,28 +78,6 @@ function LiveConversation({ id }: { id: string }) {
       earlier={messages.hasNextPage ? { loading: messages.isFetchingNextPage, load: () => void messages.fetchNextPage() } : null}
       onSend={async (body) => {
         await send.mutateAsync(body);
-      }}
-    />
-  );
-}
-
-function SampleConversation({ id }: { id: string }) {
-  const conversation = getConversation(id)!;
-  const [messages, setMessages] = useState<ChatMessage[]>(() => conversation.messages.map((m) => ({ id: m.id, body: m.body, at: m.at, mine: m.from === 'me' })));
-  const shop = getShop(conversation.shopId);
-  if (!shop) return <NotFoundPage />;
-  const item = conversation.itemId ? getItem(conversation.itemId) : undefined;
-
-  return (
-    <ChatView
-      title={shop.name}
-      subtitle={shop.area}
-      titleLink={paths.shop(shop.id)}
-      avatar={<ShopLogo shop={shop} className="size-11 rounded-full text-body" />}
-      item={item ? { id: item.id, name: item.name, categorySlug: item.categorySlug, rate: item.rate, rateUnit: item.rateUnit, photoUrl: null } : null}
-      messages={messages}
-      onSend={async (body) => {
-        setMessages((all) => [...all, { id: `local-${Date.now()}`, body, at: new Date().toISOString(), mine: true }]);
       }}
     />
   );

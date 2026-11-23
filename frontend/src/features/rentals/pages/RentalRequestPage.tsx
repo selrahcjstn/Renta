@@ -14,7 +14,6 @@ import { PaymentNotice } from '../../../shared/ui/PaymentNotice';
 import { EmptyState, ErrorState } from '../../../shared/ui/States';
 import { useToast } from '../../../shared/ui/Toast';
 import { useAuth } from '../../auth/context/useAuth';
-import { getItem, getShop } from '../../catalog/catalog';
 import { ItemThumb } from '../../catalog/components/Placeholders';
 import { usePublicListing } from '../../owner/api/items-api';
 import { useMyShop } from '../../owner/api/shop-api';
@@ -38,10 +37,10 @@ interface RequestItem {
   photoUrl: string | null;
 }
 
-/** Rental request (design.md 12.8, PRD RENT-01..03). Real listings go to the API; sample items only show the form. */
+/** Rental request (design.md 12.8, PRD RENT-01..03). */
 export function RentalRequestPage() {
   const { id = '' } = useParams();
-  return getItem(id) ? <SampleRequest id={id} /> : <LiveRequest id={id} />;
+  return <LiveRequest id={id} />;
 }
 
 function LiveRequest({ id }: { id: string }) {
@@ -84,19 +83,6 @@ function LiveRequest({ id }: { id: string }) {
         toast.show('Request sent. The owner will review it soon.');
         void navigate(paths.rental(request.id));
       }}
-    />
-  );
-}
-
-function SampleRequest({ id }: { id: string }) {
-  const toast = useToast();
-  const item = getItem(id);
-  const shop = item && getShop(item.shopId);
-  if (!item || !shop || item.status !== 'active') return <NotFoundPage />;
-  return (
-    <RequestForm
-      item={{ id: item.id, name: item.name, shopName: shop.name, rate: item.rate, rateUnit: item.rateUnit, categorySlug: item.categorySlug, photoUrl: null }}
-      onSend={async () => toast.show('This is a sample item. Requests can be sent to real listings.')}
     />
   );
 }

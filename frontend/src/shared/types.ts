@@ -54,38 +54,3 @@ export interface Item {
   deposit: string | null;
   createdAt: string;
 }
-
-export interface RentalEvent {
-  status: RentalStatus;
-  at: string;
-  by: 'renter' | 'owner' | 'system';
-}
-
-export interface Rental {
-  id: string;
-  itemId: string;
-  startsAt: string;
-  endsAt: string;
-  estimate: string;
-  status: RentalStatus;
-  history: RentalEvent[];
-  agreementVersion: number;
-  renterAck: boolean;
-  ownerAck: boolean;
-  meetup: string;
-}
-
-export interface Message {
-  id: string;
-  from: 'me' | 'them';
-  body: string;
-  at: string;
-}
-
-export interface Conversation {
-  id: string;
-  shopId: string;
-  itemId: string | null;
-  unread: number;
-  messages: Message[];
-}

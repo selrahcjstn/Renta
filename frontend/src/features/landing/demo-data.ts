@@ -1,9 +1,9 @@
 /**
- * Sample marketplace data for the UI until the shops, items, messaging and rentals APIs exist
- * (PRD phases 2–5). Categories already come from the real API. Shops are fictional; no photos
- * are faked — cards use branded placeholders (design.md section 9).
+ * Example shops and items for the landing page's interactive demo only. They are fictional and
+ * never shown inside the app, which reads real shops and listings from the API. No photos are
+ * faked; cards use branded placeholders (design.md section 9).
  */
-import type { Conversation, Item, Rental, Shop } from '../shared/types';
+import type { Item, Shop } from '../../shared/types';
 
 export const SHOPS: Shop[] = [
   {
@@ -170,88 +170,5 @@ export const ITEMS: Item[] = [
     conditions: ['Keep indoors or under cover'],
     deposit: '2500.00',
     createdAt: '2026-11-08T03:00:00Z',
-  },
-];
-
-const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
-const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
-
-export const RENTALS: Rental[] = [
-  {
-    id: 'r-1042',
-    itemId: 'canon-eos-250d',
-    startsAt: inDays(1),
-    endsAt: inDays(3),
-    estimate: '1000.00',
-    status: 'AGREEMENT_CONFIRMED',
-    history: [
-      { status: 'PENDING', at: hoursAgo(30), by: 'renter' },
-      { status: 'ACCEPTED', at: hoursAgo(29), by: 'owner' },
-      { status: 'AGREEMENT_PENDING', at: hoursAgo(28), by: 'owner' },
-      { status: 'AGREEMENT_CONFIRMED', at: hoursAgo(26), by: 'system' },
-    ],
-    agreementVersion: 2,
-    renterAck: true,
-    ownerAck: true,
-    meetup: 'Pickup at TechRental Hub counter, 10:00 AM',
-  },
-  {
-    id: 'r-1038',
-    itemId: 'tent-6-person',
-    startsAt: inDays(5),
-    endsAt: inDays(7),
-    estimate: '900.00',
-    status: 'PENDING',
-    history: [{ status: 'PENDING', at: hoursAgo(3), by: 'renter' }],
-    agreementVersion: 0,
-    renterAck: false,
-    ownerAck: false,
-    meetup: 'To be arranged in messages',
-  },
-  {
-    id: 'r-0997',
-    itemId: 'cordless-drill',
-    startsAt: hoursAgo(240),
-    endsAt: hoursAgo(236),
-    estimate: '320.00',
-    status: 'COMPLETED',
-    history: [
-      { status: 'PENDING', at: hoursAgo(300), by: 'renter' },
-      { status: 'ACCEPTED', at: hoursAgo(298), by: 'owner' },
-      { status: 'AGREEMENT_CONFIRMED', at: hoursAgo(290), by: 'system' },
-      { status: 'ITEM_RELEASED', at: hoursAgo(240), by: 'owner' },
-      { status: 'RETURN_PENDING', at: hoursAgo(236), by: 'system' },
-      { status: 'COMPLETED', at: hoursAgo(235), by: 'owner' },
-    ],
-    agreementVersion: 1,
-    renterAck: true,
-    ownerAck: true,
-    meetup: "Kuya Ben's garage, near the plaza",
-  },
-];
-
-export const CONVERSATIONS: Conversation[] = [
-  {
-    id: 'c-techrental',
-    shopId: 'techrental-hub',
-    itemId: 'canon-eos-250d',
-    unread: 2,
-    messages: [
-      { id: 'm1', from: 'me', body: 'Hi! Is the Canon 250D still available this weekend?', at: hoursAgo(31) },
-      { id: 'm2', from: 'them', body: 'Yes, available po. Saturday to Monday works.', at: hoursAgo(30.6) },
-      { id: 'm3', from: 'me', body: 'Great, I sent a request. Can I pick it up at 10 AM?', at: hoursAgo(30) },
-      { id: 'm4', from: 'them', body: 'Accepted! 10 AM is fine. Please bring a valid ID.', at: hoursAgo(1.2) },
-      { id: 'm5', from: 'them', body: 'I updated the agreement with the pickup time.', at: hoursAgo(1) },
-    ],
-  },
-  {
-    id: 'c-kampo',
-    shopId: 'kampo-outdoor',
-    itemId: 'tent-6-person',
-    unread: 0,
-    messages: [
-      { id: 'm1', from: 'me', body: 'Does the tent come with a ground sheet?', at: hoursAgo(5) },
-      { id: 'm2', from: 'them', body: 'It does, plus extra stakes.', at: hoursAgo(4.5) },
-    ],
   },
 ];

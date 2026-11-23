@@ -1,4 +1,4 @@
-/** What a pin needs: sample shops and API shop cards both fit. */
+/** What a pin needs: API shop cards and the landing demo shops both fit. */
 export interface MapShop {
   id: string;
   name: string;

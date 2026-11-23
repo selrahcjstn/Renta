@@ -3,7 +3,7 @@ import type { Listing } from '../owner/api/items-api';
 import type { ListingCard } from './api/discovery';
 
 /**
- * Shows a real listing with the same cards as the sample data. Unavailable and every
+ * Shows a listing from the API on the shared item cards. Unavailable and every
  * non-public status read as "unavailable" on cards.
  */
 export function listingAsItem(listing: Listing): Item {

@@ -54,11 +54,10 @@ src/
 ├── app/                 providers, router, layout/ (AppLayout)
 ├── assets/              every image (SVG) — see "Assets" below
 ├── features/<name>/     one folder per area: pages/, components/, api/, plus logic + tests
-│   ├── landing/         public landing page and its sections
+│   ├── landing/         public landing page and its sections (its demo uses example shops in demo-data.ts)
 │   ├── onboarding/      /welcome
 │   ├── home/ explore/ search/ shops/ items/ messages/ rentals/ profile/
 │   └── catalog/         shared marketplace pieces: cards, search bar, location picker, data helpers
-├── mocks/               sample data until the listing, messaging and rental APIs exist
 ├── shared/
 │   ├── api/             the one axios client
 │   ├── brand/           PipMascot, BrandLogo
@@ -150,9 +149,8 @@ before suspending or hiding anything. Messages are real as well
 (`features/messages/api/messages-api.ts`): the inbox, conversations and the unread badge, refreshed
 by polling. "Message" buttons link to `/app/messages/new?item=…` (or `shop=` / `request=`), which
 signs the user in first if needed and then opens the thread. Search sends the selected
-location rounded to four decimals (about 10 m), only to compute distances. The sample rental tracking page, sample conversations
-and the landing demo still use the sample data in `src/mocks/sample-data.ts` until their endpoints
-exist; `features/catalog/catalog.ts` is the only place that reads it. Shop and item pages pick the
-source by ID: a sample ID shows sample data, anything else asks the API.
+location rounded to four decimals (about 10 m), only to compute distances. Every app page reads the
+API; the only made-up data left is the landing page's interactive demo
+(`features/landing/demo-data.ts`), whose cards link to real search results.
 
 For local content to browse, run `npm run seed:demo` in `backend/`.

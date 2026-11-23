@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { SHOPS } from '../../../mocks/sample-data';
+import { SHOPS } from '../../landing/demo-data';
 
 const settings = vi.hoisted(() => ({ mapTilerKey: null as string | null }));
 

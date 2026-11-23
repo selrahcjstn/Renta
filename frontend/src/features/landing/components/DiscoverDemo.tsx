@@ -4,13 +4,13 @@ import { Link } from 'react-router';
 import mapArt from '../../../assets/map/discovery-map.svg';
 import pinSelectedArt from '../../../assets/map/map-pin-selected.svg';
 import pinArt from '../../../assets/map/map-pin.svg';
-import { ITEMS, SHOPS } from '../../../mocks/sample-data';
+import { ITEMS, SHOPS } from '../demo-data';
 import { cx } from '../../../shared/lib/cx';
 import { formatDistance, formatRate } from '../../../shared/lib/format';
+import { distanceKm } from '../../../shared/lib/geo';
 import { MANUAL_PLACES } from '../../../shared/location/LocationProvider';
-import { paths } from '../../../shared/routing/paths';
+import { paths, searchPath } from '../../../shared/routing/paths';
 import { CategoryIcon } from '../../../shared/ui/CategoryIcon';
-import { shopDistance } from '../../catalog/catalog';
 import { iconForCategory } from '../../catalog/components/Placeholders';
 import { Reveal, SectionIntro } from './Reveal';
 
@@ -29,7 +29,7 @@ const project = (lat: number, lng: number) => ({
   top: `${((BOUNDS.north - lat) / (BOUNDS.north - BOUNDS.south)) * 100}%`,
 });
 
-/** A live, filterable taste of discovery using the same sample data as the app. */
+/** A live, filterable taste of discovery, on example shops (the app itself shows real ones). */
 export function DiscoverDemo() {
   const sliderId = useId();
   const [category, setCategory] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export function DiscoverDemo() {
       ITEMS.filter((i) => i.status === 'active' && (!category || i.categorySlug === category))
         .map((item) => {
           const shop = SHOPS.find((s) => s.id === item.shopId)!;
-          return { item, shop, km: shopDistance(shop, origin) };
+          return { item, shop, km: distanceKm(origin, { lat: shop.lat, lng: shop.lng }) };
         })
         .filter((r) => r.km <= radius)
         .sort((a, b) => a.km - b.km),
@@ -56,7 +56,7 @@ export function DiscoverDemo() {
         <SectionIntro
           eyebrow="Try it"
           title={<span id="discover-title">See what’s near you, <span className="text-gradient">live.</span></span>}
-          text="Pick a category and stretch the radius. This demo runs on the same sample shops you’ll find in the app around Malolos, Bulacan."
+          text="Pick a category and stretch the radius. This demo uses example shops around Malolos, Bulacan. In the app you’ll see real shops near you."
         />
 
         <Reveal className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" delay={100}>
@@ -111,7 +111,7 @@ export function DiscoverDemo() {
               {results.slice(0, 4).map(({ item, shop, km }) => (
                 <li key={item.id}>
                   <Link
-                    to={paths.item(item.id)}
+                    to={searchPath({ category: item.categorySlug })}
                     onMouseEnter={() => setHovered(shop.id)}
                     onMouseLeave={() => setHovered(null)}
                     onFocus={() => setHovered(shop.id)}
