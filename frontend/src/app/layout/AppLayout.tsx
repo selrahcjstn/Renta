@@ -10,6 +10,7 @@ import { UserAvatar } from '../../shared/ui/UserAvatar';
 import { useAuth } from '../../features/auth/context/useAuth';
 import { useUnreadConversations } from '../../features/messages/api/messages-api';
 import { NotificationBell } from '../../features/notifications/components/NotificationBell';
+import { useMyShop } from '../../features/owner/api/shop-api';
 
 interface NavItem {
   to: string;
@@ -38,9 +39,12 @@ export function AppLayout() {
   // Owners get their shop and admins the dashboard in the desktop header; on phones both are one
   // tap away from Profile.
   const role = auth.status === 'authenticated' ? auth.user.role : null;
+  // Owners always have a shop; an admin only if they opened one.
+  const adminShop = useMyShop(role === 'admin');
+  const hasShop = role === 'owner' || (role === 'admin' && !!adminShop.data);
   const desktopItems = [
     ...items.filter((item) => item.to !== paths.profile),
-    ...(role === 'owner' ? [{ to: paths.owner, label: 'My shop', icon: Store }] : []),
+    ...(hasShop ? [{ to: paths.owner, label: 'My shop', icon: Store }] : []),
     ...(role === 'admin' ? [{ to: paths.admin, label: 'Admin', icon: ShieldCheck }] : []),
   ];
   // Full-bleed pages (the map, a chat) manage their own height and hide the floating nav's padding.

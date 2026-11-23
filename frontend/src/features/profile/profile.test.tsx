@@ -118,3 +118,31 @@ describe('deactivation', () => {
     expect(await within(sheet).findByRole('alert')).toHaveTextContent(/open rental requests/);
   });
 });
+
+describe('profile shortcuts', () => {
+  const ADMIN = { ...TEST_USER, role: 'admin' as const };
+  const shopAnswer = (hasShop: boolean) =>
+    vi.spyOn(api, 'get').mockImplementation((async (url: string) => {
+      if (url === '/shops/mine') {
+        if (hasShop) return { data: { id: 's1', name: 'Lens Lab Rentals' } };
+        throw httpError(404, 'No shop');
+      }
+      return { data: [] };
+    }) as never);
+
+  it('invites an admin without a shop to open one, next to the admin dashboard', async () => {
+    mockSessionRestore(true, ADMIN);
+    shopAnswer(false);
+    await openProfile();
+    expect(screen.getByRole('link', { name: /admin dashboard/i })).toHaveAttribute('href', '/admin');
+    expect(await screen.findByRole('link', { name: /rent out things you own/i })).toHaveAttribute('href', '/app/owner/setup');
+    expect(screen.queryByRole('link', { name: /manage your shop/i })).not.toBeInTheDocument();
+  });
+
+  it('gives an admin who has a shop the shop dashboard', async () => {
+    mockSessionRestore(true, ADMIN);
+    shopAnswer(true);
+    await openProfile();
+    expect(await screen.findByRole('link', { name: /manage your shop/i })).toHaveAttribute('href', '/app/owner');
+  });
+});

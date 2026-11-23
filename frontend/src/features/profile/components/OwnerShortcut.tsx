@@ -2,10 +2,15 @@ import { ArrowRight, LayoutDashboard, Store } from 'lucide-react';
 import { Link } from 'react-router';
 import type { SessionUser } from '../../../shared/api/types';
 import { paths } from '../../../shared/routing/paths';
+import { useMyShop } from '../../owner/api/shop-api';
 
-/** Renters are invited to open a shop; owners get a shortcut to their dashboard. */
+/**
+ * People with a shop get a shortcut to their dashboard; everyone else is invited to open one.
+ * Owners always have a shop; an admin may or may not, so for admins it is looked up.
+ */
 export function OwnerShortcut({ role }: { role: SessionUser['role'] }) {
-  const owner = role !== 'renter';
+  const myShop = useMyShop(role === 'admin');
+  const owner = role === 'owner' || (role === 'admin' && !!myShop.data);
   return (
     <Link
       to={owner ? paths.owner : paths.openShop}
