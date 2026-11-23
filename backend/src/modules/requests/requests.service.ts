@@ -9,8 +9,6 @@ import { CLOSED_RENTAL_STATUSES, RentalsService } from './rentals.service.js';
 import { OPEN_STATUSES, type CreateRequestDto, type RequestListDto, type RequestStatus } from './dto/request.dto.js';
 import type { RentalRequestEntity } from './entities/request.entity.js';
 
-type Client = Pick<PrismaService['db'], 'orm'>;
-
 interface RequestRow {
   id: string;
   itemId: string;

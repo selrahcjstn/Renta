@@ -114,7 +114,7 @@ describe('Rental requests (e2e)', () => {
     const a = (await send(renter, { itemId, ...period(50, 2) }).expect(201)).body.id as string;
     const b = (await send(other, { itemId, ...period(51, 2) }).expect(201)).body.id as string;
     const results = await Promise.all([act(owner, a, 'accept'), act(owner, b, 'accept')]);
-    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(results.map((r) => r.status).sort((x, y) => x - y)).toEqual([200, 409]);
     const statuses = (await db.orm.public.RentalRequest.where((r) => r.id.in([a, b])).all()).map((r) => r.status).sort();
     expect(statuses).toEqual(['ACCEPTED', 'PENDING']);
     // Leave no pending request behind, whichever one lost.
