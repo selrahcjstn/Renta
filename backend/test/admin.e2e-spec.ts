@@ -1,5 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import type { Email } from '../src/modules/mail/layout.js';
+import { MailService } from '../src/modules/mail/mail.service.js';
 import { db } from '../src/prisma/db.js';
 import { SHOP_BODY, TEST_PASSWORD, createApp, deleteUsersByEmail, sharedCategory, signUp, type TestAccount } from './helpers.js';
 
@@ -29,8 +31,13 @@ describe('Admin dashboard (e2e)', () => {
     await db.orm.public.User.where({ email: account.email }).update({ role: 'admin' });
   };
 
+  const sent: Email[] = [];
+
   beforeAll(async () => {
     app = await createApp();
+    vi.spyOn(app.get(MailService), 'send').mockImplementation(async (email) => {
+      sent.push(email);
+    });
     admin = await signUp(app, 'Ada Admin');
     otherAdmin = await signUp(app, 'Otto Admin');
     owner = await signUp(app, 'Olivia Owner');
@@ -122,7 +129,10 @@ describe('Admin dashboard (e2e)', () => {
     // The shop waits for the account.
     await post(admin, `admin/shops/${shopId}/reactivate`).expect(409);
     expect((await post(admin, `admin/users/${ownerId}/reactivate`, { note: 'Verified by phone.' }).expect(200)).body.status).toBe('active');
-    const login = await request(server()).post('/api/auth/login').send({ email: owner.email, password: TEST_PASSWORD }).expect(200);
+    // The suspension also forgot the owner's browser, so signing in again takes an emailed code.
+    const challenge = await request(server()).post('/api/auth/login').set('Cookie', owner.device).send({ email: owner.email, password: TEST_PASSWORD }).expect(202);
+    const code = /^(\d{6}) is your Renta sign-in code$/.exec(sent.findLast((e) => e.to === owner.email)!.subject)![1];
+    const login = await request(server()).post('/api/auth/login/verify').send({ challengeId: challenge.body.challengeId, code }).expect(200);
     owner = { ...owner, accessToken: login.body.accessToken, auth: { Authorization: `Bearer ${login.body.accessToken}` } };
     await request(server()).get(`/api/shops/${shopId}`).expect(404);
     await post(admin, `admin/shops/${shopId}/reactivate`).expect(200);

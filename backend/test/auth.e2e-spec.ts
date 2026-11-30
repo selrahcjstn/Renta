@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { db } from '../src/prisma/db.js';
-import { TEST_PASSWORD, createApp, deleteUsersByEmail, refreshCookie, uniqueEmail } from './helpers.js';
+import { TEST_PASSWORD, createApp, deleteUsersByEmail, deviceCookie, refreshCookie, uniqueEmail } from './helpers.js';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;
@@ -57,12 +57,12 @@ describe('Auth (e2e)', () => {
 
   it('gives the same message for a wrong password and an unknown email', async () => {
     const email = uniqueEmail();
-    await register(email).expect(201);
+    const device = deviceCookie(await register(email).expect(201));
     const wrong = await request(server()).post('/api/auth/login').send({ email, password: 'Wrong-pass-1' }).expect(401);
     const unknown = await request(server()).post('/api/auth/login').send({ email: uniqueEmail(), password: TEST_PASSWORD }).expect(401);
     expect(wrong.body.message).toBe('Invalid email or password');
     expect(unknown.body.message).toBe('Invalid email or password');
-    await request(server()).post('/api/auth/login').send({ email, password: TEST_PASSWORD }).expect(200);
+    await request(server()).post('/api/auth/login').set('Cookie', device).send({ email, password: TEST_PASSWORD }).expect(200);
   });
 
   it('rotates the refresh token, and a reused old token revokes the whole session family', async () => {

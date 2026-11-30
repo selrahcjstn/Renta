@@ -1,0 +1,492 @@
+[
+  {
+    "id": "table.sign_in_challenges",
+    "label": "Create table \"sign_in_challenges\"",
+    "summary": "Creates table \"sign_in_challenges\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "sign_in_challenges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"sign_in_challenges\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sign_in_challenges\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"sign_in_challenges\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"sign_in_challenges\"",
+        "sql": "CREATE TABLE \"public\".\"sign_in_challenges\" (\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"code_hash\" character(64) NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"expires_at\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"used_at\" timestamptz(3),\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"chk_sign_in_challenges_attempts_b3d879c1\" CHECK (attempts >= 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"sign_in_challenges\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"sign_in_challenges\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"sign_in_challenges\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.trusted_devices",
+    "label": "Create table \"trusted_devices\"",
+    "summary": "Creates table \"trusted_devices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "trusted_devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"trusted_devices\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trusted_devices\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"trusted_devices\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"trusted_devices\"",
+        "sql": "CREATE TABLE \"public\".\"trusted_devices\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"expires_at\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_used_at\" timestamptz(3),\n  \"revoked_at\" timestamptz(3),\n  \"token_hash\" character(64) NOT NULL,\n  \"user_agent\" character varying(500),\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"trusted_devices\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"trusted_devices\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"trusted_devices\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.trusted_devices.trusted_devices_token_hash_key",
+    "label": "Add unique constraint on \"trusted_devices\" (token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "trusted_devices_token_hash_key",
+        "table": "trusted_devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"trusted_devices_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trusted_devices_token_hash_key",
+          "public",
+          "\"public\".\"trusted_devices\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"trusted_devices_token_hash_key\" on \"trusted_devices\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"trusted_devices_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"trusted_devices\" ADD CONSTRAINT \"trusted_devices_token_hash_key\" UNIQUE (\"token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"trusted_devices_token_hash_key\" exists on (token_hash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "trusted_devices_token_hash_key",
+          "public",
+          "\"public\".\"trusted_devices\"",
+          "u",
+          "[\"token_hash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sign_in_challenges.sign_in_challenges_expires_at_idx_35365ada",
+    "label": "Create index \"sign_in_challenges_expires_at_idx_35365ada\" on \"sign_in_challenges\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sign_in_challenges_expires_at_idx_35365ada",
+        "table": "sign_in_challenges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sign_in_challenges_expires_at_idx_35365ada\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sign_in_challenges_expires_at_idx_35365ada\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"sign_in_challenges_expires_at_idx_35365ada\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sign_in_challenges_expires_at_idx_35365ada\"",
+        "sql": "CREATE INDEX \"sign_in_challenges_expires_at_idx_35365ada\" ON \"public\".\"sign_in_challenges\" (\"expires_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sign_in_challenges_expires_at_idx_35365ada\" exists on \"sign_in_challenges\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"sign_in_challenges_expires_at_idx_35365ada\"",
+          "i",
+          "I",
+          "\"public\".\"sign_in_challenges\"",
+          "btree",
+          "[\"expires_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sign_in_challenges.sign_in_challenges_user_id_created_at_idx_b562028f",
+    "label": "Create index \"sign_in_challenges_user_id_created_at_idx_b562028f\" on \"sign_in_challenges\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sign_in_challenges_user_id_created_at_idx_b562028f",
+        "table": "sign_in_challenges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sign_in_challenges_user_id_created_at_idx_b562028f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sign_in_challenges_user_id_created_at_idx_b562028f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"sign_in_challenges_user_id_created_at_idx_b562028f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sign_in_challenges_user_id_created_at_idx_b562028f\"",
+        "sql": "CREATE INDEX \"sign_in_challenges_user_id_created_at_idx_b562028f\" ON \"public\".\"sign_in_challenges\" (\"user_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sign_in_challenges_user_id_created_at_idx_b562028f\" exists on \"sign_in_challenges\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"sign_in_challenges_user_id_created_at_idx_b562028f\"",
+          "i",
+          "I",
+          "\"public\".\"sign_in_challenges\"",
+          "btree",
+          "[\"user_id\",\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sign_in_challenges.sign_in_challenges_user_id_idx_6c952402",
+    "label": "Create index \"sign_in_challenges_user_id_idx_6c952402\" on \"sign_in_challenges\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sign_in_challenges_user_id_idx_6c952402",
+        "table": "sign_in_challenges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sign_in_challenges_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sign_in_challenges_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"sign_in_challenges_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sign_in_challenges_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"sign_in_challenges_user_id_idx_6c952402\" ON \"public\".\"sign_in_challenges\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sign_in_challenges_user_id_idx_6c952402\" exists on \"sign_in_challenges\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"sign_in_challenges_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"sign_in_challenges\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trusted_devices.trusted_devices_expires_at_idx_35365ada",
+    "label": "Create index \"trusted_devices_expires_at_idx_35365ada\" on \"trusted_devices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trusted_devices_expires_at_idx_35365ada",
+        "table": "trusted_devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trusted_devices_expires_at_idx_35365ada\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trusted_devices_expires_at_idx_35365ada\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"trusted_devices_expires_at_idx_35365ada\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trusted_devices_expires_at_idx_35365ada\"",
+        "sql": "CREATE INDEX \"trusted_devices_expires_at_idx_35365ada\" ON \"public\".\"trusted_devices\" (\"expires_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trusted_devices_expires_at_idx_35365ada\" exists on \"trusted_devices\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"trusted_devices_expires_at_idx_35365ada\"",
+          "i",
+          "I",
+          "\"public\".\"trusted_devices\"",
+          "btree",
+          "[\"expires_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.trusted_devices.trusted_devices_user_id_idx_6c952402",
+    "label": "Create index \"trusted_devices_user_id_idx_6c952402\" on \"trusted_devices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "trusted_devices_user_id_idx_6c952402",
+        "table": "trusted_devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"trusted_devices_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"trusted_devices_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"trusted_devices_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"trusted_devices_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"trusted_devices_user_id_idx_6c952402\" ON \"public\".\"trusted_devices\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"trusted_devices_user_id_idx_6c952402\" exists on \"trusted_devices\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"trusted_devices_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"trusted_devices\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.sign_in_challenges.sign_in_challenges_user_id_fkey",
+    "label": "Add foreign key \"sign_in_challenges_user_id_fkey\" on \"sign_in_challenges\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "sign_in_challenges_user_id_fkey",
+        "table": "sign_in_challenges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"sign_in_challenges_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sign_in_challenges_user_id_fkey",
+          "public",
+          "\"public\".\"sign_in_challenges\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"sign_in_challenges_user_id_fkey\" on \"sign_in_challenges\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"sign_in_challenges_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"sign_in_challenges\"\nADD CONSTRAINT \"sign_in_challenges_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"sign_in_challenges_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "sign_in_challenges_user_id_fkey",
+          "public",
+          "\"public\".\"sign_in_challenges\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.trusted_devices.trusted_devices_user_id_fkey",
+    "label": "Add foreign key \"trusted_devices_user_id_fkey\" on \"trusted_devices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "trusted_devices_user_id_fkey",
+        "table": "trusted_devices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"trusted_devices_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "trusted_devices_user_id_fkey",
+          "public",
+          "\"public\".\"trusted_devices\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"trusted_devices_user_id_fkey\" on \"trusted_devices\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"trusted_devices_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"trusted_devices\"\nADD CONSTRAINT \"trusted_devices_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"trusted_devices_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "trusted_devices_user_id_fkey",
+          "public",
+          "\"public\".\"trusted_devices\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

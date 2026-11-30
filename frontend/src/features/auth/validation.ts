@@ -25,7 +25,8 @@ export function validateEmail(email: string): string | undefined {
   return EMAIL_RULE.test(email.trim()) ? undefined : 'Enter a valid email address.';
 }
 
-export function validateResetCode(code: string): string | undefined {
+/** An emailed 6-digit code (password reset, sign-in on a new browser). */
+export function validateCode(code: string): string | undefined {
   return /^\d{6}$/.test(code) ? undefined : 'Enter the 6-digit code from the email.';
 }
 

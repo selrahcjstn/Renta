@@ -249,6 +249,11 @@ Priority definitions:
   AUTH-07                 The system enforces     Must
                           role-based access       
                           control.                
+
+  AUTH-08                 A password sign-in from Should
+                          a new browser is        
+                          confirmed with a code   
+                          sent by email.          
   -----------------------------------------------------------------------
 
 **Password reset rules (implemented in the MVP, AUTH-03):**
@@ -288,6 +293,37 @@ Priority definitions:
     a heading, text, the code in a large spaced box and a button, then a
     footer saying who it was sent to and why. Each has a plain-text part
     and an inbox preview line.
+
+**Sign-in code rules (implemented in the MVP, AUTH-08):**
+
+-   A correct email and password from a browser Renta doesn't remember
+    does not sign in yet. `POST /api/auth/login` answers **202** with
+    `{ codeRequired: true, challengeId }` and emails a 6-digit code
+    ("482913 is your Renta sign-in code"), saying which browser and
+    system signed in. A remembered browser gets the session (200) as
+    before. A wrong password answers 401 either way.
+-   `POST /api/auth/login/verify` with `{ challengeId, code }` signs in
+    and remembers the browser for 30 days through a second httpOnly,
+    SameSite=Strict cookie (`renta_device`, path `/api/auth`). Only its
+    SHA-256 hash is stored (`trusted_devices`). The 30 days count from
+    the code, not from the last visit.
+-   A code works once, for 10 minutes; five wrong codes end it. Only a
+    keyed hash is stored (`sign_in_challenges`). A wrong code, an expired
+    one and a made-up challenge get the same answer.
+-   `POST /api/auth/login/resend` with `{ challengeId }` emails a new
+    code; the old one stops working. At most one code email a minute and
+    five an hour per account: signing in again within the minute, or
+    after five emails, reuses the open code instead of sending another;
+    resending too soon answers 429. The sign-in page waits 60 seconds
+    before "send a new code".
+-   Signing up remembers that browser. Google sign-in never asks for a
+    code. One browser remembers one account; a remembered browser for a
+    different account still gets a code.
+-   Changing the password forgets every other remembered browser (the one
+    making the change stays). Resetting it, deactivating the account, or
+    an admin suspension forgets them all.
+-   Old codes and remembered browsers are deleted one day after they
+    expire or are forgotten.
 
 ### 5.2 Provider / shop management
 

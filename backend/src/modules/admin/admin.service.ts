@@ -3,6 +3,7 @@ import { toMoneyString, type MoneyInput } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { OPEN_RENTAL_STATUSES } from '../requests/agreements.service.js';
+import { forgetDevices } from '../auth/sign-in-code.service.js';
 import { excerpt, matches, newestFirst, paginate } from './admin-search.js';
 import type { AuditQueryDto, ItemQueryDto, RentalQueryDto, ReportQueryDto, ReviewQueryDto, ShopQueryDto, UserQueryDto } from './dto/admin.dto.js';
 import type {
@@ -151,6 +152,7 @@ export class AdminService {
       if (user.status !== 'active') throw new ConflictException(`This account is already ${user.status}.`);
       await db.User.where({ id }).update({ status: 'suspended' });
       await db.RefreshToken.where({ userId: id }).where((t) => t.revokedAt.isNull()).updateAll({ revokedAt: new Date() });
+      await forgetDevices(tx, id);
       await this.log(tx, adminId, 'user.suspend', 'user', id, note);
       for (const shop of await db.ProviderProfile.where({ ownerId: id }).where((s) => s.status.in(['active', 'paused'])).all()) {
         await db.ProviderProfile.where({ id: shop.id }).update({ status: 'suspended' });

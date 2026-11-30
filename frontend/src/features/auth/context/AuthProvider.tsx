@@ -48,7 +48,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => start(await authApi.login(email, password)),
+    async (email: string, password: string) => {
+      const answer = await authApi.login(email, password);
+      if ('codeRequired' in answer) return { challengeId: answer.challengeId };
+      start(answer);
+      return null;
+    },
+    [start],
+  );
+  const verifySignInCode = useCallback(
+    async (challengeId: string, code: string) => start(await authApi.verifySignInCode(challengeId, code)),
     [start],
   );
   const register = useCallback(
@@ -77,8 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, loginWithGoogle, logout, setUser }),
-    [state, login, register, loginWithGoogle, logout, setUser],
+    () => ({ ...state, login, verifySignInCode, register, loginWithGoogle, logout, setUser }),
+    [state, login, verifySignInCode, register, loginWithGoogle, logout, setUser],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

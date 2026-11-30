@@ -18,6 +18,7 @@ describe('Password reset (e2e)', () => {
   const reset = (token: string, password = NEW_PASSWORD) => request(server()).post('/api/auth/password/reset').send({ token, password });
   const resetWithCode = (email: string, code: string, password = NEW_PASSWORD) =>
     request(server()).post('/api/auth/password/reset').send({ email, code, password });
+  /** From a browser Renta doesn't remember, so a correct password answers 202 (a sign-in code was sent). */
   const login = (email: string, password: string) => request(server()).post('/api/auth/login').send({ email, password });
   const tokenFrom = (email: Email) => /#token=([\w-]+)/.exec(email.text)![1]!;
   const codeFrom = (email: Email) => /^(\d{6}) is your Renta password reset code$/.exec(email.subject)![1]!;
@@ -65,7 +66,7 @@ describe('Password reset (e2e)', () => {
 
     await request(server()).post('/api/auth/refresh').set('Cookie', ana.cookie).expect(401);
     await login(ana.email, TEST_PASSWORD).expect(401);
-    await login(ana.email, NEW_PASSWORD).expect(200);
+    await login(ana.email, NEW_PASSWORD).expect(202);
     expect((await reset(token, 'Another-2026').expect(400)).body.message).toBe('This reset link is invalid or has expired. Ask for a new one.');
   });
 
@@ -100,7 +101,7 @@ describe('Password reset (e2e)', () => {
     await reset(tokenFrom(sent[0]!)).expect(400);
     await reset('A'.repeat(43)).expect(400);
     await reset('too-short').expect(400);
-    await login(cara.email, TEST_PASSWORD).expect(200);
+    await login(cara.email, TEST_PASSWORD).expect(202);
   });
 
   it('lets a Google-only account set its first password', async () => {
@@ -108,7 +109,7 @@ describe('Password reset (e2e)', () => {
     await db.orm.public.User.where({ email: dan.email }).update({ passwordHash: null, googleSub: `google-${dan.email}` });
     await forgot(dan.email).expect(202);
     await reset(tokenFrom(sent[0]!)).expect(204);
-    await login(dan.email, NEW_PASSWORD).expect(200);
+    await login(dan.email, NEW_PASSWORD).expect(202);
   });
 
   it('sets a new password with the email and the 6-digit code instead of the link', async () => {
@@ -117,7 +118,7 @@ describe('Password reset (e2e)', () => {
     const code = codeFrom(sent[0]!);
     await resetWithCode(` ${eve.email.toUpperCase()}`, code).expect(204);
     expect(sent.at(-1)).toMatchObject({ to: eve.email, subject: 'Your Renta password was changed' });
-    await login(eve.email, NEW_PASSWORD).expect(200);
+    await login(eve.email, NEW_PASSWORD).expect(202);
     // The code and the link both end once either is used.
     expect((await resetWithCode(eve.email, code, 'Another-2026').expect(400)).body.message).toBe(WRONG_CODE);
     await reset(tokenFrom(sent[0]!), 'Another-2026').expect(400);
@@ -132,7 +133,7 @@ describe('Password reset (e2e)', () => {
     }
     await resetWithCode(fay.email, code).expect(400);
     await reset(tokenFrom(sent[0]!)).expect(400);
-    await login(fay.email, TEST_PASSWORD).expect(200);
+    await login(fay.email, TEST_PASSWORD).expect(202);
   });
 
   it('accepts only the newest code, and answers the same for an unknown email', async () => {

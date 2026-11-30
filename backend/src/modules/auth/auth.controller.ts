@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiAcceptedResponse, ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../../common/current-user.decorator.js';
@@ -15,6 +15,8 @@ import { GoogleSignInDto } from './dto/google.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ForgotPasswordDto, ForgotPasswordResponseDto, ResetPasswordDto } from './dto/password-reset.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { CodeRequiredDto, ResendSignInCodeDto, VerifySignInCodeDto } from './dto/sign-in-code.dto.js';
+import { DEVICE_COOKIE } from './sign-in-code.service.js';
 
 export const REFRESH_COOKIE = 'refresh_token';
 /** The refresh cookie is only ever sent to the auth routes. */
@@ -24,7 +26,8 @@ const REFRESH_RATE_LIMIT = 30;
 /**
  * Access token: short-lived JWT in the response body, kept in memory by the app and sent as a
  * Bearer header. Refresh token: long-lived JWT in an httpOnly, SameSite=Strict cookie scoped to
- * /api/auth, rotated on every use.
+ * /api/auth, rotated on every use. A second cookie of the same kind remembers a browser that
+ * entered a sign-in code, for 30 days.
  */
 @ApiTags('auth')
 @Controller('auth')
@@ -55,10 +58,34 @@ export class AuthController {
   @UseGuards(AuthThrottlerGuard)
   @Post('login')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Sign in with email and password; sets the refresh cookie' })
+  @ApiOperation({ summary: 'Sign in with email and password. A remembered browser gets a session; any other gets a code by email (202)' })
   @ApiOkResponse({ type: AuthResponseDto })
-  async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    return this.respond(res, await this.auth.login(dto.email, dto.password, this.meta(req)));
+  @ApiAcceptedResponse({ type: CodeRequiredDto })
+  async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AuthResponseDto | CodeRequiredDto> {
+    const outcome = await this.auth.login(dto.email, dto.password, this.meta(req), this.cookie(req, DEVICE_COOKIE));
+    if ('session' in outcome) return this.respond(res, outcome.session);
+    res.status(202);
+    return { codeRequired: true, challengeId: outcome.challengeId };
+  }
+
+  @Public()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('login/verify')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Finish a sign-in with the emailed code; remembers this browser for 30 days' })
+  @ApiOkResponse({ type: AuthResponseDto })
+  async verifySignInCode(@Body() dto: VerifySignInCodeDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    return this.respond(res, await this.auth.verifySignInCode(dto.challengeId, dto.code, this.meta(req)));
+  }
+
+  @Public()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('login/resend')
+  @HttpCode(202)
+  @ApiOperation({ summary: 'Email a new sign-in code; at most one a minute and five an hour' })
+  @ApiAcceptedResponse({ type: CodeRequiredDto })
+  async resendSignInCode(@Body() dto: ResendSignInCodeDto, @Req() req: Request): Promise<CodeRequiredDto> {
+    return { codeRequired: true, challengeId: await this.auth.resendSignInCode(dto.challengeId, this.meta(req)) };
   }
 
   @Public()
@@ -100,7 +127,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Change my password (or set one for a Google-only account); signs out other devices' })
   @ApiOkResponse({ type: UserEntity })
   changePassword(@CurrentUser() user: UserEntity, @Body() dto: ChangePasswordDto, @Req() req: Request) {
-    return this.auth.changePassword(user.id, dto, this.cookie(req));
+    return this.auth.changePassword(user.id, dto, this.cookie(req), this.cookie(req, DEVICE_COOKIE));
   }
 
   // Limited per IP and email like sign-in; the service also sends at most one email a minute and
@@ -151,11 +178,12 @@ export class AuthController {
       ...this.cookieOptions(),
       expires: session.refreshExpiresAt,
     });
+    if (session.device) res.cookie(DEVICE_COOKIE, session.device.token, { ...this.cookieOptions(), expires: session.device.expiresAt });
     return { accessToken: session.accessToken, user: session.user };
   }
 
-  private cookie(req: Request): string | undefined {
-    return (req.cookies as Record<string, string> | undefined)?.[REFRESH_COOKIE];
+  private cookie(req: Request, name = REFRESH_COOKIE): string | undefined {
+    return (req.cookies as Record<string, string> | undefined)?.[name];
   }
 
   private cookieOptions() {

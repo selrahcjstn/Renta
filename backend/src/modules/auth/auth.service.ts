@@ -14,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { UserEntity, type UserRow } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { GoogleVerifier } from './google-verifier.service.js';
+import { forgetDevices, INVALID_SIGN_IN_CODE, SignInCodeService } from './sign-in-code.service.js';
 
 export interface SessionMeta {
   userAgent?: string;
@@ -26,7 +27,12 @@ export interface Session {
   refreshExpiresAt: Date;
   refreshTokenId: string;
   user: UserEntity;
+  /** Set when this browser should be remembered from now on (a sign-up, or a correct sign-in code). */
+  device?: { token: string; expiresAt: Date };
 }
+
+/** A password sign-in either opens a session, or needs the code emailed for this sign-in. */
+export type LoginOutcome = { session: Session } | { challengeId: string };
 
 type Client = Pick<PrismaService['db'], 'orm'>;
 
@@ -45,6 +51,7 @@ export class AuthService {
     private readonly users: UsersService,
     private readonly jwt: JwtService,
     private readonly google: GoogleVerifier,
+    private readonly signInCodes: SignInCodeService,
   ) {}
 
   async register(input: { fullName: string; email: string; password: string }, meta: SessionMeta): Promise<Session> {
@@ -58,7 +65,9 @@ export class AuthService {
           googleSub: null,
           fullName: input.fullName,
         });
-        return this.openSession(tx, user, randomUUID(), meta);
+        // The browser that signed up is remembered, so its next sign-in needs no code.
+        const device = await this.signInCodes.trust(tx, user.id, meta.userAgent);
+        return { ...(await this.openSession(tx, user, randomUUID(), meta)), device };
       });
     } catch (error) {
       // Two sign-ups racing for the same email: the unique index decides, never a 500.
@@ -67,13 +76,31 @@ export class AuthService {
     }
   }
 
-  async login(email: string, password: string, meta: SessionMeta): Promise<Session> {
+  /** A remembered browser signs straight in; any other gets a code by email (PRD AUTH-08). */
+  async login(email: string, password: string, meta: SessionMeta, deviceToken: string | undefined): Promise<LoginOutcome> {
     const user = await this.users.findByEmail(email);
     const passwordOk = await verifyPassword(password, user?.passwordHash ?? (await this.dummyHash));
     if (!user || !user.passwordHash || user.status !== 'active' || !passwordOk) {
       throw new UnauthorizedException(INVALID_LOGIN);
     }
-    return this.openSession(this.prisma.db, user, randomUUID(), meta);
+    if (await this.signInCodes.isTrusted(user.id, deviceToken)) return { session: await this.openSession(this.prisma.db, user, randomUUID(), meta) };
+    return { challengeId: await this.signInCodes.challenge(user, meta.userAgent) };
+  }
+
+  /** Finishes a sign-in with the emailed code, and remembers the browser. */
+  async verifySignInCode(challengeId: string, code: string, meta: SessionMeta): Promise<Session> {
+    const session = await this.prisma.db.transaction(async (tx) => {
+      const user = await this.signInCodes.verify(tx, challengeId, code);
+      if (!user) return null;
+      const device = await this.signInCodes.trust(tx, user.id, meta.userAgent);
+      return { ...(await this.openSession(tx, user, randomUUID(), meta)), device };
+    });
+    if (!session) throw new BadRequestException({ message: INVALID_SIGN_IN_CODE, errors: ['code is invalid or expired'] });
+    return session;
+  }
+
+  resendSignInCode(challengeId: string, meta: SessionMeta): Promise<string> {
+    return this.signInCodes.resend(challengeId, meta.userAgent);
   }
 
   /**
@@ -153,12 +180,14 @@ export class AuthService {
 
   /**
    * Changes the password, or sets a first one for a Google-only account. Every other session is
-   * signed out; the session that made the change (its refresh-token family) stays signed in.
+   * signed out and every other remembered browser forgotten; the session and browser that made the
+   * change stay.
    */
   async changePassword(
     userId: string,
     input: { currentPassword?: string; newPassword: string },
     rawRefreshToken: string | undefined,
+    deviceToken?: string,
   ): Promise<UserEntity> {
     const user = await this.users.findById(userId);
     if (!user || user.status !== 'active') throw new UnauthorizedException();
@@ -178,6 +207,7 @@ export class AuthService {
         .where((token) => token.revokedAt.isNull())
         .where((token) => (keepFamily ? token.familyId.neq(keepFamily) : token.familyId.isNotNull()))
         .updateAll({ revokedAt: new Date() });
+      await forgetDevices(tx, userId, deviceToken);
     });
     return this.users.toEntity({ ...user, passwordHash });
   }
@@ -216,6 +246,7 @@ export class AuthService {
       await tx.orm.public.RefreshToken.where({ userId })
         .where((token) => token.revokedAt.isNull())
         .updateAll({ revokedAt: new Date() });
+      await forgetDevices(tx, userId);
     });
   }
 

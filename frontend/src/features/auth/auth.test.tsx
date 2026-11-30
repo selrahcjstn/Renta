@@ -41,6 +41,55 @@ describe('signed-out visitors', () => {
     expect(tokenStore.get()).toBe('test-access-token');
   });
 
+  it('confirm a new browser with the emailed code, then go where they were headed', async () => {
+    const CHALLENGE = '6f1c5a4e-0000-4000-8000-000000000001';
+    postSpy.mockImplementation(async (url: string) => {
+      if (url === '/auth/login') return { status: 202, data: { codeRequired: true, challengeId: CHALLENGE } };
+      if (url === '/auth/login/verify') return { data: TEST_SESSION };
+      throw new Error(`unexpected ${url}`);
+    });
+    const { router } = renderApp('/app/rentals/r-1042');
+    await screen.findByRole('heading', { level: 1, name: /welcome back/i });
+    await fill('Email', 'ana@example.com');
+    await fill('Password', 'rentals2026');
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('ana@example.com');
+    expect(screen.getByRole('button', { name: /send a new code in \d+s/i })).toBeDisabled();
+    expect(tokenStore.get()).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm and sign in' }));
+    expect(screen.getByText('Enter the 6-digit code from the email.')).toBeInTheDocument();
+    await fill('6-digit code', '482 913');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm and sign in' }));
+
+    expect(postSpy).toHaveBeenLastCalledWith('/auth/login/verify', { challengeId: CHALLENGE, code: '482913' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/app/rentals/r-1042'));
+    expect(tokenStore.get()).toBe('test-access-token');
+  });
+
+  it('see why a sign-in code was refused, and can go back to use another account', async () => {
+    postSpy.mockImplementation(async (url: string) => {
+      if (url === '/auth/login') return { status: 202, data: { codeRequired: true, challengeId: 'c-1' } };
+      throw httpError(400, 'That code is wrong or has expired. Check the newest email from Renta, or sign in again.');
+    });
+    renderApp('/signin');
+    await screen.findByRole('heading', { name: /welcome back/i });
+    await fill('Email', 'ana@example.com');
+    await fill('Password', 'rentals2026');
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+    await screen.findByLabelText('6-digit code');
+    await fill('6-digit code', '000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm and sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/wrong or has expired/i);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Use a different account' }));
+    expect(await screen.findByRole('heading', { level: 1, name: /welcome back/i })).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveValue('ana@example.com');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+  });
+
   it('see the server message when the password is wrong, and can try again', async () => {
     postSpy.mockRejectedValue(httpError(401, 'Invalid email or password'));
     renderApp('/signin');

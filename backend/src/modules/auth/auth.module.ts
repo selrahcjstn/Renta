@@ -9,6 +9,7 @@ import { AuthService } from './auth.service.js';
 import { GoogleVerifier } from './google-verifier.service.js';
 import { JwtStrategy } from './jwt.strategy.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { SignInCodeService } from './sign-in-code.service.js';
 import { TokenCleanupService } from './token-cleanup.service.js';
 
 @Module({
@@ -23,6 +24,6 @@ import { TokenCleanupService } from './token-cleanup.service.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordResetService, GoogleVerifier, JwtStrategy, TokenCleanupService],
+  providers: [AuthService, PasswordResetService, SignInCodeService, GoogleVerifier, JwtStrategy, TokenCleanupService],
 })
 export class AuthModule {}

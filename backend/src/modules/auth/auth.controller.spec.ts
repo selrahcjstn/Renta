@@ -7,6 +7,7 @@ import type { PasswordResetService } from './password-reset.service.js';
 import { AuthController, REFRESH_COOKIE } from './auth.controller.js';
 import { AuthService, type Session } from './auth.service.js';
 import type { GoogleVerifier } from './google-verifier.service.js';
+import { DEVICE_COOKIE, type SignInCodeService } from './sign-in-code.service.js';
 
 const session = {
   accessToken: 'access',
@@ -16,9 +17,10 @@ const session = {
   user: { id: 'u1', email: 'ana@example.com' },
 } as unknown as Session;
 
-const fakeResponse = () => ({ cookie: vi.fn(), clearCookie: vi.fn() }) as unknown as Response & {
+const fakeResponse = () => ({ cookie: vi.fn(), clearCookie: vi.fn(), status: vi.fn() }) as unknown as Response & {
   cookie: ReturnType<typeof vi.fn>;
   clearCookie: ReturnType<typeof vi.fn>;
+  status: ReturnType<typeof vi.fn>;
 };
 const fakeRequest = (cookie?: string) =>
   ({ headers: { 'user-agent': 'vitest' }, ip: '127.0.0.1', cookies: cookie ? { [REFRESH_COOKIE]: cookie } : {} }) as unknown as Request;
@@ -28,7 +30,7 @@ const noReset = {} as PasswordResetService;
 
 describe('AuthController', () => {
   it('returns the access token in the body and the refresh token only as a strict httpOnly cookie', async () => {
-    const auth = { login: vi.fn(async () => session) } as unknown as AuthService;
+    const auth = { login: vi.fn(async () => ({ session })) } as unknown as AuthService;
     const res = fakeResponse();
     const body = await new AuthController(auth, noReset).login({ email: 'ana@example.com', password: 'x' }, fakeRequest(), res);
 
@@ -41,6 +43,24 @@ describe('AuthController', () => {
       path: '/api/auth',
       expires: session.refreshExpiresAt,
     });
+    expect(res.cookie).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers 202 with the challenge, and no cookie, when the browser needs a sign-in code', async () => {
+    const auth = { login: vi.fn(async () => ({ challengeId: 'c1' })) } as unknown as AuthService;
+    const res = fakeResponse();
+    const body = await new AuthController(auth, noReset).login({ email: 'ana@example.com', password: 'x' }, fakeRequest(), res);
+    expect(body).toEqual({ codeRequired: true, challengeId: 'c1' });
+    expect(res.status).toHaveBeenCalledWith(202);
+    expect(res.cookie).not.toHaveBeenCalled();
+  });
+
+  it('remembers the browser with a second strict httpOnly cookie after a correct code', async () => {
+    const expiresAt = new Date('2026-12-30T00:00:00Z');
+    const auth = { verifySignInCode: vi.fn(async () => ({ ...session, device: { token: 'device', expiresAt } })) } as unknown as AuthService;
+    const res = fakeResponse();
+    await new AuthController(auth, noReset).verifySignInCode({ challengeId: 'c1', code: '123456' }, fakeRequest(), res);
+    expect(res.cookie).toHaveBeenCalledWith(DEVICE_COOKIE, 'device', { httpOnly: true, secure: false, sameSite: 'strict', path: '/api/auth', expires: expiresAt });
   });
 
   it('logs out with only the cookie and clears it', async () => {
@@ -60,7 +80,7 @@ describe('AuthService.signInWithGoogle', () => {
   it('answers 503 instead of trying to verify when Google is not configured', async () => {
     const verify = vi.fn();
     const google = { verify } as unknown as GoogleVerifier;
-    const service = new AuthService({} as PrismaService, {} as UsersService, {} as JwtService, google);
+    const service = new AuthService({} as PrismaService, {} as UsersService, {} as JwtService, google, {} as SignInCodeService);
     await expect(service.signInWithGoogle('token', {})).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(verify).not.toHaveBeenCalled();
   });

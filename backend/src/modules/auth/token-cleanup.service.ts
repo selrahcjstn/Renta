@@ -17,7 +17,15 @@ export class TokenCleanupService {
     const resets = await this.prisma.db.orm.public.PasswordResetToken.where(
       (token) => token.expiresAt.lt(new Date(Date.now() - 86_400_000)),
     ).deleteAndCount();
-    this.logger.log(`Purged ${deleted} expired refresh tokens and ${resets} old password reset links`);
+    // Sign-in codes likewise; remembered browsers a day after they expire or are forgotten.
+    const codes = await this.prisma.db.orm.public.SignInChallenge.where(
+      (challenge) => challenge.expiresAt.lt(new Date(Date.now() - 86_400_000)),
+    ).deleteAndCount();
+    const dayAgo = new Date(Date.now() - 86_400_000);
+    const devices =
+      (await this.prisma.db.orm.public.TrustedDevice.where((device) => device.expiresAt.lt(dayAgo)).deleteAndCount()) +
+      (await this.prisma.db.orm.public.TrustedDevice.where((device) => device.revokedAt.lt(dayAgo)).deleteAndCount());
+    this.logger.log(`Purged ${deleted} expired refresh tokens, ${resets} old password reset links, ${codes} old sign-in codes and ${devices} remembered browsers`);
     return deleted;
   }
 }

@@ -1,5 +1,5 @@
 import { MailCheck } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { parseApiError } from '../../../shared/api/errors';
 import { paths } from '../../../shared/routing/paths';
@@ -7,13 +7,11 @@ import { Button } from '../../../shared/ui/Button';
 import { TextField } from '../../../shared/ui/TextField';
 import { requestPasswordReset, resetPasswordWithCode } from '../api/auth-api';
 import { AuthLayout } from '../components/AuthLayout';
+import { CodeField, ResendCode, useResendWait } from '../components/CodeField';
 import { FormAlert } from '../components/FormAlert';
 import { NewPasswordFields, type NewPassword } from '../components/NewPasswordFields';
 import type { SignInNotice } from '../routes/redirect';
-import { validateEmail, validateNewPassword, validateResetCode, type FieldErrors } from '../validation';
-
-/** The server sends at most one email a minute per account. */
-const RESEND_SECONDS = 60;
+import { validateCode, validateEmail, validateNewPassword, type FieldErrors } from '../validation';
 
 /**
  * A password reset (PRD AUTH-03): ask for an email, then type its 6-digit code here with a new
@@ -73,19 +71,13 @@ function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () 
   const [errors, setErrors] = useState<FieldErrors<'code' | keyof NewPassword>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(RESEND_SECONDS);
+  const [wait, restartWait] = useResendWait();
   const [resent, setResent] = useState(false);
-
-  useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const found: FieldErrors<'code' | keyof NewPassword> = { code: validateResetCode(code), ...validateNewPassword(form) };
+    const found: FieldErrors<'code' | keyof NewPassword> = { code: validateCode(code), ...validateNewPassword(form) };
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     setFormError(null);
@@ -105,7 +97,7 @@ function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () 
     setFormError(null);
     try {
       await requestPasswordReset(email);
-      setWait(RESEND_SECONDS);
+      restartWait();
       setResent(true);
       setCode('');
     } catch (e) {
@@ -129,30 +121,20 @@ function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () 
       </div>
       <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         {formError && <FormAlert>{formError}</FormAlert>}
-        <TextField
-          label="6-digit code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
+        <CodeField
           value={code}
-          onChange={(e) => {
-            // Pasted codes may carry spaces or a dash.
-            setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+          onChange={(next) => {
+            setCode(next);
             if (errors.code) setErrors((x) => ({ ...x, code: undefined }));
           }}
           error={errors.code}
-          className="[&_input]:text-h2 [&_input]:tracking-[0.4em]"
         />
         <NewPasswordFields value={form} errors={errors} onChange={set} />
         <Button type="submit" block loading={busy} className="mt-2 rounded-full">
           {busy ? 'Saving' : 'Save new password'}
         </Button>
       </form>
-      <p className="mt-6 text-center text-body text-ink-soft">
-        Didn&apos;t get it? Check your spam folder, or{' '}
-        <button type="button" onClick={() => void resend()} disabled={wait > 0} className="font-semibold text-primary-dark hover:underline disabled:text-ink-muted disabled:no-underline">
-          {wait > 0 ? `send a new code in ${wait}s` : 'send a new code'}
-        </button>
-      </p>
+      <ResendCode wait={wait} onResend={() => void resend()} />
       <p className="mt-2 text-center text-body text-ink-soft">
         Wrong email?{' '}
         <button type="button" onClick={onChangeEmail} className="font-semibold text-primary-dark hover:underline">

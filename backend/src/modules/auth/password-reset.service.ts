@@ -7,6 +7,7 @@ import type { Email } from '../mail/layout.js';
 import { MailService } from '../mail/mail.service.js';
 import { passwordChangedEmail, passwordResetEmail } from '../mail/templates.js';
 import { UsersService } from '../users/users.service.js';
+import { forgetDevices } from './sign-in-code.service.js';
 
 /** How long an emailed code and link work. */
 export const RESET_TTL_MS = 30 * 60_000;
@@ -116,7 +117,7 @@ export class PasswordResetService {
     await this.confirm(user);
   }
 
-  /** Sets the password, ends every reset email and signs out every device. Null if the account can't. */
+  /** Sets the password, ends every reset email, signs out every device and forgets remembered browsers. Null if the account can't. */
   private async setPassword(tx: Client, userId: string, passwordHash: string) {
     const user = await tx.orm.public.User.where({ id: userId }).first();
     if (!user || user.status !== 'active') return null;
@@ -128,6 +129,7 @@ export class PasswordResetService {
     await tx.orm.public.RefreshToken.where({ userId: user.id })
       .where((t) => t.revokedAt.isNull())
       .updateAll({ revokedAt: now });
+    await forgetDevices(tx, user.id);
     return { id: user.id, email: user.email };
   }
 

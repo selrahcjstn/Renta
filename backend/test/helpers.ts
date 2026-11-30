@@ -36,6 +36,8 @@ export async function deleteUsersByEmail(emails: string[]) {
     await db.orm.public.AdminAuditLog.where({ adminId: user.id }).deleteAll();
     await db.orm.public.RefreshToken.where({ userId: user.id }).deleteAll();
     await db.orm.public.PasswordResetToken.where({ userId: user.id }).deleteAll();
+    await db.orm.public.SignInChallenge.where({ userId: user.id }).deleteAll();
+    await db.orm.public.TrustedDevice.where({ userId: user.id }).deleteAll();
     await db.orm.public.UserProfile.where({ userId: user.id }).deleteAll();
     await db.orm.public.User.where({ id: user.id }).deleteAll();
   }
@@ -77,13 +79,17 @@ export async function deleteShop(shopId: string) {
   await db.orm.public.ProviderProfile.where({ id: shopId }).deleteAll();
 }
 
-/** The `refresh_token=...` pair from a response, ready to send back as a Cookie header. */
-export function refreshCookie(res: Response): string {
+function cookiePair(res: Response, name: string): string {
   const cookies = res.headers['set-cookie'] as unknown as string[] | undefined;
-  const cookie = cookies?.find((value) => value.startsWith('refresh_token='));
-  if (!cookie) throw new Error('No refresh_token cookie in response');
+  const cookie = cookies?.find((value) => value.startsWith(`${name}=`));
+  if (!cookie) throw new Error(`No ${name} cookie in response`);
   return cookie.split(';')[0]!;
 }
+
+/** The `refresh_token=...` pair from a response, ready to send back as a Cookie header. */
+export const refreshCookie = (res: Response) => cookiePair(res, 'refresh_token');
+/** The `renta_device=...` pair that marks a remembered browser, set at sign-up and after a sign-in code. */
+export const deviceCookie = (res: Response) => cookiePair(res, 'renta_device');
 
 /** A tiny valid PNG (1x1), for upload tests. */
 export const PNG_1X1 = Buffer.from(
@@ -95,6 +101,8 @@ export interface TestAccount {
   email: string;
   accessToken: string;
   cookie: string;
+  /** The browser that signed up, which is remembered: send it to sign in with a password and no code. */
+  device: string;
   auth: { Authorization: string };
 }
 
@@ -126,7 +134,7 @@ export async function signUp(app: INestApplication, fullName = 'Ana Reyes'): Pro
     .send({ fullName, email, password: TEST_PASSWORD })
     .expect(201);
   const accessToken = res.body.accessToken as string;
-  return { email, accessToken, cookie: refreshCookie(res), auth: { Authorization: `Bearer ${accessToken}` } };
+  return { email, accessToken, cookie: refreshCookie(res), device: deviceCookie(res), auth: { Authorization: `Bearer ${accessToken}` } };
 }
 
 /** A valid shop body for POST /api/shops. */

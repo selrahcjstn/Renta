@@ -7,8 +7,27 @@ export async function register(input: { fullName: string; email: string; passwor
   return data;
 }
 
-export async function login(email: string, password: string): Promise<Session> {
-  const { data } = await api.post<Session>('/auth/login', { email, password });
+/** A correct password from a browser Renta doesn't remember: a code was emailed for this sign-in. */
+export interface CodeRequired {
+  codeRequired: true;
+  challengeId: string;
+}
+
+/** Signs in, or answers that the emailed code is needed first (PRD AUTH-08). */
+export async function login(email: string, password: string): Promise<Session | CodeRequired> {
+  const { data } = await api.post<Session | CodeRequired>('/auth/login', { email, password });
+  return data;
+}
+
+/** Finishes a sign-in with the emailed code. The server remembers this browser for 30 days. */
+export async function verifySignInCode(challengeId: string, code: string): Promise<Session> {
+  const { data } = await api.post<Session>('/auth/login/verify', { challengeId, code });
+  return data;
+}
+
+/** Emails a new sign-in code. The old one stops working; the answer carries the new challenge. */
+export async function resendSignInCode(challengeId: string): Promise<CodeRequired> {
+  const { data } = await api.post<CodeRequired>('/auth/login/resend', { challengeId });
   return data;
 }
 
