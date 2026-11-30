@@ -40,6 +40,14 @@ describe('loadEnv', () => {
     },
   );
 
+  it('asks for sign-in codes unless development turns them off', () => {
+    expect(loadEnv({ ...valid }).signInCodes).toBe(true);
+    expect(loadEnv({ ...valid, NODE_ENV: 'development', SIGN_IN_CODES: 'off' }).signInCodes).toBe(false);
+    expect(() => loadEnv({ ...production, SIGN_IN_CODES: 'off' })).toThrow('only allowed when NODE_ENV is development');
+    expect(() => loadEnv({ ...valid, NODE_ENV: 'test', SIGN_IN_CODES: 'off' })).toThrow('only allowed');
+    expect(() => loadEnv({ ...valid, SIGN_IN_CODES: 'no' })).toThrow('must be on or off');
+  });
+
   it('needs an SMTP connection in production only', () => {
     expect(loadEnv(valid)).toMatchObject({ smtpUrl: null, mailFrom: 'Renta <no-reply@renta.local>' });
     expect(() => loadEnv({ ...valid, NODE_ENV: 'production' })).toThrow('SMTP_URL is required');

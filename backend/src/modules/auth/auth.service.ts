@@ -83,7 +83,9 @@ export class AuthService {
     if (!user || !user.passwordHash || user.status !== 'active' || !passwordOk) {
       throw new UnauthorizedException(INVALID_LOGIN);
     }
-    if (await this.signInCodes.isTrusted(user.id, deviceToken)) return { session: await this.openSession(this.prisma.db, user, randomUUID(), meta) };
+    if (!env.signInCodes || (await this.signInCodes.isTrusted(user.id, deviceToken))) {
+      return { session: await this.openSession(this.prisma.db, user, randomUUID(), meta) };
+    }
     return { challengeId: await this.signInCodes.challenge(user, meta.userAgent) };
   }
 

@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { env } from '../src/config/env.js';
 import type { Email } from '../src/modules/mail/layout.js';
 import { MailService } from '../src/modules/mail/mail.service.js';
 import { db } from '../src/prisma/db.js';
@@ -124,6 +125,18 @@ describe('Sign-in code on new browsers (e2e)', () => {
     expect((await login(gil).expect(202)).body.challengeId).toBe(last);
     await resend(last).expect(429);
     expect(sent).toHaveLength(5);
+  });
+
+  it('signs straight in when development turns sign-in codes off', async () => {
+    const hal = await account('Hal Reyes');
+    env.signInCodes = false;
+    try {
+      await login(hal).expect(200);
+    } finally {
+      env.signInCodes = true;
+    }
+    expect(sent).toHaveLength(0);
+    await login(hal).expect(202);
   });
 
   it('checks the shape of what it is sent', async () => {

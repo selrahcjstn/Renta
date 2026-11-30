@@ -324,6 +324,9 @@ Priority definitions:
     an admin suspension forgets them all.
 -   Old codes and remembered browsers are deleted one day after they
     expire or are forgotten.
+-   Development only: `SIGN_IN_CODES=off` signs password sign-ins
+    straight in, for seed and demo accounts with made-up emails. The API
+    refuses to start with it in any other `NODE_ENV`.
 
 ### 5.2 Provider / shop management
 

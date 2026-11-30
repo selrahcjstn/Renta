@@ -28,6 +28,11 @@ export interface Env {
   smtpUrl: string | null;
   /** The From address of emails. */
   mailFrom: string;
+  /**
+   * Whether a password sign-in from a new browser needs an emailed code (PRD AUTH-08). Only
+   * development may turn it off (SIGN_IN_CODES=off), for seed accounts with made-up emails.
+   */
+  signInCodes: boolean;
 }
 
 function readTtl(source: NodeJS.ProcessEnv, key: string, fallback: Ttl): Ttl {
@@ -83,6 +88,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (smtpUrl && !/^smtps?:\/\//.test(smtpUrl)) {
     throw new Error('SMTP_URL must start with smtp:// or smtps://');
   }
+  const codes = source['SIGN_IN_CODES']?.trim() || 'on';
+  if (codes !== 'on' && codes !== 'off') throw new Error(`SIGN_IN_CODES must be on or off (got "${codes}")`);
+  if (codes === 'off' && nodeEnv !== 'development') {
+    throw new Error('SIGN_IN_CODES=off is only allowed when NODE_ENV is development');
+  }
   return {
     nodeEnv,
     port: readPort(source),
@@ -101,6 +111,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       : nodeEnv !== 'production',
     smtpUrl,
     mailFrom: source['MAIL_FROM']?.trim() || 'Renta <no-reply@renta.local>',
+    signInCodes: codes === 'on',
   };
 }
 
