@@ -1,158 +1,233 @@
 import { Injectable } from '@nestjs/common';
-import { distanceKm, type LatLng } from '../../common/geo.js';
-import { Decimal, toMoneyString } from '../../common/money.js';
+import { param } from '@prisma/orm-postgres/relational-core/expression';
+import { toMoneyString } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CategoryEntity } from '../categories/entities/category.entity.js';
 import { cardImage } from '../items/entities/item.entity.js';
 import { shopRatings } from '../reviews/ratings.js';
 import type { ItemSearchDto, ShopSearchDto } from './dto/search.dto.js';
-import type { ListingCardEntity, ListingPageEntity, ShopCardEntity, ShopPageEntity } from './entities/cards.entity.js';
+import type { ListingCardEntity, ListingPageEntity, ShopPageEntity } from './entities/cards.entity.js';
 
-const PUBLIC_ITEM_STATUSES = ['active', 'unavailable'];
+type Db = PrismaService['db'];
+
 const DEFAULT_PAGE_SIZE = 24;
-
-interface OpenShop extends ShopCardEntity {
-  searchText: string;
-}
-
-const words = (text: string | undefined) => (text ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 const roundKm = (km: number) => Math.round(km * 100) / 100;
 
-function paginate<T>(rows: T[], page = 1, pageSize = DEFAULT_PAGE_SIZE) {
-  const start = (page - 1) * pageSize;
-  return { results: rows.slice(start, start + pageSize), total: rows.length, page, pageSize };
-}
+/** Values for a raw query. Null needs its type spelled out, so every value is typed here. */
+const text = (value: string | null | undefined) => param(value ?? null, { codecId: 'pg/text@1' });
+const float = (value: number | null | undefined) => param(value ?? null, { codecId: 'pg/float8@1' });
+const bool = (value: boolean) => param(value, { codecId: 'pg/bool@1' });
+const int = (value: number) => param(value, { codecId: 'pg/int4@1' });
+/** The search words, lower-cased and single-spaced, for string_to_array: '' means none. Every one must match. */
+const words = (q: string | undefined) => text((q ?? '').toLowerCase().split(/\s+/).filter(Boolean).join(' '));
+
+const nullable = (codecId: string) => ({ codecId, nullable: true });
 
 /**
- * Search and discovery (PRD 5.4, 5.5). Only active shops and their published items are visible.
- * Distances are approximate (haversine from the shop's public pin). Filtering happens in memory,
- * which is fine at MVP scale; a PostGIS query can replace `openShops` without changing the API.
+ * Active shops with a map pin, their public area, and their distance from p.lat/p.lng (null without
+ * one; the same haversine as common/geo.ts). Shared by both searches; spliced into a query that
+ * defines a CTE named p.
+ */
+const openShops = (db: Db) =>
+  db.raw.sql`
+    SELECT s.id, s.name, s.provider_type, s.description, s.image_url, s.created_at,
+           l.latitude::float8 AS latitude, l.longitude::float8 AS longitude,
+           concat_ws(', ', nullif(l.barangay, ''), nullif(l.city, ''), nullif(l.province, '')) AS area,
+           CASE WHEN p.lat IS NULL THEN NULL ELSE
+             2 * 6371 * asin(sqrt(
+               power(sin(radians(l.latitude::float8 - p.lat) / 2), 2) +
+               cos(radians(p.lat)) * cos(radians(l.latitude::float8)) * power(sin(radians(l.longitude::float8 - p.lng) / 2), 2)
+             ))
+           END AS distance_km
+    FROM provider_profiles s
+    JOIN provider_locations l ON l.provider_id = s.id
+    CROSS JOIN p
+    WHERE s.status = 'active'
+  `.returnsRow({
+    id: 'pg/uuid@1',
+    name: 'pg/text@1',
+    provider_type: 'pg/text@1',
+    description: nullable('pg/text@1'),
+    image_url: nullable('pg/text@1'),
+    created_at: 'pg/timestamptz-date@1',
+    latitude: 'pg/float8@1',
+    longitude: 'pg/float8@1',
+    area: 'pg/text@1',
+    distance_km: nullable('pg/float8@1'),
+  });
+
+/**
+ * Search and discovery (PRD 5.4, 5.5). Only active shops with a map pin, and their published items,
+ * are visible. Filtering, distance, relevance, sorting and paging all happen in one SQL query each,
+ * so nothing is loaded that isn't on the page.
  */
 @Injectable()
 export class DiscoveryService {
   constructor(private readonly prisma: PrismaService) {}
 
   async searchShops(query: ShopSearchDto): Promise<ShopPageEntity> {
+    const db = this.prisma.db;
+    const { page, pageSize, offset } = this.paging(query);
     const origin = this.origin(query);
-    const terms = words(query.q);
-    let shops = (await this.openShops(origin)).filter((shop) => terms.every((t) => shop.searchText.includes(t)));
-    if (origin && query.radiusKm) shops = shops.filter((shop) => shop.distanceKm! <= query.radiusKm!);
-    const byDistance = (query.sort ?? 'distance') === 'distance' && origin;
-    shops.sort((a, b) => (byDistance ? a.distanceKm! - b.distanceKm! : a.name.localeCompare(b.name)));
-    return paginate(shops.map(({ searchText: _searchText, ...card }) => card), query.page, query.pageSize);
+    const byDistance = (query.sort ?? 'distance') === 'distance' && origin !== null;
+    const rows = await db.query(
+      db.raw.sql`
+        WITH p AS (
+          SELECT ${float(origin?.lat)}::float8 AS lat, ${float(origin?.lng)}::float8 AS lng,
+                 ${float(origin ? query.radiusKm : null)}::float8 AS radius, string_to_array(${words(query.q)}::text, ' ') AS words
+        ),
+        shops AS (${openShops(db)})
+        SELECT s.id, s.name, s.provider_type, s.description, s.image_url, s.area, s.latitude, s.longitude, s.distance_km, s.created_at,
+               count(*) OVER () AS total
+        FROM shops s CROSS JOIN p
+        WHERE (p.radius IS NULL OR s.distance_km <= p.radius)
+          AND NOT EXISTS (SELECT 1 FROM unnest(p.words) w WHERE strpos(lower(s.name || ' ' || s.area), w) = 0)
+        ORDER BY CASE WHEN ${bool(byDistance)} THEN s.distance_km END, lower(s.name), s.name, s.id
+        LIMIT ${int(pageSize)} OFFSET ${int(offset)}
+      `
+        .returnsRow({
+          id: 'pg/uuid@1',
+          name: 'pg/text@1',
+          provider_type: 'pg/text@1',
+          description: nullable('pg/text@1'),
+          image_url: nullable('pg/text@1'),
+          area: 'pg/text@1',
+          latitude: 'pg/float8@1',
+          longitude: 'pg/float8@1',
+          distance_km: nullable('pg/float8@1'),
+          created_at: 'pg/timestamptz-date@1',
+          total: 'pg/int8number@1',
+        })
+        .build(),
+    );
+    const ids = rows.map((r) => r.id as string);
+    const [active, ratings] = await Promise.all([
+      ids.length ? db.orm.public.Item.where((i) => i.providerId.in(ids)).where({ status: 'active' }).all() : [],
+      shopRatings(db, ids),
+    ]);
+    return {
+      results: rows.map((r) => ({
+        id: r.id as string,
+        name: r.name as string,
+        providerType: r.provider_type as string,
+        description: r.description as string | null,
+        logoUrl: r.image_url as string | null,
+        area: r.area as string,
+        latitude: r.latitude as number,
+        longitude: r.longitude as number,
+        distanceKm: r.distance_km === null ? null : roundKm(r.distance_km as number),
+        activeListings: active.filter((i) => i.providerId === r.id).length,
+        rating: ratings.get(r.id as string) ?? null,
+        createdAt: r.created_at as Date,
+      })),
+      total: (rows[0]?.total as number | undefined) ?? 0,
+      page,
+      pageSize,
+    };
   }
 
   async searchItems(query: ItemSearchDto): Promise<ListingPageEntity> {
+    const db = this.prisma.db;
+    const { page, pageSize, offset } = this.paging(query);
     const origin = this.origin(query);
-    const shops = new Map((await this.openShops(origin)).map((shop) => [shop.id, shop]));
-    if (shops.size === 0) return paginate([], query.page, query.pageSize);
-
-    const db = this.prisma.db.orm.public;
-    const statuses = query.availableOnly ? ['active'] : PUBLIC_ITEM_STATUSES;
-    const [items, categories] = await Promise.all([
-      db.Item.where((item) => item.providerId.in([...shops.keys()])).where((item) => item.status.in(statuses)).all(),
-      db.Category.all(),
-    ]);
-    const categoryById = new Map(categories.map((c) => [c.id, c]));
-    const wanted = query.category ? categories.find((c) => c.slug === query.category) : undefined;
-    if (query.category && !wanted) return paginate([], query.page, query.pageSize);
-
-    const min = query.minRate ? new Decimal(query.minRate) : null;
-    const max = query.maxRate ? new Decimal(query.maxRate) : null;
-    const terms = words(query.q);
-    const matches: { card: ListingCardEntity; score: number; rate: Decimal }[] = [];
-    for (const item of items) {
-      const shop = shops.get(item.providerId)!;
-      const category = categoryById.get(item.categoryId);
-      if (!category || (wanted && category.id !== wanted.id)) continue;
-      if (origin && query.radiusKm && shop.distanceKm! > query.radiusKm) continue;
-      const rate = new Decimal(item.rentalRate);
-      if ((min && rate.lt(min)) || (max && rate.gt(max))) continue;
-      const fields = { name: item.name.toLowerCase(), category: category.name.toLowerCase(), shop: shop.name.toLowerCase(), description: item.description.toLowerCase() };
-      // Every word must appear somewhere; matches in the name count most.
-      let score = 0;
-      if (!terms.every((t) => {
-        const hit = (fields.name.includes(t) ? 3 : 0) + (fields.category.includes(t) ? 2 : 0) + (fields.shop.includes(t) ? 1 : 0) + (fields.description.includes(t) ? 1 : 0);
-        score += hit;
-        return hit > 0;
-      })) continue;
-      matches.push({
-        rate,
-        score,
-        card: {
-          id: item.id,
-          name: item.name,
-          rentalRate: toMoneyString(item.rentalRate),
-          rateUnit: item.rateUnit,
-          status: item.status,
-          category: CategoryEntity.from(category),
-          coverUrl: null,
-          shop: { id: shop.id, name: shop.name, area: shop.area, logoUrl: shop.logoUrl, latitude: shop.latitude, longitude: shop.longitude },
-          distanceKm: shop.distanceKm,
-          createdAt: item.createdAt,
-        },
-      });
-    }
-
-    const sort = query.sort ?? 'relevance';
-    const newest = (a: ListingCardEntity, b: ListingCardEntity) => b.createdAt.getTime() - a.createdAt.getTime();
-    const nearest = (a: ListingCardEntity, b: ListingCardEntity) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0);
-    matches.sort((a, b) => {
-      if (sort === 'price') return a.rate.cmp(b.rate) || nearest(a.card, b.card);
-      if (sort === 'newest') return newest(a.card, b.card);
-      if (sort === 'distance' && origin) return nearest(a.card, b.card) || newest(a.card, b.card);
-      // Relevance: best text match first, then nearest (or newest without a location).
-      return b.score - a.score || (origin ? nearest(a.card, b.card) : 0) || newest(a.card, b.card);
-    });
-
-    const page = paginate(matches.map((m) => m.card), query.page, query.pageSize);
-    await this.attachCovers(page.results);
-    return page;
+    // "Nearest first" needs a location; without one it means best match.
+    const requested = query.sort ?? 'relevance';
+    const sort = requested === 'distance' && !origin ? 'relevance' : requested;
+    const rows = await db.query(
+      db.raw.sql`
+        WITH p AS (
+          SELECT ${float(origin?.lat)}::float8 AS lat, ${float(origin?.lng)}::float8 AS lng,
+                 ${float(origin ? query.radiusKm : null)}::float8 AS radius, string_to_array(${words(query.q)}::text, ' ') AS words,
+                 ${text(query.category)}::text AS category, ${text(query.minRate)}::numeric AS min_rate,
+                 ${text(query.maxRate)}::numeric AS max_rate, ${bool(query.availableOnly ?? false)}::bool AS available_only,
+                 ${text(sort)}::text AS sort
+        ),
+        shops AS (${openShops(db)}),
+        matches AS (
+          SELECT i.id, i.name, i.rental_rate, i.rate_unit, i.status, i.category_id, i.created_at,
+                 s.id AS shop_id, s.name AS shop_name, s.area, s.image_url, s.latitude, s.longitude, s.distance_km,
+                 -- Every word must appear somewhere; a match in the item name counts most.
+                 (SELECT coalesce(sum(
+                    (CASE WHEN strpos(lower(i.name), w) > 0 THEN 3 ELSE 0 END) +
+                    (CASE WHEN strpos(lower(c.name), w) > 0 THEN 2 ELSE 0 END) +
+                    (CASE WHEN strpos(lower(s.name), w) > 0 THEN 1 ELSE 0 END) +
+                    (CASE WHEN strpos(lower(i.description), w) > 0 THEN 1 ELSE 0 END)), 0)
+                  FROM unnest(p.words) w) AS score
+          FROM items i
+          JOIN shops s ON s.id = i.provider_id
+          JOIN categories c ON c.id = i.category_id
+          CROSS JOIN p
+          WHERE (i.status = 'active' OR (i.status = 'unavailable' AND NOT p.available_only))
+            AND (p.category IS NULL OR c.slug = p.category)
+            AND (p.radius IS NULL OR s.distance_km <= p.radius)
+            AND (p.min_rate IS NULL OR i.rental_rate >= p.min_rate)
+            AND (p.max_rate IS NULL OR i.rental_rate <= p.max_rate)
+            AND NOT EXISTS (
+              SELECT 1 FROM unnest(p.words) w
+              WHERE strpos(lower(i.name), w) = 0 AND strpos(lower(c.name), w) = 0
+                AND strpos(lower(s.name), w) = 0 AND strpos(lower(i.description), w) = 0
+            )
+        )
+        SELECT m.*, count(*) OVER () AS total
+        FROM matches m CROSS JOIN p
+        ORDER BY
+          CASE WHEN p.sort = 'price' THEN m.rental_rate END,
+          CASE WHEN p.sort = 'price' THEN coalesce(m.distance_km, 0) END,
+          CASE WHEN p.sort = 'relevance' THEN m.score END DESC,
+          CASE WHEN p.sort IN ('distance', 'relevance') THEN m.distance_km END,
+          CASE WHEN p.sort <> 'price' THEN m.created_at END DESC,
+          m.id
+        LIMIT ${int(pageSize)} OFFSET ${int(offset)}
+      `
+        .returnsRow({
+          id: 'pg/uuid@1',
+          name: 'pg/text@1',
+          rental_rate: 'pg/numeric@1',
+          rate_unit: 'pg/text@1',
+          status: 'pg/text@1',
+          category_id: 'pg/uuid@1',
+          created_at: 'pg/timestamptz-date@1',
+          shop_id: 'pg/uuid@1',
+          shop_name: 'pg/text@1',
+          area: 'pg/text@1',
+          image_url: nullable('pg/text@1'),
+          latitude: 'pg/float8@1',
+          longitude: 'pg/float8@1',
+          distance_km: nullable('pg/float8@1'),
+          score: 'pg/int8number@1',
+          total: 'pg/int8number@1',
+        })
+        .build(),
+    );
+    const categoryIds = [...new Set(rows.map((r) => r.category_id as string))];
+    const categories = categoryIds.length ? await db.orm.public.Category.where((c) => c.id.in(categoryIds)).all() : [];
+    const results: ListingCardEntity[] = rows.map((r) => ({
+      id: r.id as string,
+      name: r.name as string,
+      rentalRate: toMoneyString(r.rental_rate as string),
+      rateUnit: r.rate_unit as string,
+      status: r.status as string,
+      category: CategoryEntity.from(categories.find((c) => c.id === r.category_id)!),
+      coverUrl: null,
+      shop: { id: r.shop_id as string, name: r.shop_name as string, area: r.area as string, logoUrl: r.image_url as string | null, latitude: r.latitude as number, longitude: r.longitude as number },
+      distanceKm: r.distance_km === null ? null : roundKm(r.distance_km as number),
+      createdAt: r.created_at as Date,
+    }));
+    await this.attachCovers(results);
+    return { results, total: (rows[0]?.total as number | undefined) ?? 0, page, pageSize };
   }
 
-  private origin(query: { lat?: number; lng?: number }): LatLng | null {
+  private origin(query: { lat?: number; lng?: number }) {
     return query.lat !== undefined && query.lng !== undefined ? { lat: query.lat, lng: query.lng } : null;
   }
 
-  /** Active shops with a map pin, their public area, distance and count of requestable items. */
-  private async openShops(origin: LatLng | null): Promise<OpenShop[]> {
-    const db = this.prisma.db.orm.public;
-    const shops = await db.ProviderProfile.where({ status: 'active' }).all();
-    if (shops.length === 0) return [];
-    const ids = shops.map((s) => s.id);
-    const [locations, active, ratings] = await Promise.all([
-      db.ProviderLocation.where((l) => l.providerId.in(ids)).all(),
-      db.Item.where((i) => i.providerId.in(ids)).where({ status: 'active' }).all(),
-      shopRatings(this.prisma.db, ids),
-    ]);
-    const locationByShop = new Map(locations.map((l) => [l.providerId, l]));
-    const result: OpenShop[] = [];
-    for (const shop of shops) {
-      const location = locationByShop.get(shop.id);
-      if (!location) continue; // no pin, nothing to show on a map or measure from
-      const latitude = Number(location.latitude);
-      const longitude = Number(location.longitude);
-      const area = [location.barangay, location.city, location.province].filter(Boolean).join(', ');
-      result.push({
-        id: shop.id,
-        name: shop.name,
-        providerType: shop.providerType,
-        description: shop.description,
-        logoUrl: shop.imageUrl,
-        area,
-        latitude,
-        longitude,
-        distanceKm: origin ? roundKm(distanceKm(origin, { lat: latitude, lng: longitude })) : null,
-        activeListings: active.filter((i) => i.providerId === shop.id).length,
-        rating: ratings.get(shop.id) ?? null,
-        createdAt: shop.createdAt,
-        searchText: `${shop.name} ${area}`.toLowerCase(),
-      });
-    }
-    return result;
+  private paging(query: { page?: number; pageSize?: number }) {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
+    return { page, pageSize, offset: (page - 1) * pageSize };
   }
 
-  /** The first photo of each listing on the page, in one query. */
+  /** The first photo of each listing on the page, card-sized, in one query. */
   private async attachCovers(cards: ListingCardEntity[]) {
     if (cards.length === 0) return;
     const images = await this.prisma.db.orm.public.ItemImage.where((image) => image.itemId.in(cards.map((c) => c.id))).all();

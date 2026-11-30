@@ -114,6 +114,23 @@ describe('Discovery (e2e)', () => {
     expect((await items({ q: `${TAG} cinema` }).expect(200)).body.results.map((r: { name: string }) => r.name)).toEqual(['Cinema camera']);
   });
 
+  it('sorts by newest, and by best match then nearest', async () => {
+    const newest = (await items({ sort: 'newest' }).expect(200)).body.results.map((r: { name: string }) => r.name);
+    expect(newest).toEqual(['Cinema camera', 'Broken camera', 'Camera lens kit', 'Mirrorless camera']);
+    // "camera" is in every name, and in the category of all but the lens kit; equal matches go nearest first.
+    const best = (await items({ q: `${TAG} camera`, ...MALOLOS }).expect(200)).body.results.map((r: { name: string }) => r.name);
+    expect(best).toEqual(['Mirrorless camera', 'Broken camera', 'Cinema camera', 'Camera lens kit']);
+    // "Nearest first" without a location means best match.
+    expect((await items({ q: `${TAG} cinema`, sort: 'distance' }).expect(200)).body.results).toHaveLength(1);
+  });
+
+  it('treats %, _ and quotes in search words as plain text', async () => {
+    for (const q of [`${TAG} 100%`, `${TAG} a_b`, `${TAG} o'neil`, String.raw`back\slash ${TAG}`]) {
+      expect((await items({ q }).expect(200)).body.total).toBe(0);
+    }
+    expect((await request(server()).get('/api/shops').query({ q: `${TAG} %` }).expect(200)).body.total).toBe(0);
+  });
+
   it('pages through results', async () => {
     const first = await items({ pageSize: 3, sort: 'price' }).expect(200);
     const second = await items({ pageSize: 3, page: 2, sort: 'price' }).expect(200);

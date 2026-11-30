@@ -1324,6 +1324,13 @@ during technical design.
 -   Use geographic indexes for nearby-location queries when PostGIS is
     used.
 -   Avoid loading all listings or messages in a single request.
+    *Implemented for search:* listing and shop search are one SQL query
+    each. Filters, the haversine distance from the shop's pin, the
+    relevance score (a word in the item name 3, category 2, shop name 1,
+    description 1; every word must appear), sorting, the total and the
+    page all happen in PostgreSQL, so only the page is loaded. Search
+    words are matched as plain text. PostGIS is not used yet; it can
+    replace the distance formula without changing the API.
 -   Keep map and search results responsive under expected MVP usage.
 
 ### 9.3 Reliability
