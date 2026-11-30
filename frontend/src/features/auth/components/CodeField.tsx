@@ -1,18 +1,64 @@
-import { useEffect, useState } from 'react';
-import { TextField } from '../../../shared/ui/TextField';
+import { useEffect, useId, useState } from 'react';
+import { cx } from '../../../shared/lib/cx';
 
-/** The box for an emailed 6-digit code. Keeps digits only, so a pasted "482 913" works. */
+const LENGTH = 6;
+
+/**
+ * Six boxes for an emailed code. One real input lies invisibly over the boxes, so typing, pasting
+ * ("482 913" works), phone autofill and screen readers all see a single field. Keeps digits only.
+ */
 export function CodeField({ value, onChange, error }: { value: string; onChange: (code: string) => void; error?: string }) {
+  const id = useId();
+  const [focused, setFocused] = useState(false);
+  // The box the next digit goes in; the last box once all six are filled.
+  const active = Math.min(value.length, LENGTH - 1);
+
   return (
-    <TextField
-      label="6-digit code"
-      inputMode="numeric"
-      autoComplete="one-time-code"
-      value={value}
-      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-      error={error}
-      className="[&_input]:text-h2 [&_input]:tracking-[0.4em]"
-    />
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-label font-semibold text-ink">
+        6-digit code
+      </label>
+      <div className="relative">
+        <div className="grid grid-cols-6 gap-2 sm:gap-3" aria-hidden>
+          {Array.from({ length: LENGTH }, (_, i) => {
+            const current = focused && i === active;
+            return (
+              <div
+                key={i}
+                data-testid="code-box"
+                className={cx(
+                  'grid h-14 place-items-center rounded-md border bg-surface text-h2 font-semibold text-ink transition-[border-color,box-shadow] sm:h-16',
+                  error ? 'border-danger' : current ? 'border-primary' : value[i] ? 'border-ink-muted' : 'border-line',
+                  current && 'shadow-[0_0_0_4px_rgba(233,67,75,0.14)]',
+                )}
+              >
+                {value[i] ?? (current && <span className="h-7 w-0.5 animate-pulse rounded-full bg-primary" />)}
+              </div>
+            );
+          })}
+        </div>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
+          value={value}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, LENGTH))}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          // Digits always go on the end, wherever the box was clicked.
+          onSelect={(e) => e.currentTarget.setSelectionRange(value.length, value.length)}
+          className="absolute inset-0 size-full cursor-text opacity-0"
+        />
+      </div>
+      {error && (
+        <p id={`${id}-error`} className="text-caption font-medium text-danger-ink">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
