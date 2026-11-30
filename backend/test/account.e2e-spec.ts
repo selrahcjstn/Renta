@@ -55,6 +55,7 @@ describe('Profile and account (e2e)', () => {
       const file = await request(server()).get(res.body.avatarUrl).expect(200);
       expect(file.headers['content-type']).toBe('image/png');
       expect(file.headers['cross-origin-resource-policy']).toBe('cross-origin');
+      expect(file.headers['cache-control']).toBe('public, max-age=31536000, immutable');
 
       const removed = await request(server()).delete('/api/users/me/avatar').set(me.auth).expect(200);
       expect(removed.body.avatarUrl).toBeNull();

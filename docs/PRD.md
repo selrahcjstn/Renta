@@ -1294,6 +1294,9 @@ during technical design.
 
 -   Paginate item, shop, message, and rental-history results.
 -   Optimize image sizes and use thumbnails for listing cards.
+-   Uploaded photos get a new random file name and are never rewritten,
+    so they are served with `Cache-Control: public, max-age=31536000,
+    immutable`.
 -   Add database indexes for common search and filtering fields.
 -   Use geographic indexes for nearby-location queries when PostGIS is
     used.
