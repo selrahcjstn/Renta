@@ -294,6 +294,32 @@ Priority definitions:
     footer saying who it was sent to and why. Each has a plain-text part
     and an inbox preview line.
 
+**Password change rules (implemented in the MVP, AUTH-05):**
+
+-   The Account tab of My profile asks for the current password, the new
+    password and the new password again. The two new ones must match
+    (checked in the app). A Google-only account sets its first password
+    the same way, without a current one.
+-   Step 1, `POST /api/auth/password/code` with
+    `{ currentPassword, newPassword }`: the server checks that the current
+    password is right and that the new one follows the sign-up rules and
+    is different, then emails a 6-digit code ("482913 is your Renta code
+    to change your password"), saying which browser and system asked.
+    It answers `{ codeRequired: true, challengeId }`. Nothing changes yet.
+-   Step 2, `POST /api/auth/password` with the same passwords plus
+    `{ challengeId, code }`: the passwords are checked again, then the
+    code. A right code changes the password; a missing, wrong or expired
+    code changes nothing. The new password is never stored before the
+    code is entered.
+-   The code follows the sign-in code rules below (10 minutes, once, five
+    wrong codes end it, keyed hash only, at most one email a minute and
+    five an hour, `POST /api/auth/password/code/resend` with
+    `{ challengeId }`). It is stored with the purpose `password_change`
+    and works only for a password change by the same signed-in account;
+    a sign-in code never changes a password.
+-   With `SIGN_IN_CODES=off` (development only) step 1 answers
+    `{ codeRequired: false, challengeId: null }` and step 2 needs no code.
+
 **Sign-in code rules (implemented in the MVP, AUTH-08):**
 
 -   A correct email and password from a browser Renta doesn't remember

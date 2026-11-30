@@ -1,0 +1,119 @@
+[
+  {
+    "id": "column.public.sign_in_challenges.purpose",
+    "label": "Add column \"purpose\" to \"sign_in_challenges\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "purpose",
+        "table": "sign_in_challenges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"purpose\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sign_in_challenges",
+          "purpose"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"purpose\" on \"sign_in_challenges\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"purpose\"",
+        "sql": "ALTER TABLE \"public\".\"sign_in_challenges\" ADD COLUMN \"purpose\" character varying(20) DEFAULT 'sign_in' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"purpose\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sign_in_challenges",
+          "purpose"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"purpose\" on \"sign_in_challenges\""
+        }
+      },
+      {
+        "description": "verify column \"purpose\" has type \"character varying(20)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "sign_in_challenges",
+          "purpose",
+          "character varying(20)"
+        ]
+      },
+      {
+        "description": "verify column \"purpose\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "sign_in_challenges",
+          "purpose",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.sign_in_challenges.chk_sign_in_challenges_purpose_0b131616",
+    "label": "Add check constraint \"chk_sign_in_challenges_purpose_0b131616\" on \"sign_in_challenges\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "chk_sign_in_challenges_purpose_0b131616",
+        "table": "sign_in_challenges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"chk_sign_in_challenges_purpose_0b131616\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "chk_sign_in_challenges_purpose_0b131616",
+          "public",
+          "\"public\".\"sign_in_challenges\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"chk_sign_in_challenges_purpose_0b131616\" on \"sign_in_challenges\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"chk_sign_in_challenges_purpose_0b131616\"",
+        "sql": "ALTER TABLE \"public\".\"sign_in_challenges\" ADD CONSTRAINT \"chk_sign_in_challenges_purpose_0b131616\" CHECK (purpose IN ('sign_in', 'password_change'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"chk_sign_in_challenges_purpose_0b131616\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "chk_sign_in_challenges_purpose_0b131616",
+          "public",
+          "\"public\".\"sign_in_challenges\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

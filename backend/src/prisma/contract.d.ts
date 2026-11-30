@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a83e95bf7af8cf4e599ea60950d61f9f23097d5e27970f17519ef0f043df1220'>;
+  StorageHashBase<'1034c824603bb0e6dcc51fbfa1b7f3e9a82bb674d2bafa47015268478b93129e'>;
 export type ExecutionHash =
   ExecutionHashBase<'b2c7f78e2e6a954055d4a62c8f05f2a89835f54c2ad5ef5855dab4447be34674'>;
 export type ProfileHash =
@@ -589,6 +589,7 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['SignInChallenge']['createdAt'];
     expiresAt: FieldOutputTypes['public']['SignInChallenge']['expiresAt'];
     id: FieldOutputTypes['public']['SignInChallenge']['id'];
+    purpose: FieldOutputTypes['public']['SignInChallenge']['purpose'];
     usedAt: FieldOutputTypes['public']['SignInChallenge']['usedAt'];
     userId: FieldOutputTypes['public']['SignInChallenge']['userId'];
     user: public_User;
@@ -2730,6 +2731,17 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly purpose: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'sign_in'>;
+                  };
+                  readonly typeParams: { readonly length: 20 };
                   readonly many: false;
                 };
                 readonly used_at: {
@@ -5105,6 +5117,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly purpose: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
               readonly usedAt: {
                 readonly nullable: true;
                 readonly type: {
@@ -5138,6 +5158,7 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly expiresAt: { readonly column: 'expires_at' };
                 readonly id: { readonly column: 'id' };
+                readonly purpose: { readonly column: 'purpose' };
                 readonly usedAt: { readonly column: 'used_at' };
                 readonly userId: { readonly column: 'user_id' };
               };

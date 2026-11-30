@@ -79,6 +79,24 @@ export function signInCodeEmail(input: { to: string; firstName: string | null; c
   });
 }
 
+/** Confirms a password change from the Account tab (PRD AUTH-05). */
+export function passwordChangeCodeEmail(input: { to: string; firstName: string | null; code: string; minutes: number; userAgent: string | undefined }): Email {
+  const browser = describeBrowser(input.userAgent);
+  return buildEmail(input.to, {
+    subject: `${input.code} is your Renta code to change your password`,
+    preview: `Use ${input.code} to confirm your new Renta password. It works for ${input.minutes} minutes.`,
+    heading: 'Confirm your new password',
+    blocks: [
+      { type: 'text', text: greeting(input.firstName) },
+      { type: 'text', text: `Someone asked to change the password of your Renta account${browser ? ` from ${browser}` : ''}. Enter this code to confirm it:` },
+      { type: 'code', code: input.code, note: `It works once, for ${input.minutes} minutes.` },
+      { type: 'note', text: 'Your password stays the same until the code is entered.' },
+      { type: 'note', text: "Didn't ask for this? Don't share the code with anyone. Someone knows your password: reset it now with “Forgot password?” on the sign-in page." },
+    ],
+    reason: 'someone asked to change the password of this Renta account',
+  });
+}
+
 const EVENT = {
   requests: { button: 'View request', reason: 'you get emails about rental requests' },
   agreements: { button: 'View agreement', reason: 'you get emails about rental agreements' },

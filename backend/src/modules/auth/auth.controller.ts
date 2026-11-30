@@ -9,7 +9,7 @@ import { UserEntity } from '../users/entities/user.entity.js';
 import { AuthThrottlerGuard } from './auth-throttler.guard.js';
 import { AuthService, type Session } from './auth.service.js';
 import { PasswordResetService } from './password-reset.service.js';
-import { ChangePasswordDto, DeactivateDto } from './dto/account.dto.js';
+import { ChangePasswordDto, DeactivateDto, PasswordChangeCodeDto, PasswordChangeCodeResponseDto } from './dto/account.dto.js';
 import { AuthConfigDto, AuthResponseDto } from './dto/auth-response.dto.js';
 import { GoogleSignInDto } from './dto/google.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -122,9 +122,29 @@ export class AuthController {
 
   @ApiBearerAuth()
   @UseGuards(AuthThrottlerGuard)
+  @Post('password/code')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Step 1 of a password change: checks the passwords and emails a 6-digit code; nothing changes yet' })
+  @ApiOkResponse({ type: PasswordChangeCodeResponseDto })
+  requestPasswordChange(@CurrentUser() user: UserEntity, @Body() dto: PasswordChangeCodeDto, @Req() req: Request): Promise<PasswordChangeCodeResponseDto> {
+    return this.auth.requestPasswordChange(user.id, dto, this.meta(req));
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AuthThrottlerGuard)
+  @Post('password/code/resend')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Email a new password change code; at most one a minute and five an hour' })
+  @ApiOkResponse({ type: PasswordChangeCodeResponseDto })
+  async resendPasswordChangeCode(@CurrentUser() user: UserEntity, @Body() dto: ResendSignInCodeDto, @Req() req: Request): Promise<PasswordChangeCodeResponseDto> {
+    return { codeRequired: true, challengeId: await this.auth.resendPasswordChangeCode(user.id, dto.challengeId, this.meta(req)) };
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AuthThrottlerGuard)
   @Post('password')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Change my password (or set one for a Google-only account); signs out other devices' })
+  @ApiOperation({ summary: 'Step 2: change my password (or set one for a Google-only account) with the emailed code; signs out other devices' })
   @ApiOkResponse({ type: UserEntity })
   changePassword(@CurrentUser() user: UserEntity, @Body() dto: ChangePasswordDto, @Req() req: Request) {
     return this.auth.changePassword(user.id, dto, this.cookie(req), this.cookie(req, DEVICE_COOKIE));

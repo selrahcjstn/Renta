@@ -14,7 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { UserEntity, type UserRow } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { GoogleVerifier } from './google-verifier.service.js';
-import { forgetDevices, INVALID_SIGN_IN_CODE, SignInCodeService } from './sign-in-code.service.js';
+import { forgetDevices, INVALID_PASSWORD_CODE, INVALID_SIGN_IN_CODE, SignInCodeService } from './sign-in-code.service.js';
 
 export interface SessionMeta {
   userAgent?: string;
@@ -35,6 +35,9 @@ export interface Session {
 export type LoginOutcome = { session: Session } | { challengeId: string };
 
 type Client = Pick<PrismaService['db'], 'orm'>;
+
+/** The passwords of a change; no current one when a Google-only account sets its first. */
+type PasswordChange = { currentPassword?: string; newPassword: string };
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const clip = (value: string | undefined, max: number) => (value ? value.slice(0, max) : null);
@@ -181,16 +184,54 @@ export class AuthService {
   }
 
   /**
-   * Changes the password, or sets a first one for a Google-only account. Every other session is
-   * signed out and every other remembered browser forgotten; the session and browser that made the
-   * change stay.
+   * Step 1 of a password change (PRD AUTH-05): checks the current and new passwords, then emails a
+   * code. Nothing changes yet. With sign-in codes off (development only) no code is needed.
+   */
+  async requestPasswordChange(userId: string, input: PasswordChange, meta: SessionMeta): Promise<{ codeRequired: boolean; challengeId: string | null }> {
+    const user = await this.checkPasswordChange(userId, input);
+    if (!env.signInCodes) return { codeRequired: false, challengeId: null };
+    return { codeRequired: true, challengeId: await this.signInCodes.challenge(user, meta.userAgent, 'password_change') };
+  }
+
+  resendPasswordChangeCode(userId: string, challengeId: string, meta: SessionMeta): Promise<string> {
+    return this.signInCodes.resend(challengeId, meta.userAgent, 'password_change', userId);
+  }
+
+  /**
+   * Step 2: the same passwords, checked again, with the emailed code. Changes the password, or sets
+   * a first one for a Google-only account. Every other session is signed out and every other
+   * remembered browser forgotten; the session and browser that made the change stay.
    */
   async changePassword(
     userId: string,
-    input: { currentPassword?: string; newPassword: string },
+    input: PasswordChange & { challengeId?: string; code?: string },
     rawRefreshToken: string | undefined,
     deviceToken?: string,
   ): Promise<UserEntity> {
+    const user = await this.checkPasswordChange(userId, input);
+    const { challengeId, code } = input;
+    if (env.signInCodes && (!challengeId || !code)) {
+      throw new BadRequestException({ message: 'Enter the 6-digit code from the email.', errors: ['code is required'] });
+    }
+    const passwordHash = await hashPassword(input.newPassword);
+    const keepFamily = await this.familyOf(rawRefreshToken, userId);
+    const changed = await this.prisma.db.transaction(async (tx) => {
+      // A wrong code is counted and committed, then refused below.
+      if (env.signInCodes && !(await this.signInCodes.verify(tx, challengeId!, code!, 'password_change', userId))) return false;
+      await tx.orm.public.User.where({ id: userId }).update({ passwordHash });
+      await tx.orm.public.RefreshToken.where({ userId })
+        .where((token) => token.revokedAt.isNull())
+        .where((token) => (keepFamily ? token.familyId.neq(keepFamily) : token.familyId.isNotNull()))
+        .updateAll({ revokedAt: new Date() });
+      await forgetDevices(tx, userId, deviceToken);
+      return true;
+    });
+    if (!changed) throw new BadRequestException({ message: INVALID_PASSWORD_CODE, errors: ['code is invalid or expired'] });
+    return this.users.toEntity({ ...user, passwordHash });
+  }
+
+  /** The current password must be right, and the new one different from it. */
+  private async checkPasswordChange(userId: string, input: PasswordChange): Promise<UserRow> {
     const user = await this.users.findById(userId);
     if (!user || user.status !== 'active') throw new UnauthorizedException();
     if (user.passwordHash) {
@@ -201,17 +242,7 @@ export class AuthService {
         throw new BadRequestException({ message: 'Choose a password you have not used here.', errors: ['newPassword must be different from your current password'] });
       }
     }
-    const passwordHash = await hashPassword(input.newPassword);
-    const keepFamily = await this.familyOf(rawRefreshToken, userId);
-    await this.prisma.db.transaction(async (tx) => {
-      await tx.orm.public.User.where({ id: userId }).update({ passwordHash });
-      await tx.orm.public.RefreshToken.where({ userId })
-        .where((token) => token.revokedAt.isNull())
-        .where((token) => (keepFamily ? token.familyId.neq(keepFamily) : token.familyId.isNotNull()))
-        .updateAll({ revokedAt: new Date() });
-      await forgetDevices(tx, userId, deviceToken);
-    });
-    return this.users.toEntity({ ...user, passwordHash });
+    return user;
   }
 
   /**

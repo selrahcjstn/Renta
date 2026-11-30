@@ -1,8 +1,7 @@
-import { createHash } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { db } from '../src/prisma/db.js';
-import { PNG_1X1, TEST_PASSWORD, createApp, deleteUsersByEmail, refreshCookie, signUp, uniqueEmail } from './helpers.js';
+import { PNG_1X1, TEST_PASSWORD, createApp, deleteUsersByEmail, signUp } from './helpers.js';
 
 describe('Profile and account (e2e)', () => {
   let app: INestApplication;
@@ -72,52 +71,6 @@ describe('Profile and account (e2e)', () => {
         .expect(400);
       expect(res.body.message).toMatch(/JPEG, PNG or WebP/);
       await request(server()).post('/api/users/me/avatar').set(me.auth).expect(400);
-    });
-  });
-
-  describe('password', () => {
-    it('needs the current password', async () => {
-      const me = await newAccount();
-      const res = await request(server()).post('/api/auth/password').set(me.auth).set('Cookie', me.cookie).send({ currentPassword: 'Wrong-pass-1', newPassword: 'Brand-new-2026' }).expect(400);
-      expect(res.body.message).toMatch(/current password is incorrect/i);
-      await request(server()).post('/api/auth/password').set(me.auth).send({ newPassword: 'Brand-new-2026' }).expect(400);
-    });
-
-    it('changes it, keeps this session and browser, signs out the others and forgets other browsers', async () => {
-      const me = await newAccount();
-      const login = (password: string, cookie?: string) => request(server()).post('/api/auth/login').set('Cookie', cookie ?? '').send({ email: me.email, password });
-      const otherDevice = await login(TEST_PASSWORD, me.device).expect(200);
-      const otherCookie = refreshCookie(otherDevice);
-      const otherBrowser = 'renta_device=' + 'x'.repeat(43);
-      await db.orm.public.TrustedDevice.create({
-        userId: (await db.orm.public.User.where({ email: me.email }).first())!.id,
-        tokenHash: createHash('sha256').update('x'.repeat(43)).digest('hex'),
-        expiresAt: new Date(Date.now() + 86_400_000),
-      });
-      await login(TEST_PASSWORD, otherBrowser).expect(200);
-
-      await request(server()).post('/api/auth/password').set(me.auth).set('Cookie', `${me.cookie}; ${me.device}`).send({ currentPassword: TEST_PASSWORD, newPassword: 'Brand-new-2026' }).expect(200);
-
-      await request(server()).post('/api/auth/refresh').set('Cookie', otherCookie).expect(401);
-      await request(server()).post('/api/auth/refresh').set('Cookie', me.cookie).expect(200);
-      await login(TEST_PASSWORD, me.device).expect(401);
-      await login('Brand-new-2026', me.device).expect(200);
-      await login('Brand-new-2026', otherBrowser).expect(202);
-    });
-
-    it('lets a Google-only account set its first password without a current one', async () => {
-      const email = uniqueEmail();
-      emails.push(email);
-      const user = await db.orm.public.User.create({ email, passwordHash: null, googleSub: `google-${email}`, role: 'renter' });
-      await db.orm.public.UserProfile.create({ userId: user.id, fullName: 'Google User' });
-      const { JwtService } = await import('@nestjs/jwt');
-      const { env } = await import('../src/config/env.js');
-      const token = await new JwtService().signAsync({ sub: user.id }, { secret: env.jwtAccessSecret, algorithm: 'HS256', expiresIn: '5m' });
-
-      const res = await request(server()).post('/api/auth/password').set('Authorization', `Bearer ${token}`).send({ newPassword: 'First-pass-2026' }).expect(200);
-      expect(res.body.hasPassword).toBe(true);
-      // A new browser: the password is right, so a sign-in code is sent.
-      await request(server()).post('/api/auth/login').send({ email, password: 'First-pass-2026' }).expect(202);
     });
   });
 

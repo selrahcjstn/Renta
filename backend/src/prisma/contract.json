@@ -3065,6 +3065,16 @@
                   "kind": "scalar"
                 }
               },
+              "purpose": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
               "usedAt": {
                 "nullable": true,
                 "type": {
@@ -3117,6 +3127,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "purpose": {
+                  "column": "purpose"
                 },
                 "usedAt": {
                   "column": "used_at"
@@ -6407,6 +6420,11 @@
                   "expression": "attempts >= 0",
                   "name": "chk_sign_in_challenges_attempts_b3d879c1",
                   "prefix": "chk_sign_in_challenges_attempts"
+                },
+                {
+                  "expression": "purpose IN ('sign_in', 'password_change')",
+                  "name": "chk_sign_in_challenges_purpose_0b131616",
+                  "prefix": "chk_sign_in_challenges_purpose"
                 }
               ],
               "columns": {
@@ -6451,6 +6469,18 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "purpose": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "sign_in"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
                 },
                 "used_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -6894,7 +6924,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a83e95bf7af8cf4e599ea60950d61f9f23097d5e27970f17519ef0f043df1220"
+    "storageHash": "1034c824603bb0e6dcc51fbfa1b7f3e9a82bb674d2bafa47015268478b93129e"
   },
   "execution": {
     "executionHash": "b2c7f78e2e6a954055d4a62c8f05f2a89835f54c2ad5ef5855dab4447be34674",
