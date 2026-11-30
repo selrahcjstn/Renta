@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { toMoneyString, type MoneyInput } from '../../common/money.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PrismaService, type DbClient } from '../../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { OPEN_RENTAL_STATUSES } from '../requests/agreements.service.js';
 import { forgetDevices } from '../auth/sign-in-code.service.js';
@@ -21,7 +21,7 @@ import type {
   ShopRef,
 } from './entities/admin.entity.js';
 
-type Client = Pick<PrismaService['db'], 'orm'>;
+type Client = DbClient;
 type AuditTarget = 'user' | 'provider' | 'item' | 'review' | 'report' | 'rental';
 
 const OPEN_REPORTS = ['open', 'reviewing'];

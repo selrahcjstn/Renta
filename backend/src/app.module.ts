@@ -8,6 +8,7 @@ import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { DiscoveryModule } from './modules/discovery/discovery.module.js';
+import { EventsModule } from './modules/events/events.module.js';
 import { MessagesModule } from './modules/messages/messages.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
@@ -25,7 +26,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
  * every route is rate limited per account or IP (ApiThrottlerGuard runs after the JWT guard).
  */
 @Module({
-  imports: [ScheduleModule.forRoot(), ThrottlerModule.forRootAsync({ useFactory: throttlerOptions }), PrismaModule, StorageModule, HealthModule, UsersModule, AuthModule, CategoriesModule, ShopsModule, ItemsModule, DiscoveryModule, RequestsModule, MessagesModule, NotificationsModule, ReviewsModule, ReportsModule, AdminModule],
+  imports: [ScheduleModule.forRoot(), ThrottlerModule.forRootAsync({ useFactory: throttlerOptions }), PrismaModule, StorageModule, HealthModule, UsersModule, AuthModule, CategoriesModule, ShopsModule, ItemsModule, DiscoveryModule, RequestsModule, MessagesModule, NotificationsModule, ReviewsModule, ReportsModule, AdminModule, EventsModule],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: ApiThrottlerGuard },

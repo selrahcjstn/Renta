@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PrismaService, type DbClient } from '../../prisma/prisma.service.js';
+import { publish } from '../events/live-events.js';
 import type { NotificationPageEntity } from './entities/notification.entity.js';
 
-type Client = Pick<PrismaService['db'], 'orm'>;
+type Client = DbClient;
 
 export type NotificationType =
   | 'request.created'
@@ -68,8 +69,8 @@ export const conversationLink = (conversationId: string) => `/app/messages/${con
 
 /**
  * In-app notifications (PRD 5.10). They are written in the same transaction as the change they
- * describe, so a notification never announces something that did not happen. Each user sees only
- * their own.
+ * describe, so a notification never announces something that did not happen; the live event that
+ * tells open apps to reload goes out when that transaction commits. Each user sees only their own.
  */
 @Injectable()
 export class NotificationsService {
@@ -91,6 +92,8 @@ export class NotificationsService {
         emailStatus: EMAIL_GROUPS[n.type] ? 'pending' : 'none',
       });
     }
+    // Their open apps reload notifications, requests and rentals as soon as this commits.
+    await publish(client, { userIds: [...new Set(notifications.map((n) => n.userId))], kind: 'notification' });
   }
 
   /** Whether the user already has a notification of this type for this link (only unread ones, if asked). */

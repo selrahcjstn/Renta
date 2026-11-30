@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../shared/api/client';
+import { LIVE_POLL_MS, useLiveConnected } from '../../live/live-context';
 
 /** One in-app notification (GET /api/notifications). */
 export interface AppNotification {
@@ -19,7 +20,7 @@ interface NotificationPage {
   unread: number;
 }
 
-/** New notifications show up by polling, like messages. */
+/** New notifications show up at once over live updates; polling is the fallback, slower while live updates are on. */
 const POLL_MS = 30_000;
 
 const keys = {
@@ -29,22 +30,24 @@ const keys = {
 };
 
 export function useNotifications() {
+  const live = useLiveConnected();
   return useInfiniteQuery({
     queryKey: keys.list,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => (await api.get<NotificationPage>('/notifications', { params: { before: pageParam } })).data,
     getNextPageParam: (page) => (page.hasMore ? page.notifications.at(-1)?.id : undefined),
-    refetchInterval: POLL_MS,
+    refetchInterval: live ? LIVE_POLL_MS : POLL_MS,
   });
 }
 
 /** Unread notifications, for the bell. */
 export function useUnreadNotifications(enabled: boolean) {
+  const live = useLiveConnected();
   return useQuery({
     queryKey: keys.unread,
     enabled,
     queryFn: async () => (await api.get<{ count: number }>('/notifications/unread')).data.count,
-    refetchInterval: POLL_MS,
+    refetchInterval: live ? LIVE_POLL_MS : POLL_MS,
   });
 }
 

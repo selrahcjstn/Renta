@@ -1,10 +1,10 @@
 import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { PrismaService, type DbClient } from '../../prisma/prisma.service.js';
 import { NotificationsService, type NewNotification } from '../notifications/notifications.service.js';
 import type { RentalEntity } from './entities/rental.entity.js';
 
-type Client = Pick<PrismaService['db'], 'orm'>;
+type Client = DbClient;
 
 /** The item is with the renter. */
 export const OUT_STATUSES = ['ITEM_RELEASED', 'ONGOING', 'OVERDUE', 'RETURN_PENDING'];

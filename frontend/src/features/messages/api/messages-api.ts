@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { api } from '../../../shared/api/client';
+import { LIVE_POLL_MS, useLiveConnected } from '../../live/live-context';
 import type { RateUnit } from '../../../shared/types';
 
 /** A private thread between a renter and a shop (GET /api/conversations/:id). */
@@ -28,7 +29,10 @@ interface MessagePage {
 
 export type ConversationTarget = { shopId: string } | { itemId: string } | { rentalRequestId: string };
 
-/** New messages arrive by polling: quickly inside an open thread, slowly elsewhere. */
+/**
+ * New messages arrive at once over live updates. Polling is the fallback: quickly inside an open
+ * thread, slowly elsewhere, and once a minute everywhere while live updates are on.
+ */
 const THREAD_POLL_MS = 5_000;
 const INBOX_POLL_MS = 30_000;
 const PAGE_SIZE = 30;
@@ -42,20 +46,22 @@ const keys = {
 };
 
 export function useConversations() {
+  const live = useLiveConnected();
   return useQuery({
     queryKey: keys.list,
     queryFn: async () => (await api.get<Conversation[]>('/conversations')).data,
-    refetchInterval: INBOX_POLL_MS,
+    refetchInterval: live ? LIVE_POLL_MS : INBOX_POLL_MS,
   });
 }
 
 /** Threads with unread messages, for the navigation badge. */
 export function useUnreadConversations(enabled: boolean) {
+  const live = useLiveConnected();
   return useQuery({
     queryKey: keys.unread,
     enabled,
     queryFn: async () => (await api.get<{ conversations: number }>('/conversations/unread')).data.conversations,
-    refetchInterval: INBOX_POLL_MS,
+    refetchInterval: live ? LIVE_POLL_MS : INBOX_POLL_MS,
   });
 }
 
@@ -72,6 +78,7 @@ export function useConversation(id: string) {
  * refreshes the pages already loaded, so new messages appear without a reload.
  */
 export function useMessages(id: string, enabled: boolean) {
+  const live = useLiveConnected();
   return useInfiniteQuery({
     queryKey: keys.messages(id),
     enabled,
@@ -79,7 +86,7 @@ export function useMessages(id: string, enabled: boolean) {
     queryFn: async ({ pageParam }) =>
       (await api.get<MessagePage>(`/conversations/${encodeURIComponent(id)}/messages`, { params: { limit: PAGE_SIZE, before: pageParam } })).data,
     getNextPageParam: (page) => (page.hasMore ? page.messages[0]?.id : undefined),
-    refetchInterval: THREAD_POLL_MS,
+    refetchInterval: live ? LIVE_POLL_MS : THREAD_POLL_MS,
   });
 }
 

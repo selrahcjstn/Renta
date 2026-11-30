@@ -16,3 +16,13 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 
 // Each test starts with nothing remembered (the selected location lives in localStorage).
 afterEach(() => localStorage.clear());
+
+// Signed-in pages open the live-updates stream with fetch. By default it waits until the page
+// closes it; tests of live updates stub their own stream.
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))))),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());

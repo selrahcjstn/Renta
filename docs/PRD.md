@@ -673,9 +673,9 @@ calls, and video calls can be considered later.
 -   Unread counts come from each participant's `last_read_at` (MSG-06).
 -   Each account can send up to 20 messages a minute
     (`MESSAGE_RATE_LIMIT`).
--   New messages arrive by polling (every 5 seconds in an open thread,
-    30 seconds elsewhere). Socket.IO (section 10) can replace polling
-    later without changing the API.
+-   New messages arrive at once over live updates (see 5.10). Polling
+    is the fallback: every 5 seconds in an open thread and 30 seconds
+    elsewhere when live updates are off, once a minute while they are on.
 
 ### 5.8 Agreement confirmation
 
@@ -909,7 +909,21 @@ too (NOTIF-07). Push notifications can be added later.
     thread, further messages in it add no new one.
 -   Each notification links to the rental or conversation. Users see only
     their own; opening one marks it read, and all can be marked read at
-    once. Lists load 20 at a time; the bell refreshes every 30 seconds.
+    once. Lists load 20 at a time.
+-   **Live updates:** while signed in, the app keeps `GET /api/events`
+    open (server-sent events, with the access token in the
+    `Authorization` header, never in the URL). It receives `notification`
+    (reload notifications and requests) and `message` (reload that
+    conversation and the inbox) hints that carry ids only, never content;
+    the app reads the change through the normal API. Events are sent with
+    PostgreSQL `NOTIFY` inside the transaction that makes the change, so
+    they go out only when it commits and reach every API server. The
+    stream sends `ready` first and `ping` every 25 seconds, and ends when
+    the access token expires; the app then reconnects with a fresh one,
+    so a suspended account stops getting events within 15 minutes.
+    Network errors are retried, waiting up to 30 seconds. Polling stays as
+    the fallback: the bell and lists refresh every 30 seconds without live
+    updates, once a minute with them.
 -   Due-soon reminders are checked every 30 minutes; times in the text are
     shown in Philippine time.
 
@@ -1384,7 +1398,7 @@ requirement.
 
   Geographic queries                  PostGIS
 
-  Real-time messaging                 Socket.IO
+  Real-time messaging                 Server-sent events + PostgreSQL NOTIFY
 
   Authentication                      JWT with secure refresh-token
                                       handling
