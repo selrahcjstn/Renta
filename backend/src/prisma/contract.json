@@ -1277,6 +1277,23 @@
           },
           "PasswordResetToken": {
             "fields": {
+              "attempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "codeHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/char@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1352,6 +1369,12 @@
             },
             "storage": {
               "fields": {
+                "attempts": {
+                  "column": "attempts"
+                },
+                "codeHash": {
+                  "column": "code_hash"
+                },
                 "createdAt": {
                   "column": "created_at"
                 },
@@ -4468,7 +4491,31 @@
               "uniques": []
             },
             "password_reset_tokens": {
+              "checks": [
+                {
+                  "expression": "attempts >= 0",
+                  "name": "chk_password_reset_tokens_attempts_b3d879c1",
+                  "prefix": "chk_password_reset_tokens_attempts"
+                }
+              ],
               "columns": {
+                "attempts": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "code_hash": {
+                  "codecId": "sql/char@1",
+                  "dataType": "pg/char",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -6153,7 +6200,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "fc35622f9147b40cf9afb0703a87bd6300e2db1e3dc4117191a4713b15961b74"
+    "storageHash": "702f0b0cdb0e61c1550f83047814719ce2172b9f6eb443098b6df9d2fe7fb3af"
   },
   "execution": {
     "executionHash": "5308dcec0fae2b6c12ee4507671a28d0e3853c8591f5f93a2d118a53514ff2c7",

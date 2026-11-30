@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -109,7 +109,7 @@ export class AuthController {
   @UseGuards(AuthThrottlerGuard)
   @Post('password/forgot')
   @HttpCode(202)
-  @ApiOperation({ summary: 'Email a password reset link; the answer never says whether the email has an account' })
+  @ApiOperation({ summary: 'Email a password reset code and link; the answer never says whether the email has an account' })
   @ApiOkResponse({ type: ForgotPasswordResponseDto })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.passwordReset.request(dto.email);
@@ -119,9 +119,13 @@ export class AuthController {
   @UseGuards(AuthThrottlerGuard)
   @Post('password/reset')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Set a new password with the token from the email; signs out every device' })
+  @ApiOperation({ summary: 'Set a new password with the link token, or the email and code, from the email; signs out every device' })
   async resetPassword(@Body() dto: ResetPasswordDto) {
-    await this.passwordReset.reset(dto.token, dto.password);
+    if (dto.token !== undefined && dto.code !== undefined) {
+      throw new BadRequestException({ message: 'Use the link or the code, not both.', errors: ['send token, or email and code'] });
+    }
+    if (dto.token !== undefined) await this.passwordReset.reset(dto.token, dto.password);
+    else await this.passwordReset.resetWithCode(dto.email!, dto.code!, dto.password);
   }
 
   @ApiBearerAuth()

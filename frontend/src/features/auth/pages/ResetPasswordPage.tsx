@@ -3,11 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { parseApiError } from '../../../shared/api/errors';
 import { paths } from '../../../shared/routing/paths';
 import { Button, ButtonLink } from '../../../shared/ui/Button';
-import { TextField } from '../../../shared/ui/TextField';
 import { resetPassword } from '../api/auth-api';
 import { AuthLayout } from '../components/AuthLayout';
 import { FormAlert } from '../components/FormAlert';
-import { PasswordStrength } from '../components/PasswordStrength';
+import { NewPasswordFields } from '../components/NewPasswordFields';
 import { useAuth } from '../context/useAuth';
 import type { SignInNotice } from '../routes/redirect';
 import { validateNewPassword, type FieldErrors } from '../validation';
@@ -15,7 +14,7 @@ import { validateNewPassword, type FieldErrors } from '../validation';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 /**
- * Step two of a password reset: the emailed link opens /reset-password#token=…. The token is read
+ * A password reset from the button in the email (the code is entered on the Forgot password page instead): the link opens /reset-password#token=…. The token is read
  * once and removed from the address bar, so it doesn't linger in history or get shared by accident.
  */
 export function ResetPasswordPage() {
@@ -62,7 +61,7 @@ export function ResetPasswordPage() {
     }
   }
 
-  const set = (key: 'password' | 'confirm') => (value: string) => {
+  const set = (key: 'password' | 'confirm', value: string) => {
     setForm((f) => ({ ...f, [key]: value }));
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
   };
@@ -71,19 +70,7 @@ export function ResetPasswordPage() {
     <AuthLayout title="Choose a new password" subtitle="You'll be signed out on every device and can sign in with the new password." pose="default">
       <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         {formError && <FormAlert>{formError}</FormAlert>}
-        <div>
-          <TextField
-            label="New password"
-            revealable
-            autoComplete="new-password"
-            value={form.password}
-            onChange={(e) => set('password')(e.target.value)}
-            error={errors.password}
-            hint="8 or more characters with a letter and a number."
-          />
-          <PasswordStrength password={form.password} />
-        </div>
-        <TextField label="Confirm new password" revealable autoComplete="new-password" value={form.confirm} onChange={(e) => set('confirm')(e.target.value)} error={errors.confirm} />
+        <NewPasswordFields value={form} errors={errors} onChange={set} />
         <Button type="submit" block loading={busy} className="mt-2 rounded-full">
           {busy ? 'Saving' : 'Save new password'}
         </Button>

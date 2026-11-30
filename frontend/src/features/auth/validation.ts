@@ -25,6 +25,10 @@ export function validateEmail(email: string): string | undefined {
   return EMAIL_RULE.test(email.trim()) ? undefined : 'Enter a valid email address.';
 }
 
+export function validateResetCode(code: string): string | undefined {
+  return /^\d{6}$/.test(code) ? undefined : 'Enter the 6-digit code from the email.';
+}
+
 /** A new password and its confirmation, as on the reset page. */
 export function validateNewPassword(input: { password: string; confirm: string }): FieldErrors<'password' | 'confirm'> {
   const errors: FieldErrors<'password' | 'confirm'> = {};

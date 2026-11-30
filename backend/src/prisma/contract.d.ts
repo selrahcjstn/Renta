@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'fc35622f9147b40cf9afb0703a87bd6300e2db1e3dc4117191a4713b15961b74'>;
+  StorageHashBase<'702f0b0cdb0e61c1550f83047814719ce2172b9f6eb443098b6df9d2fe7fb3af'>;
 export type ExecutionHash =
   ExecutionHashBase<'5308dcec0fae2b6c12ee4507671a28d0e3853c8591f5f93a2d118a53514ff2c7'>;
 export type ProfileHash =
@@ -425,6 +425,8 @@ export namespace Models {
     readonly [RelationKeys]?: 'user';
   };
   export type public_PasswordResetToken = {
+    attempts: FieldOutputTypes['public']['PasswordResetToken']['attempts'];
+    codeHash: FieldOutputTypes['public']['PasswordResetToken']['codeHash'];
     createdAt: FieldOutputTypes['public']['PasswordResetToken']['createdAt'];
     expiresAt: FieldOutputTypes['public']['PasswordResetToken']['expiresAt'];
     id: FieldOutputTypes['public']['PasswordResetToken']['id'];
@@ -1508,6 +1510,23 @@ type ContractBase = Omit<
             };
             readonly password_reset_tokens: {
               columns: {
+                readonly attempts: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly code_hash: {
+                  readonly dataType: 'pg/char';
+                  readonly codecId: 'sql/char@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
                 readonly created_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -3599,6 +3618,18 @@ type ContractBase = Omit<
           };
           readonly PasswordResetToken: {
             readonly fields: {
+              readonly attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly codeHash: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/char@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -3655,6 +3686,8 @@ type ContractBase = Omit<
               readonly table: 'password_reset_tokens';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly attempts: { readonly column: 'attempts' };
+                readonly codeHash: { readonly column: 'code_hash' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly expiresAt: { readonly column: 'expires_at' };
                 readonly id: { readonly column: 'id' };

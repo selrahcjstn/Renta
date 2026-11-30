@@ -1,0 +1,202 @@
+[
+  {
+    "id": "column.public.password_reset_tokens.attempts",
+    "label": "Add column \"attempts\" to \"password_reset_tokens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "attempts",
+        "table": "password_reset_tokens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"attempts\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "attempts"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"attempts\" on \"password_reset_tokens\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"attempts\"",
+        "sql": "ALTER TABLE \"public\".\"password_reset_tokens\" ADD COLUMN \"attempts\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"attempts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "attempts"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"attempts\" on \"password_reset_tokens\""
+        }
+      },
+      {
+        "description": "verify column \"attempts\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "attempts",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"attempts\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "attempts",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.password_reset_tokens.code_hash",
+    "label": "Add column code_hash to password_reset_tokens",
+    "summary": "Adds column code_hash to table password_reset_tokens",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "password_reset_tokens"
+      }
+    },
+    "operationClass": "additive",
+    "precheck": [
+      {
+        "description": "ensure column \"code_hash\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "code_hash"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"code_hash\" on \"password_reset_tokens\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"code_hash\"",
+        "sql": "ALTER TABLE \"public\".\"password_reset_tokens\" ADD COLUMN \"code_hash\" character(64) DEFAULT ('') NOT NULL"
+      },
+      {
+        "description": "drop temporary default from column \"code_hash\"",
+        "sql": "ALTER TABLE \"public\".\"password_reset_tokens\" ALTER COLUMN \"code_hash\" DROP DEFAULT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"code_hash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "code_hash"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"code_hash\" on \"password_reset_tokens\""
+        }
+      },
+      {
+        "description": "verify column \"code_hash\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "code_hash",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"code_hash\" has no default after temporary default removal",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"column_default\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "code_hash"
+        ]
+      },
+      {
+        "description": "verify column \"code_hash\" has type \"character(64)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "password_reset_tokens",
+          "code_hash",
+          "character(64)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.password_reset_tokens.chk_password_reset_tokens_attempts_b3d879c1",
+    "label": "Add check constraint \"chk_password_reset_tokens_attempts_b3d879c1\" on \"password_reset_tokens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "chk_password_reset_tokens_attempts_b3d879c1",
+        "table": "password_reset_tokens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"chk_password_reset_tokens_attempts_b3d879c1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "chk_password_reset_tokens_attempts_b3d879c1",
+          "public",
+          "\"public\".\"password_reset_tokens\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"chk_password_reset_tokens_attempts_b3d879c1\" on \"password_reset_tokens\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"chk_password_reset_tokens_attempts_b3d879c1\"",
+        "sql": "ALTER TABLE \"public\".\"password_reset_tokens\" ADD CONSTRAINT \"chk_password_reset_tokens_attempts_b3d879c1\" CHECK (attempts >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"chk_password_reset_tokens_attempts_b3d879c1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "chk_password_reset_tokens_attempts_b3d879c1",
+          "public",
+          "\"public\".\"password_reset_tokens\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

@@ -60,12 +60,15 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-/// A "forgot password" link (PRD AUTH-03). Only the SHA-256 hash of the emailed token is stored.
-/// Single use and short-lived; a newer link makes older ones unusable.
+/// A "forgot password" email (PRD AUTH-03): a link and a 6-digit code. Only the SHA-256 hash of the
+/// link's token and a keyed hash of the code are stored. Single use and short-lived; a newer email
+/// makes older ones unusable, and five wrong codes end it.
 model PasswordResetToken {
   id        Uuid                              @id @onCreate(uuid())
   userId    Uuid                              @map("user_id")
   tokenHash String(storage: char, length: 64) @unique @map("token_hash")
+  codeHash  String(storage: char, length: 64) @map("code_hash")
+  attempts  Int                               @default(0)
   expiresAt DateTime                          @map("expires_at")
   usedAt    DateTime?                         @map("used_at")
   createdAt DateTime                          @default(now()) @map("created_at")
@@ -73,6 +76,7 @@ model PasswordResetToken {
 
   @@index([userId, createdAt])
   @@index([expiresAt])
+  @@check(expression: sql`attempts >= 0`, name: "chk_password_reset_tokens_attempts")
   @@map("password_reset_tokens")
 }
 

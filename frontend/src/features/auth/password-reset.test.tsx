@@ -26,15 +26,49 @@ describe('password reset', () => {
     const email = screen.getByLabelText('Email');
     expect(email).toHaveValue('ana@example.com');
     await userEvent.clear(email);
-    await userEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
 
     await userEvent.type(email, ' ana@example.com ');
-    await userEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
     expect(post).toHaveBeenCalledWith('/auth/password/forgot', { email: 'ana@example.com' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Check your email' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Enter the code' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('ana@example.com');
+  });
+
+  it('sets a new password with the emailed code and asks to sign in', async () => {
+    post.mockResolvedValue({ data: null });
+    const { router } = renderApp('/forgot-password');
+    await userEvent.type(await screen.findByLabelText('Email'), 'ana@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByRole('button', { name: /send a new code in \d+s/i })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save new password' }));
+    expect(screen.getByText('Enter the 6-digit code from the email.')).toBeInTheDocument();
+
+    // A pasted code keeps only its digits.
+    await userEvent.type(screen.getByLabelText('6-digit code'), '482 913');
+    expect(screen.getByLabelText('6-digit code')).toHaveValue('482913');
+    await userEvent.type(screen.getByLabelText(/^new password$/i), 'Fresh-start-1');
+    await userEvent.type(screen.getByLabelText(/confirm new password/i), 'Fresh-start-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Save new password' }));
+    expect(post).toHaveBeenLastCalledWith('/auth/password/reset', { email: 'ana@example.com', code: '482913', password: 'Fresh-start-1' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/signin'));
+    expect(await screen.findByRole('status')).toHaveTextContent(/your password was changed/i);
+  });
+
+  it('shows why a code was refused', async () => {
+    renderApp('/forgot-password');
+    post.mockResolvedValueOnce({ data: null });
+    await userEvent.type(await screen.findByLabelText('Email'), 'ana@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    post.mockRejectedValueOnce(httpError(400, 'That code is wrong or has expired. Check the newest email from Renta, or ask for a new code.'));
+    await userEvent.type(await screen.findByLabelText('6-digit code'), '000000');
+    await userEvent.type(screen.getByLabelText(/^new password$/i), 'Fresh-start-1');
+    await userEvent.type(screen.getByLabelText(/confirm new password/i), 'Fresh-start-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Save new password' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/wrong or has expired/i);
   });
 
   it('sets a new password from the emailed link, clears the token from the address and asks to sign in', async () => {

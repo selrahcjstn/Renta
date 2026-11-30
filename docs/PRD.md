@@ -255,23 +255,39 @@ Priority definitions:
 
 -   "Forgot password?" on the sign-in page asks for an email. The answer
     is always the same ("If an account uses that email, we sent it a
-    link…"), so it never reveals whether an email has an account.
-    Unknown, suspended and deactivated accounts get no email.
--   The email links to `/reset-password#token=…`. The token is 32 random
-    bytes; only its SHA-256 hash is stored (`password_reset_tokens`). It
-    sits in the fragment, so it never reaches a server log, and the page
-    removes it from the address bar on arrival.
--   A link works once and expires after 30 minutes. Asking again makes
-    earlier links unusable. Each account gets at most one email a minute
-    and five an hour; the request is also rate limited per IP and email
-    like sign-in.
+    code and a link…"), so it never reveals whether an email has an
+    account. Unknown, suspended and deactivated accounts get no email.
+-   One email carries a 6-digit code (also in the subject, "482913 is
+    your Renta password reset code") and a button. Either sets a new
+    password:
+    -   **Code:** typed on the Forgot password page with the new password
+        (`POST /api/auth/password/reset` with `{ email, code, password }`).
+        Only a keyed hash of the code is stored (HMAC-SHA256 with a
+        server secret). Five wrong codes end that email's code and link.
+        A wrong code, an expired one and an unknown email get the same
+        answer.
+    -   **Button:** opens `/reset-password#token=…`
+        (`{ token, password }`). The token is 32 random bytes; only its
+        SHA-256 hash is stored (`password_reset_tokens`). It sits in the
+        fragment, so it never reaches a server log, and the page removes
+        it from the address bar on arrival.
+    -   Sending both a token and a code is refused.
+-   The code and link work once and expire after 30 minutes; using one
+    ends the other. Asking again makes earlier emails unusable. Each
+    account gets at most one email a minute and five an hour (the page
+    shows a 60-second wait before "send a new code"); the request is
+    also rate limited per IP and email like sign-in.
 -   Setting a new password (same rules as sign-up) signs the account out
     on every device and sends a "your password was changed" email. The
     user then signs in with the new password. A Google-only account can
     use the same flow to set its first password.
 -   Emails are sent over SMTP (`SMTP_URL`, any provider), required in
     production. In development without `SMTP_URL`, the API writes the
-    email, link included, to its log instead.
+    email, code and link included, to its log instead.
+-   Every email shares one layout: the Renta wordmark, a white card with
+    a heading, text, the code in a large spaced box and a button, then a
+    footer saying who it was sent to and why. Each has a plain-text part
+    and an inbox preview line.
 
 ### 5.2 Provider / shop management
 
