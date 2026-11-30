@@ -13,6 +13,8 @@ export default defineConfig({
       FRONTEND_ORIGIN: 'http://localhost:5173',
       JWT_ACCESS_SECRET: 'unit-test-access-secret-0123456789abcdef',
       JWT_REFRESH_SECRET: 'unit-test-refresh-secret-0123456789abcdef',
+      // Wins over backend/.env, so tests never send real email.
+      SMTP_URL: '',
     },
   },
 });
