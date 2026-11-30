@@ -1,6 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/current-user.decorator.js';
+import { WRITE_LIMITS } from '../../common/throttling.js';
+import { UserThrottlerGuard } from '../../common/user-throttler.guard.js';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { CreateRequestDto, RequestListDto } from './dto/request.dto.js';
 import { RentalRequestEntity } from './entities/request.entity.js';
@@ -16,6 +19,8 @@ export class RequestsController {
   constructor(private readonly requests: RequestsService) {}
 
   @Post()
+  @UseGuards(UserThrottlerGuard)
+  @Throttle(WRITE_LIMITS.rentalRequest)
   @ApiOperation({ summary: 'Request an active item for a period, with an optional message' })
   @ApiCreatedResponse({ type: RentalRequestEntity })
   create(@CurrentUser() user: UserEntity, @Body() dto: CreateRequestDto) {

@@ -1,7 +1,10 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { CurrentUser } from '../../common/current-user.decorator.js';
+import { WRITE_LIMITS } from '../../common/throttling.js';
+import { UserThrottlerGuard } from '../../common/user-throttler.guard.js';
 import { OptionalAuth, Public } from '../../common/public.decorator.js';
 import type { UploadedImage } from '../storage/image.js';
 import { UserEntity } from '../users/entities/user.entity.js';
@@ -27,6 +30,8 @@ export class MyItemsController {
   }
 
   @Post()
+  @UseGuards(UserThrottlerGuard)
+  @Throttle(WRITE_LIMITS.listing)
   @ApiOperation({ summary: 'Create an item (a draft unless status is "active")' })
   @ApiCreatedResponse({ type: ItemEntity })
   create(@CurrentUser() user: UserEntity, @Body() dto: CreateItemDto) {
@@ -54,6 +59,8 @@ export class MyItemsController {
   }
 
   @Post(':itemId/images')
+  @UseGuards(UserThrottlerGuard)
+  @Throttle(WRITE_LIMITS.photo)
   @UseInterceptors(imageUpload('file'))
   @ApiConsumes('multipart/form-data')
   @ApiBody(IMAGE_BODY)

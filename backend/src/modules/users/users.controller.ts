@@ -1,7 +1,10 @@
-import { Body, Controller, Delete, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Patch, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/current-user.decorator.js';
+import { WRITE_LIMITS } from '../../common/throttling.js';
+import { UserThrottlerGuard } from '../../common/user-throttler.guard.js';
 import { MAX_IMAGE_BYTES, type UploadedImage } from '../storage/image.js';
 import { UpdateEmailNotificationsDto, UpdateProfileDto } from './dto/update-profile.dto.js';
 import { UserEntity } from './entities/user.entity.js';
@@ -36,6 +39,8 @@ export class UsersController {
   }
 
   @Post('avatar')
+  @UseGuards(UserThrottlerGuard)
+  @Throttle(WRITE_LIMITS.photo)
   @UseInterceptors(imageUpload('file'))
   @ApiConsumes('multipart/form-data')
   @ApiBody(IMAGE_BODY)

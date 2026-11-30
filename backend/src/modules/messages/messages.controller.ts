@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Use
 import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/current-user.decorator.js';
+import { WRITE_LIMITS } from '../../common/throttling.js';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { MessagePageDto, SendMessageDto, StartConversationDto } from './dto/message.dto.js';
 import { ConversationEntity, MessageEntity, MessagePageEntity, UnreadEntity } from './entities/conversation.entity.js';
@@ -34,6 +35,8 @@ export class MessagesController {
   }
 
   @Post()
+  @UseGuards(UserThrottlerGuard)
+  @Throttle(WRITE_LIMITS.conversation)
   @HttpCode(200)
   @ApiOperation({ summary: 'Open the conversation for a shop, an item or a request (created on first use)' })
   @ApiOkResponse({ type: ConversationEntity })

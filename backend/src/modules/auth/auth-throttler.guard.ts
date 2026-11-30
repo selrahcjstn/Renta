@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { RouteThrottlerGuard } from '../../common/throttling.js';
 
 /** Rate limit per IP and submitted email, so one address cannot lock out others. */
 @Injectable()
-export class AuthThrottlerGuard extends ThrottlerGuard {
+export class AuthThrottlerGuard extends RouteThrottlerGuard {
   protected async getTracker(req: Record<string, any>): Promise<string> {
     const email =
       typeof req.body?.email === 'string'

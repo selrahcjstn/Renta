@@ -1,6 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/current-user.decorator.js';
+import { WRITE_LIMITS } from '../../common/throttling.js';
+import { UserThrottlerGuard } from '../../common/user-throttler.guard.js';
 import { Public } from '../../common/public.decorator.js';
 import { UserEntity } from '../users/entities/user.entity.js';
 import { CreateReviewDto, ReviewPageDto } from './dto/review.dto.js';
@@ -24,6 +27,8 @@ export class ReviewsController {
   }
 
   @Post('rental-requests/:id/review')
+  @UseGuards(UserThrottlerGuard)
+  @Throttle(WRITE_LIMITS.review)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Renter: review the shop after a completed rental (once)' })
   @ApiCreatedResponse({ type: RentalReviewEntity })

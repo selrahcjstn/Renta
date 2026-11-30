@@ -1288,6 +1288,16 @@ during technical design.
 -   Use secure transport (HTTPS) in production.
 -   Apply rate limiting to authentication, messaging, and other
     abuse-prone endpoints.
+    *Implemented:* sign-in, sign-up, token refresh and password reset
+    (5 a minute per IP and email; refresh 30); per account: messages
+    (20 a minute), reports (10 an hour), rental requests (20 an hour),
+    new listings (30 an hour), photo uploads (60 an hour on each upload
+    route), reviews (10 an hour) and new conversations (30 an hour).
+    Every route also shares one limit of 300 requests a minute per
+    account, or per IP when signed out; the health check is exempt.
+    Going over answers 429 "Too many requests. Wait a little and try
+    again." Each limit can be changed in `.env`. Counts are kept in the
+    server's memory, so they reset on restart and are per server.
 -   Protect private messages and rental records from unauthorized
     access.
 -   Keep secrets and API keys out of source control.

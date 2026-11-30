@@ -4,7 +4,9 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../../common/public.decorator.js';
+import { API_THROTTLER } from '../../common/throttling.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 /** The route is public, so a successful check is reused for this long instead of querying the database every call. */
@@ -17,7 +19,9 @@ export class HealthController {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  // Load balancers check this every few seconds; it must never be limited.
   @Public()
+  @SkipThrottle({ [API_THROTTLER]: true })
   @Get()
   @ApiOperation({ summary: 'Check that the API can reach the database' })
   @ApiServiceUnavailableResponse({ description: 'The database is unreachable' })
