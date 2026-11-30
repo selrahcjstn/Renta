@@ -24,6 +24,24 @@ const openProfile = async () => {
 const details = () => screen.getByRole('region', { name: 'Personal details' });
 
 describe('profile', () => {
+  it('turns a kind of event email off with its switch, and shows the error when saving fails', async () => {
+    patch.mockResolvedValueOnce({ data: { ...TEST_USER, emailNotifications: { ...TEST_USER.emailNotifications, messages: false } } });
+    await openProfile();
+    const section = screen.getByRole('region', { name: 'Email notifications' });
+    const messages = within(section).getByRole('switch', { name: 'Messages' });
+    expect(messages).toHaveAttribute('aria-checked', 'true');
+
+    await userEvent.click(messages);
+    expect(patch).toHaveBeenCalledWith('/users/me/email-notifications', { messages: false });
+    await waitFor(() => expect(messages).toHaveAttribute('aria-checked', 'false'));
+    expect(within(section).getByRole('switch', { name: 'Rental requests' })).toHaveAttribute('aria-checked', 'true');
+
+    patch.mockRejectedValueOnce(httpError(400, 'Could not save that setting.'));
+    await userEvent.click(within(section).getByRole('switch', { name: 'Agreements' }));
+    expect(await screen.findByText('Could not save that setting.')).toBeInTheDocument();
+    expect(within(section).getByRole('switch', { name: 'Agreements' })).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('saves a new name and phone, and the page shows them', async () => {
     patch.mockResolvedValue({ data: { ...TEST_USER, fullName: 'Ana Santos', phone: '+63 917 123 4567' } });
     await openProfile();

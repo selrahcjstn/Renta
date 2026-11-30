@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -24,4 +24,12 @@ export class UpdateProfileDto {
   @IsString()
   @Matches(PHONE_RULE, { message: 'phone must be a phone number, such as +63 917 123 4567' })
   phone?: string | null;
+}
+
+/** Turns kinds of event email on or off; leave out the ones that stay as they are. */
+export class UpdateEmailNotificationsDto {
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() requests?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() agreements?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() reminders?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() messages?: boolean;
 }

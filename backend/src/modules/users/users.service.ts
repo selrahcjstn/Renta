@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
-import type { UpdateProfileDto } from './dto/update-profile.dto.js';
+import type { UpdateEmailNotificationsDto, UpdateProfileDto } from './dto/update-profile.dto.js';
 import { UserEntity, type UserRow } from './entities/user.entity.js';
 
 type Client = Pick<PrismaService['db'], 'orm'>;
@@ -75,6 +75,16 @@ export class UsersService {
     const previous = await this.prisma.db.orm.public.UserProfile.where({ userId }).first();
     await this.prisma.db.orm.public.UserProfile.where({ userId }).update({ avatarUrl: null });
     await this.storage.remove(previous?.avatarUrl);
+    return this.entityById(userId);
+  }
+
+  async updateEmailNotifications(userId: string, dto: UpdateEmailNotificationsDto): Promise<UserEntity> {
+    const changes: { emailRequests?: boolean; emailAgreements?: boolean; emailReminders?: boolean; emailMessages?: boolean } = {};
+    if (dto.requests !== undefined) changes.emailRequests = dto.requests;
+    if (dto.agreements !== undefined) changes.emailAgreements = dto.agreements;
+    if (dto.reminders !== undefined) changes.emailReminders = dto.reminders;
+    if (dto.messages !== undefined) changes.emailMessages = dto.messages;
+    if (Object.keys(changes).length > 0) await this.prisma.db.orm.public.UserProfile.where({ userId }).update(changes);
     return this.entityById(userId);
   }
 

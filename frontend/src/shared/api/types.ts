@@ -1,4 +1,12 @@
 /** The signed-in user, as the API returns it. Never includes a password hash. */
+/** Which event emails the person gets (PRD NOTIF-07). */
+export interface EmailNotifications {
+  requests: boolean;
+  agreements: boolean;
+  reminders: boolean;
+  messages: boolean;
+}
+
 export interface SessionUser {
   id: string;
   email: string;
@@ -8,6 +16,7 @@ export interface SessionUser {
   role: 'renter' | 'owner' | 'admin';
   hasPassword: boolean;
   googleLinked: boolean;
+  emailNotifications: EmailNotifications;
   createdAt: string;
 }
 

@@ -1,8 +1,13 @@
 import { api } from '../../../shared/api/client';
-import type { SessionUser } from '../../../shared/api/types';
+import type { EmailNotifications, SessionUser } from '../../../shared/api/types';
 
 export async function updateProfile(changes: { fullName?: string; phone?: string | null }): Promise<SessionUser> {
   return (await api.patch<SessionUser>('/users/me', changes)).data;
+}
+
+/** Turns kinds of event email on or off. */
+export async function updateEmailNotifications(changes: Partial<EmailNotifications>): Promise<SessionUser> {
+  return (await api.patch<SessionUser>('/users/me/email-notifications', changes)).data;
 }
 
 export async function uploadAvatar(file: File): Promise<SessionUser> {

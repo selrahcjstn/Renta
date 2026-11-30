@@ -1,6 +1,6 @@
 import { resetLink } from '../auth/password-reset.service.js';
 import { buildEmail } from './layout.js';
-import { describeBrowser, passwordChangedEmail, passwordResetEmail, signInCodeEmail } from './templates.js';
+import { describeBrowser, eventEmail, passwordChangedEmail, passwordResetEmail, signInCodeEmail } from './templates.js';
 
 describe('mail', () => {
   it('escapes everything it puts in the HTML', () => {
@@ -51,6 +51,14 @@ describe('mail', () => {
     expect(email.text).toContain('from Firefox on a Mac, a browser we haven’t seen before');
     expect(email.text).toContain('000123\nIt works once, for 10 minutes.');
     expect(signInCodeEmail({ to: 'a@b.c', firstName: null, code: '1', minutes: 10, userAgent: undefined }).text).toContain('Someone signed in to your Renta account, a browser');
+  });
+
+  it('turns a notification into an email, with a way to turn these off', () => {
+    const email = eventEmail({ to: 'a@b.c', firstName: 'Ana', group: 'messages', title: 'New message from Ben', body: null, url: 'http://x.test/app/messages/1', settingsUrl: 'http://x.test/app/profile' });
+    expect(email.subject).toBe('New message from Ben');
+    expect(email.text).toContain('Reply: http://x.test/app/messages/1');
+    expect(email.text).toContain('Turn them off under Email notifications in your profile: http://x.test/app/profile');
+    expect(email.text).toContain('because you get emails about unread messages.');
   });
 
   it('puts the reset token in the link fragment, which browsers never send to servers', () => {

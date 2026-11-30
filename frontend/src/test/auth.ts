@@ -12,6 +12,7 @@ export const TEST_USER: SessionUser = {
   role: 'renter',
   hasPassword: true,
   googleLinked: false,
+  emailNotifications: { requests: true, agreements: true, reminders: true, messages: true },
   createdAt: '2026-11-01T00:00:00.000Z',
 };
 

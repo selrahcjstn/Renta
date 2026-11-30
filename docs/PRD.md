@@ -876,12 +876,17 @@ arbitrarily skip important steps. For example, a rental cannot become
   NOTIF-06                Notify users of         Should
                           upcoming or overdue     
                           returns.                
+
+  NOTIF-07                Email the important     Should
+                          notifications, with a   
+                          setting to turn each    
+                          kind off.               
   -----------------------------------------------------------------------
 
-Notifications may be delivered in-app first. Push and email
-notifications can be added based on implementation scope.
+Notifications are delivered in the app, and the important ones by email
+too (NOTIF-07). Push notifications can be added later.
 
-**Notification rules (implemented in the MVP, in-app only):**
+**Notification rules (implemented in the MVP):**
 
   Event                                   Who is notified
   --------------------------------------- ---------------------------------
@@ -904,6 +909,38 @@ notifications can be added based on implementation scope.
     once. Lists load 20 at a time; the bell refreshes every 30 seconds.
 -   Due-soon reminders are checked every 30 minutes; times in the text are
     shown in Philippine time.
+
+**Event email rules (implemented in the MVP, NOTIF-07):**
+
+  Kind (setting)       Notifications emailed
+  -------------------- ------------------------------------------------
+  Rental requests      New request; accepted, rejected or cancelled
+  Agreements           Agreement confirmed
+  Return reminders     Return due within 24 hours; rental overdue
+  Messages             New message, only if still unread 15 minutes
+                       later, at most one email per conversation an hour
+
+-   Other notifications (agreement versions, handover steps, reviews,
+    moderation) stay in the app only.
+-   Each kind has an on/off switch under Email notifications on the
+    Profile page, all on by default (`user_profiles.email_requests`,
+    `email_agreements`, `email_reminders`, `email_messages`;
+    `PATCH /api/users/me/email-notifications`, returned as
+    `emailNotifications` on the user). Sign-in codes and password emails
+    always go out.
+-   The notification row is the queue: it is written as
+    `email_status = pending` in the same transaction as the change, so a
+    rolled-back change sends nothing and a restart loses nothing. A job
+    every minute sends pending emails, oldest first, 50 at a time, and
+    marks each `sent`, or `skipped` when the kind is turned off, the
+    account is not active, or a message was read (the notification, or
+    the conversation) before the email went out. A failed send is tried
+    three times, then marked `failed`. Each row is claimed before it is
+    sent, so two runs never send the same email.
+-   The email uses the shared layout: the notification title as subject
+    and heading, its text, a button back to the page ("View request",
+    "View agreement", "View rental", "Reply") and a line on how to turn
+    these emails off.
 
 ### 5.11 Reviews and reports
 

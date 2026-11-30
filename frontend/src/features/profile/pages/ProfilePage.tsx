@@ -10,6 +10,7 @@ import { useAuth } from '../../auth/context/useAuth';
 import { AvatarEditor } from '../components/AvatarEditor';
 import { Card } from '../../../shared/ui/Card';
 import { DeactivateAccount, DetailsForm, PasswordForm } from '../components/AccountForms';
+import { EmailNotifications } from '../components/EmailNotifications';
 import { OwnerShortcut } from '../components/OwnerShortcut';
 import { AdminShortcut } from '../components/AdminShortcut';
 import { NotificationsShortcut } from '../../notifications/components/NotificationsShortcut';
@@ -74,6 +75,10 @@ export function ProfilePage() {
             <Method icon={<img src={googleG} alt="" className="size-5" />} label="Google" on={user.googleLinked} onText="Linked" offText="Not linked" />
           </ul>
           <PasswordForm user={user} onSaved={setUser} />
+        </Card>
+
+        <Card title="Email notifications" description={`What Renta emails to ${user.email}. Everything also shows in the app.`}>
+          <EmailNotifications user={user} onSaved={setUser} />
         </Card>
 
         <section aria-labelledby="soon-title">

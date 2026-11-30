@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'53aeeeece2d8da4affdc82b6ec23cfc775d81d99c3064ffceff92dd0d7e99fd7'>;
+  StorageHashBase<'b716da5328c6b525e211e7d09fb88054f9376cc292f54c423e586b13cfe9f751'>;
 export type ExecutionHash =
   ExecutionHashBase<'b2c7f78e2e6a954055d4a62c8f05f2a89835f54c2ad5ef5855dab4447be34674'>;
 export type ProfileHash =
@@ -415,6 +415,9 @@ export namespace Models {
   export type public_Notification = {
     body: FieldOutputTypes['public']['Notification']['body'];
     createdAt: FieldOutputTypes['public']['Notification']['createdAt'];
+    emailAttempts: FieldOutputTypes['public']['Notification']['emailAttempts'];
+    emailStatus: FieldOutputTypes['public']['Notification']['emailStatus'];
+    emailedAt: FieldOutputTypes['public']['Notification']['emailedAt'];
     id: FieldOutputTypes['public']['Notification']['id'];
     link: FieldOutputTypes['public']['Notification']['link'];
     readAt: FieldOutputTypes['public']['Notification']['readAt'];
@@ -648,6 +651,10 @@ export namespace Models {
   export type public_UserProfile = {
     avatarUrl: FieldOutputTypes['public']['UserProfile']['avatarUrl'];
     createdAt: FieldOutputTypes['public']['UserProfile']['createdAt'];
+    emailAgreements: FieldOutputTypes['public']['UserProfile']['emailAgreements'];
+    emailMessages: FieldOutputTypes['public']['UserProfile']['emailMessages'];
+    emailReminders: FieldOutputTypes['public']['UserProfile']['emailReminders'];
+    emailRequests: FieldOutputTypes['public']['UserProfile']['emailRequests'];
     fullName: FieldOutputTypes['public']['UserProfile']['fullName'];
     id: FieldOutputTypes['public']['UserProfile']['id'];
     phone: FieldOutputTypes['public']['UserProfile']['phone'];
@@ -1465,6 +1472,34 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly email_attempts: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly email_status: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', 'none'>;
+                  };
+                  readonly typeParams: { readonly length: 10 };
+                  readonly many: false;
+                };
+                readonly emailed_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1509,6 +1544,12 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'notifications_email_status_created_at_idx_a00f59f0';
+                  readonly prefix: 'notifications_email_status_created_at_idx';
+                  readonly columns: readonly ['email_status', 'created_at'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'notifications_user_id_created_at_idx_b562028f';
                   readonly prefix: 'notifications_user_id_created_at_idx';
@@ -2840,6 +2881,46 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly email_agreements: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly email_messages: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly email_reminders: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly email_requests: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
                 readonly full_name: {
                   readonly dataType: 'pg/varchar';
                   readonly codecId: 'sql/varchar@1';
@@ -3766,6 +3847,26 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly emailAttempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly emailStatus: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly emailedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -3824,6 +3925,9 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly body: { readonly column: 'body' };
                 readonly createdAt: { readonly column: 'created_at' };
+                readonly emailAttempts: { readonly column: 'email_attempts' };
+                readonly emailStatus: { readonly column: 'email_status' };
+                readonly emailedAt: { readonly column: 'emailed_at' };
                 readonly id: { readonly column: 'id' };
                 readonly link: { readonly column: 'link' };
                 readonly readAt: { readonly column: 'read_at' };
@@ -5382,6 +5486,22 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly emailAgreements: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly emailMessages: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly emailReminders: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly emailRequests: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly fullName: {
                 readonly nullable: false;
                 readonly type: {
@@ -5432,6 +5552,10 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly avatarUrl: { readonly column: 'avatar_url' };
                 readonly createdAt: { readonly column: 'created_at' };
+                readonly emailAgreements: { readonly column: 'email_agreements' };
+                readonly emailMessages: { readonly column: 'email_messages' };
+                readonly emailReminders: { readonly column: 'email_reminders' };
+                readonly emailRequests: { readonly column: 'email_requests' };
                 readonly fullName: { readonly column: 'full_name' };
                 readonly id: { readonly column: 'id' };
                 readonly phone: { readonly column: 'phone' };

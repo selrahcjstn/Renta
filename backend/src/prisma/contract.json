@@ -1179,6 +1179,33 @@
                   }
                 }
               },
+              "emailAttempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "emailStatus": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 10
+                  }
+                }
+              },
+              "emailedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1259,6 +1286,15 @@
                 },
                 "createdAt": {
                   "column": "created_at"
+                },
+                "emailAttempts": {
+                  "column": "email_attempts"
+                },
+                "emailStatus": {
+                  "column": "email_status"
+                },
+                "emailedAt": {
+                  "column": "emailed_at"
                 },
                 "id": {
                   "column": "id"
@@ -3582,6 +3618,34 @@
                   }
                 }
               },
+              "emailAgreements": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "emailMessages": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "emailReminders": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "emailRequests": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "fullName": {
                 "nullable": false,
                 "type": {
@@ -3652,6 +3716,18 @@
                 },
                 "createdAt": {
                   "column": "created_at"
+                },
+                "emailAgreements": {
+                  "column": "email_agreements"
+                },
+                "emailMessages": {
+                  "column": "email_messages"
+                },
+                "emailReminders": {
+                  "column": "email_reminders"
+                },
+                "emailRequests": {
+                  "column": "email_requests"
                 },
                 "fullName": {
                   "column": "full_name"
@@ -4656,6 +4732,18 @@
               "uniques": []
             },
             "notifications": {
+              "checks": [
+                {
+                  "expression": "email_attempts >= 0",
+                  "name": "chk_notifications_email_attempts_ba78d253",
+                  "prefix": "chk_notifications_email_attempts"
+                },
+                {
+                  "expression": "email_status IN ('none', 'pending', 'sent', 'skipped', 'failed')",
+                  "name": "chk_notifications_email_status_7b6d714d",
+                  "prefix": "chk_notifications_email_status"
+                }
+              ],
               "columns": {
                 "body": {
                   "codecId": "pg/text@1",
@@ -4670,6 +4758,35 @@
                     "kind": "function"
                   },
                   "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "email_attempts": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "email_status": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "none"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 10
+                  }
+                },
+                "emailed_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
                   "typeParams": {
                     "precision": 3
                   }
@@ -4739,6 +4856,15 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "email_status",
+                    "created_at"
+                  ],
+                  "name": "notifications_email_status_created_at_idx_a00f59f0",
+                  "prefix": "notifications_email_status_created_at_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "user_id",
@@ -6513,6 +6639,42 @@
                     "precision": 3
                   }
                 },
+                "email_agreements": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "email_messages": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "email_reminders": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "email_requests": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
                 "full_name": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
@@ -6711,7 +6873,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "53aeeeece2d8da4affdc82b6ec23cfc775d81d99c3064ffceff92dd0d7e99fd7"
+    "storageHash": "b716da5328c6b525e211e7d09fb88054f9376cc292f54c423e586b13cfe9f751"
   },
   "execution": {
     "executionHash": "b2c7f78e2e6a954055d4a62c8f05f2a89835f54c2ad5ef5855dab4447be34674",

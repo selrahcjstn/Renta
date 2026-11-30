@@ -1,0 +1,624 @@
+[
+  {
+    "id": "column.public.notifications.email_attempts",
+    "label": "Add column \"email_attempts\" to \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_attempts",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_attempts\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "email_attempts"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_attempts\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_attempts\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" ADD COLUMN \"email_attempts\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_attempts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "email_attempts"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_attempts\" on \"notifications\""
+        }
+      },
+      {
+        "description": "verify column \"email_attempts\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "email_attempts",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"email_attempts\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "email_attempts",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.notifications.email_status",
+    "label": "Add column \"email_status\" to \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_status",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_status\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "email_status"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_status\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_status\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" ADD COLUMN \"email_status\" character varying(10) DEFAULT 'none' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_status\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "email_status"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_status\" on \"notifications\""
+        }
+      },
+      {
+        "description": "verify column \"email_status\" has type \"character varying(10)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "email_status",
+          "character varying(10)"
+        ]
+      },
+      {
+        "description": "verify column \"email_status\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "email_status",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.notifications.emailed_at",
+    "label": "Add column \"emailed_at\" to \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "emailed_at",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"emailed_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "emailed_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"emailed_at\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"emailed_at\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" ADD COLUMN \"emailed_at\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"emailed_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "emailed_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"emailed_at\" on \"notifications\""
+        }
+      },
+      {
+        "description": "verify column \"emailed_at\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "notifications",
+          "emailed_at",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.user_profiles.email_agreements",
+    "label": "Add column \"email_agreements\" to \"user_profiles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_agreements",
+        "table": "user_profiles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_agreements\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_agreements"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_agreements\" on \"user_profiles\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_agreements\"",
+        "sql": "ALTER TABLE \"public\".\"user_profiles\" ADD COLUMN \"email_agreements\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_agreements\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_agreements"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_agreements\" on \"user_profiles\""
+        }
+      },
+      {
+        "description": "verify column \"email_agreements\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_agreements",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"email_agreements\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_agreements",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.user_profiles.email_messages",
+    "label": "Add column \"email_messages\" to \"user_profiles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_messages",
+        "table": "user_profiles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_messages\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_messages"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_messages\" on \"user_profiles\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_messages\"",
+        "sql": "ALTER TABLE \"public\".\"user_profiles\" ADD COLUMN \"email_messages\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_messages\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_messages"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_messages\" on \"user_profiles\""
+        }
+      },
+      {
+        "description": "verify column \"email_messages\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_messages",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"email_messages\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_messages",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.user_profiles.email_reminders",
+    "label": "Add column \"email_reminders\" to \"user_profiles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_reminders",
+        "table": "user_profiles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_reminders\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_reminders"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_reminders\" on \"user_profiles\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_reminders\"",
+        "sql": "ALTER TABLE \"public\".\"user_profiles\" ADD COLUMN \"email_reminders\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_reminders\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_reminders"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_reminders\" on \"user_profiles\""
+        }
+      },
+      {
+        "description": "verify column \"email_reminders\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_reminders",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"email_reminders\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_reminders",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.user_profiles.email_requests",
+    "label": "Add column \"email_requests\" to \"user_profiles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_requests",
+        "table": "user_profiles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_requests\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_requests"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_requests\" on \"user_profiles\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_requests\"",
+        "sql": "ALTER TABLE \"public\".\"user_profiles\" ADD COLUMN \"email_requests\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_requests\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_requests"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_requests\" on \"user_profiles\""
+        }
+      },
+      {
+        "description": "verify column \"email_requests\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_requests",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"email_requests\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "user_profiles",
+          "email_requests",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.notifications.chk_notifications_email_attempts_ba78d253",
+    "label": "Add check constraint \"chk_notifications_email_attempts_ba78d253\" on \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "chk_notifications_email_attempts_ba78d253",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"chk_notifications_email_attempts_ba78d253\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "chk_notifications_email_attempts_ba78d253",
+          "public",
+          "\"public\".\"notifications\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"chk_notifications_email_attempts_ba78d253\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"chk_notifications_email_attempts_ba78d253\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" ADD CONSTRAINT \"chk_notifications_email_attempts_ba78d253\" CHECK (email_attempts >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"chk_notifications_email_attempts_ba78d253\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "chk_notifications_email_attempts_ba78d253",
+          "public",
+          "\"public\".\"notifications\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.notifications.chk_notifications_email_status_7b6d714d",
+    "label": "Add check constraint \"chk_notifications_email_status_7b6d714d\" on \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "chk_notifications_email_status_7b6d714d",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"chk_notifications_email_status_7b6d714d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "chk_notifications_email_status_7b6d714d",
+          "public",
+          "\"public\".\"notifications\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"chk_notifications_email_status_7b6d714d\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"chk_notifications_email_status_7b6d714d\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" ADD CONSTRAINT \"chk_notifications_email_status_7b6d714d\" CHECK (email_status IN ('none', 'pending', 'sent', 'skipped', 'failed'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"chk_notifications_email_status_7b6d714d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "chk_notifications_email_status_7b6d714d",
+          "public",
+          "\"public\".\"notifications\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.notifications.notifications_email_status_created_at_idx_a00f59f0",
+    "label": "Create index \"notifications_email_status_created_at_idx_a00f59f0\" on \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "notifications_email_status_created_at_idx_a00f59f0",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"notifications_email_status_created_at_idx_a00f59f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"notifications_email_status_created_at_idx_a00f59f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"notifications_email_status_created_at_idx_a00f59f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"notifications_email_status_created_at_idx_a00f59f0\"",
+        "sql": "CREATE INDEX \"notifications_email_status_created_at_idx_a00f59f0\" ON \"public\".\"notifications\" (\"email_status\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"notifications_email_status_created_at_idx_a00f59f0\" exists on \"notifications\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"notifications_email_status_created_at_idx_a00f59f0\"",
+          "i",
+          "I",
+          "\"public\".\"notifications\"",
+          "btree",
+          "[\"email_status\",\"created_at\"]"
+        ]
+      }
+    ]
+  }
+]

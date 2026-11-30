@@ -3,7 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/current-user.decorator.js';
 import { MAX_IMAGE_BYTES, type UploadedImage } from '../storage/image.js';
-import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { UpdateEmailNotificationsDto, UpdateProfileDto } from './dto/update-profile.dto.js';
 import { UserEntity } from './entities/user.entity.js';
 import { UsersService } from './users.service.js';
 
@@ -26,6 +26,13 @@ export class UsersController {
   @ApiOkResponse({ type: UserEntity })
   update(@CurrentUser() user: UserEntity, @Body() dto: UpdateProfileDto) {
     return this.users.updateProfile(user.id, dto);
+  }
+
+  @Patch('email-notifications')
+  @ApiOperation({ summary: 'Turn kinds of event email on or off' })
+  @ApiOkResponse({ type: UserEntity })
+  updateEmailNotifications(@CurrentUser() user: UserEntity, @Body() dto: UpdateEmailNotificationsDto) {
+    return this.users.updateEmailNotifications(user.id, dto);
   }
 
   @Post('avatar')

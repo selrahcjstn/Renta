@@ -25,6 +25,21 @@ export type NotificationType =
   | 'shop.reactivated'
   | 'report.closed';
 
+/** The four kinds of event email, each with its own on/off setting (PRD NOTIF-07). */
+export type EmailGroup = 'requests' | 'agreements' | 'reminders' | 'messages';
+
+/** Which notifications are also emailed. The rest stay in the app only. */
+export const EMAIL_GROUPS: Partial<Record<NotificationType, EmailGroup>> = {
+  'request.created': 'requests',
+  'request.accepted': 'requests',
+  'request.rejected': 'requests',
+  'request.cancelled': 'requests',
+  'agreement.confirmed': 'agreements',
+  'rental.due_soon': 'reminders',
+  'rental.overdue': 'reminders',
+  'message.received': 'messages',
+};
+
 export interface NewNotification {
   userId: string;
   type: NotificationType;
@@ -72,6 +87,8 @@ export class NotificationsService {
         title: n.title.length > TITLE_MAX ? `${n.title.slice(0, TITLE_MAX - 1)}…` : n.title,
         body: n.body ?? null,
         link: n.link ?? null,
+        // The email job picks these up once the transaction commits.
+        emailStatus: EMAIL_GROUPS[n.type] ? 'pending' : 'none',
       });
     }
   }

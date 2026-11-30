@@ -78,3 +78,35 @@ export function signInCodeEmail(input: { to: string; firstName: string | null; c
     reason: 'someone signed in to this Renta account from a new browser',
   });
 }
+
+const EVENT = {
+  requests: { button: 'View request', reason: 'you get emails about rental requests' },
+  agreements: { button: 'View agreement', reason: 'you get emails about rental agreements' },
+  reminders: { button: 'View rental', reason: 'you get return reminders by email' },
+  messages: { button: 'Reply', reason: 'you get emails about unread messages' },
+} as const;
+
+/** An in-app notification sent by email too: its title is the subject and heading (PRD NOTIF-07). */
+export function eventEmail(input: {
+  to: string;
+  firstName: string | null;
+  group: keyof typeof EVENT;
+  title: string;
+  body: string | null;
+  url: string;
+  settingsUrl: string;
+}): Email {
+  const event = EVENT[input.group];
+  return buildEmail(input.to, {
+    subject: input.title,
+    preview: input.body ?? `Open Renta to see the details.`,
+    heading: input.title,
+    blocks: [
+      { type: 'text', text: greeting(input.firstName) },
+      ...(input.body ? [{ type: 'text' as const, text: input.body }] : []),
+      { type: 'button', label: event.button, url: input.url },
+      { type: 'note', text: `Don't want these emails? Turn them off under Email notifications in your profile: ${input.settingsUrl}` },
+    ],
+    reason: event.reason,
+  });
+}

@@ -124,6 +124,11 @@ model UserProfile {
   fullName  String(storage: varchar, length: 150)  @map("full_name")
   phone     String(storage: varchar, length: 30)?
   avatarUrl String(storage: varchar, length: 500)? @map("avatar_url")
+  /// Which event emails the person gets (PRD NOTIF-07). Security emails always go out.
+  emailRequests   Boolean                          @default(true) @map("email_requests")
+  emailAgreements Boolean                          @default(true) @map("email_agreements")
+  emailReminders  Boolean                          @default(true) @map("email_reminders")
+  emailMessages   Boolean                          @default(true) @map("email_messages")
   createdAt DateTime                               @default(now()) @map("created_at")
   updatedAt DateTime                               @onCreate(now()) @onUpdate(now()) @map("updated_at")
   user      User                                   @relation(fields: [userId], references: [id])
@@ -404,10 +409,18 @@ model Notification {
   body      String?
   link      String(storage: varchar, length: 300)?
   readAt    DateTime?                             @map("read_at")
+  /// The email for this notification (PRD NOTIF-07): none (this type isn't emailed), pending, sent,
+  /// skipped (turned off, read in time, or the account can't receive it) or failed.
+  emailStatus   String(storage: varchar, length: 10) @default("none") @map("email_status")
+  emailAttempts Int                                  @default(0) @map("email_attempts")
+  emailedAt     DateTime?                            @map("emailed_at")
   createdAt DateTime                              @default(now()) @map("created_at")
   user      User                                  @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])
+  @@index([emailStatus, createdAt])
+  @@check(expression: sql`email_status IN ('none', 'pending', 'sent', 'skipped', 'failed')`, name: "chk_notifications_email_status")
+  @@check(expression: sql`email_attempts >= 0`, name: "chk_notifications_email_attempts")
   @@map("notifications")
 }
 
