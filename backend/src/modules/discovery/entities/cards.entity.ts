@@ -35,7 +35,7 @@ export class ListingCardEntity {
   @ApiProperty({ enum: ['hour', 'day', 'week', 'month'] }) rateUnit: string;
   @ApiProperty({ enum: ['active', 'unavailable'] }) status: string;
   @ApiProperty({ type: CategoryEntity }) category: CategoryEntity;
-  @ApiProperty({ nullable: true, type: String, description: 'The first photo' }) coverUrl: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'The first photo, card-sized' }) coverUrl: string | null;
   @ApiProperty({ type: CardShopEntity }) shop: CardShopEntity;
   @ApiProperty({ nullable: true, type: Number }) distanceKm: number | null;
   @ApiProperty() createdAt: Date;

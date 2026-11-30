@@ -92,7 +92,7 @@ export function ListingsSection({ stats, empty }: { stats: (activeCount: number)
 function ListingRow({ item }: { item: Listing }) {
   return (
     <Link to={paths.editListing(item.id)} className="surface-card group flex items-center gap-4 p-3 pr-4 transition-shadow hover:shadow-floating">
-      <ItemThumb categorySlug={item.category.slug} photoUrl={item.images[0]?.url} muted={item.status === 'archived'} className="size-18 shrink-0 rounded-lg" />
+      <ItemThumb categorySlug={item.category.slug} photoUrl={item.images[0]?.thumbnailUrl} muted={item.status === 'archived'} className="size-18 shrink-0 rounded-lg" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold text-ink">{item.name}</span>
         <span className="tabular block text-label font-bold text-primary">{formatRate(item.rentalRate, item.rateUnit)}</span>

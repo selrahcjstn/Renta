@@ -31,7 +31,7 @@ export function ShopItems({ shopId, shopName, children }: { shopId: string; shop
     ) : (
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
         {listings.data.map((listing) => (
-          <ItemCard key={listing.id} item={listingAsItem(listing)} shop={{ name: shopName }} photoUrl={listing.images[0]?.url} />
+          <ItemCard key={listing.id} item={listingAsItem(listing)} shop={{ name: shopName }} photoUrl={listing.images[0]?.thumbnailUrl} />
         ))}
       </div>
     );

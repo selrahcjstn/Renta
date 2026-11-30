@@ -3,6 +3,7 @@ import { distanceKm, type LatLng } from '../../common/geo.js';
 import { Decimal, toMoneyString } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CategoryEntity } from '../categories/entities/category.entity.js';
+import { cardImage } from '../items/entities/item.entity.js';
 import { shopRatings } from '../reviews/ratings.js';
 import type { ItemSearchDto, ShopSearchDto } from './dto/search.dto.js';
 import type { ListingCardEntity, ListingPageEntity, ShopCardEntity, ShopPageEntity } from './entities/cards.entity.js';
@@ -157,7 +158,7 @@ export class DiscoveryService {
     const images = await this.prisma.db.orm.public.ItemImage.where((image) => image.itemId.in(cards.map((c) => c.id))).all();
     for (const card of cards) {
       const first = images.filter((i) => i.itemId === card.id).sort((a, b) => a.sortOrder - b.sortOrder)[0];
-      card.coverUrl = first?.url ?? null;
+      card.coverUrl = first ? cardImage(first) : null;
     }
   }
 }

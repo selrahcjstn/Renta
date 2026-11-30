@@ -147,8 +147,11 @@ describe('Item listings (e2e)', () => {
 
     await upload().expect(201);
     const two = await upload().expect(201);
-    const [first, second] = two.body.images as { id: string; url: string }[];
-    expect(first!.url).toMatch(/^\/uploads\/items\//);
+    const [first, second] = two.body.images as { id: string; url: string; thumbnailUrl: string }[];
+    expect(first!.url).toMatch(/^\/uploads\/items\/[0-9a-f-]{36}\.webp$/);
+    expect(first!.thumbnailUrl).toMatch(/^\/uploads\/items\/[0-9a-f-]{36}\.webp$/);
+    expect(first!.thumbnailUrl).not.toBe(first!.url);
+    await request(server()).get(first!.thumbnailUrl).expect(200);
 
     const reordered = await request(server()).patch(`/api/shops/mine/items/${item.id}/images/order`).set(me.auth).send({ imageIds: [second!.id, first!.id] }).expect(200);
     expect(reordered.body.images.map((i: { id: string }) => i.id)).toEqual([second!.id, first!.id]);
@@ -157,6 +160,7 @@ describe('Item listings (e2e)', () => {
     const removed = await request(server()).delete(`/api/shops/mine/items/${item.id}/images/${first!.id}`).set(me.auth).expect(200);
     expect(removed.body.images).toHaveLength(1);
     await request(server()).get(first!.url).expect(404);
+    await request(server()).get(first!.thumbnailUrl).expect(404);
 
     for (let i = 0; i < 7; i++) await upload().expect(201);
     const tooMany = await upload().expect(409);

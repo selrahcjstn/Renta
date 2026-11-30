@@ -156,7 +156,7 @@ describe('listing editor', () => {
   it('uploads photos and blocks dates on a saved item', async () => {
     items = [listing()];
     post.mockImplementation(async (url: string, body: unknown) => {
-      if (url.endsWith('/images')) items = [listing({ images: [{ id: 'img-1', url: '/uploads/items/a.png' }] })];
+      if (url.endsWith('/images')) items = [listing({ images: [{ id: 'img-1', url: '/uploads/items/a.webp', thumbnailUrl: '/uploads/items/a-small.webp' }] })];
       if (url.endsWith('/blocks')) {
         const b = body as { startsAt: string; endsAt: string; reason: string | null };
         items = [listing({ ...items[0], blockedPeriods: [{ id: 'b1', ...b }] })];
@@ -168,7 +168,8 @@ describe('listing editor', () => {
     const input = container.querySelector<HTMLInputElement>('input[type="file"][multiple]')!;
     await userEvent.upload(input, new File(['png'], 'cam.png', { type: 'image/png' }));
     expect(post).toHaveBeenCalledWith(`/shops/mine/items/${listing().id}/images`, expect.any(FormData));
-    expect(await screen.findByRole('img', { name: /photo 1 of canon/i })).toBeInTheDocument();
+    // The owner's photo grid shows the small copy.
+    expect((await screen.findByRole('img', { name: /photo 1 of canon/i })).getAttribute('src')).toMatch(/a-small\.webp$/);
     expect(screen.getByText('Cover')).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('First day'), '2030-12-24');
@@ -182,11 +183,12 @@ describe('listing editor', () => {
 
 describe('public pages', () => {
   it('shows a published item with its photos, its shop and a way to request it', async () => {
-    items = [listing({ status: 'active', images: [{ id: 'i1', url: '/uploads/items/a.png' }, { id: 'i2', url: '/uploads/items/b.png' }] })];
+    items = [listing({ status: 'active', images: [{ id: 'i1', url: '/uploads/items/a.webp', thumbnailUrl: '/uploads/items/a-small.webp' }, { id: 'i2', url: '/uploads/items/b.webp', thumbnailUrl: '/uploads/items/b-small.webp' }] })];
     mockSessionRestore(false);
     renderApp(`/app/items/${listing().id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Canon EOS 250D' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /photo 1 of 2/i })).toBeInTheDocument();
+    // The item page shows the full photo.
+    expect(screen.getByRole('img', { name: /photo 1 of 2/i }).getAttribute('src')).toMatch(/\/a\.webp$/);
     await userEvent.click(screen.getByRole('button', { name: 'Next photo' }));
     expect(screen.getByRole('img', { name: /photo 2 of 2/i })).toBeInTheDocument();
     expect(screen.getByText('₱500 / day')).toBeInTheDocument();

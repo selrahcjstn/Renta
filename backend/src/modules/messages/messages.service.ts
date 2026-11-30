@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { isUniqueViolation } from '../../common/db-errors.js';
 import { toMoneyString } from '../../common/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { cardImage, type ImageRow } from '../items/entities/item.entity.js';
 import { NotificationsService, conversationLink } from '../notifications/notifications.service.js';
 import type { MessagePageDto, StartConversationDto } from './dto/message.dto.js';
 import type { ConversationEntity, MessageEntity, MessagePageEntity } from './entities/conversation.entity.js';
@@ -19,6 +20,12 @@ const PUBLIC_ITEM_STATUSES = ['active', 'unavailable'];
 const DEFAULT_PAGE = 30;
 const INBOX_LIMIT = 50;
 const UNREAD_CAP = 100;
+
+/** The card-sized first photo of an item. */
+const coverOf = (images: (ImageRow & { itemId: string })[], itemId: string) => {
+  const first = images.filter((i) => i.itemId === itemId).sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  return first ? cardImage(first) : null;
+};
 
 /**
  * Private messaging between a renter and a shop (PRD 5.7). A thread belongs to one renter and
@@ -249,7 +256,7 @@ export class MessagesService {
                 categorySlug: categories.find((c) => c.id === item.categoryId)?.slug ?? '',
                 rentalRate: toMoneyString(item.rentalRate),
                 rateUnit: item.rateUnit,
-                coverUrl: images.filter((i) => i.itemId === item.id).sort((a, b) => a.sortOrder - b.sortOrder)[0]?.url ?? null,
+                coverUrl: coverOf(images, item.id),
               }
             : null,
           rentalRequest: request ? { id: request.id, status: request.status } : null,

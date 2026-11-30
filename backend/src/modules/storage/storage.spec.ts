@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BadRequestException } from '@nestjs/common';
+import sharp from 'sharp';
 import { detectImage, MAX_IMAGE_BYTES } from './image.js';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
@@ -25,6 +26,8 @@ describe('detectImage', () => {
 
 describe('StorageService', () => {
   let dir: string;
+  /** Reads the stored file's bytes first: sharp would keep the file open on Windows. */
+  const stored = async (key: string) => sharp(await readFile(join(dir, key.replace('/uploads/', '')))).metadata();
   let storage: import('./storage.service.js').StorageService;
 
   beforeEach(async () => {
@@ -40,19 +43,43 @@ describe('StorageService', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it('saves a photo under a random name and deletes it by its public path', async () => {
-    const key = await storage.saveImage({ buffer: PNG, size: PNG.length }, 'avatars');
-    expect(key).toMatch(/^\/uploads\/avatars\/[0-9a-f-]{36}\.png$/);
+  it('saves a logo or profile photo as a WebP of at most 512 px under a random name, and deletes it', async () => {
+    const big = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: '#e9434b' } }).png().toBuffer();
+    const key = await storage.saveImage({ buffer: big, size: big.length }, 'avatars');
+    expect(key).toMatch(/^\/uploads\/avatars\/[0-9a-f-]{36}\.webp$/);
     const file = join(dir, key.replace('/uploads/', ''));
-    expect(existsSync(file)).toBe(true);
+    expect(await stored(key)).toMatchObject({ format: 'webp', width: 512, height: 256 });
     await storage.remove(key);
     expect(existsSync(file)).toBe(false);
   });
 
-  it('refuses files that are too big or not images', async () => {
-    await expect(storage.saveImage({ buffer: PNG, size: MAX_IMAGE_BYTES + 1 }, 'items')).rejects.toThrow('5 MB');
-    await expect(storage.saveImage({ buffer: Buffer.from('hello'), size: 5 }, 'items')).rejects.toBeInstanceOf(BadRequestException);
-    await expect(storage.saveImage(undefined, 'items')).rejects.toThrow('Choose a photo');
+  it('saves a listing photo capped at 1600 px with a 480 px thumbnail, and drops metadata such as the camera and GPS', async () => {
+    const photo = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: '#2a7' } })
+      .jpeg()
+      .withExif({ IFD0: { Artist: 'Ana Reyes', Model: 'Phone' } })
+      .toBuffer();
+    expect((await sharp(photo).metadata()).exif).toBeDefined();
+    const { url, thumbnailUrl } = await storage.savePhoto({ buffer: photo, size: photo.length });
+    const full = await stored(url);
+    const thumb = await stored(thumbnailUrl);
+    expect(full).toMatchObject({ format: 'webp', width: 1600, height: 1067 });
+    expect(thumb).toMatchObject({ format: 'webp', width: 480, height: 320 });
+    expect(full.exif).toBeUndefined();
+    expect(thumb.exif).toBeUndefined();
+  });
+
+  it('never enlarges a small photo', async () => {
+    const small = await sharp({ create: { width: 300, height: 200, channels: 3, background: '#000' } }).png().toBuffer();
+    const { url } = await storage.savePhoto({ buffer: small, size: small.length });
+    expect(await stored(url)).toMatchObject({ width: 300, height: 200 });
+  });
+
+  it('refuses files that are too big, not images, or broken', async () => {
+    await expect(storage.savePhoto({ buffer: PNG, size: MAX_IMAGE_BYTES + 1 })).rejects.toThrow('5 MB');
+    await expect(storage.savePhoto({ buffer: Buffer.from('hello'), size: 5 })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(storage.savePhoto(undefined)).rejects.toThrow('Choose a photo');
+    // Starts like a PNG but isn't one.
+    await expect(storage.savePhoto({ buffer: PNG, size: PNG.length })).rejects.toThrow("couldn't be read");
   });
 
   it('never deletes outside the uploads folder or outside URLs', async () => {

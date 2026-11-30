@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.item_images.thumbnail_url",
+    "label": "Add column \"thumbnail_url\" to \"item_images\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "thumbnail_url",
+        "table": "item_images"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"thumbnail_url\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item_images",
+          "thumbnail_url"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"thumbnail_url\" on \"item_images\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"thumbnail_url\"",
+        "sql": "ALTER TABLE \"public\".\"item_images\" ADD COLUMN \"thumbnail_url\" character varying(500)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"thumbnail_url\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "item_images",
+          "thumbnail_url"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"thumbnail_url\" on \"item_images\""
+        }
+      },
+      {
+        "description": "verify column \"thumbnail_url\" has type \"character varying(500)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "item_images",
+          "thumbnail_url",
+          "character varying(500)"
+        ]
+      }
+    ]
+  }
+]

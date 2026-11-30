@@ -19,7 +19,8 @@ export interface Listing {
   depositTerms: string | null;
   conditions: string[];
   status: ListingStatus;
-  images: { id: string; url: string }[];
+  /** `url` is the photo (up to 1600 px); `thumbnailUrl` a 480 px copy for cards and grids. */
+  images: { id: string; url: string; thumbnailUrl: string }[];
   blockedPeriods: { id: string; startsAt: string; endsAt: string; reason: string | null }[];
   /** Present on public item pages. */
   shop?: { id: string; name: string; providerType: 'individual' | 'business'; logoUrl: string | null; area: string; latitude: number | null; longitude: number | null; rating?: RatingSummary | null };

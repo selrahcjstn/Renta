@@ -1284,7 +1284,11 @@ during technical design.
 -   Use authenticated and authorized API endpoints for private data.
 -   Enforce role and resource ownership checks on the backend.
 -   Validate and sanitize user input.
--   Validate uploaded file types and sizes.
+-   Validate uploaded file types and sizes. *Implemented:* JPEG, PNG or
+    WebP (checked by their bytes) up to 5 MB. Every photo is then saved
+    again as WebP, turned the right way up, which drops all metadata, so
+    the GPS position and camera details phones store in photos are never
+    published. A file that can't be decoded is refused.
 -   Use secure transport (HTTPS) in production.
 -   Apply rate limiting to authentication, messaging, and other
     abuse-prone endpoints.
@@ -1307,6 +1311,12 @@ during technical design.
 
 -   Paginate item, shop, message, and rental-history results.
 -   Optimize image sizes and use thumbnails for listing cards.
+    *Implemented:* listing photos are stored at most 1600 px on their
+    longer side with a 480 px thumbnail (`item_images.thumbnail_url`);
+    item photos in the API carry both `url` and `thumbnailUrl`, and cards
+    (`coverUrl`) use the thumbnail. Logos and profile photos are stored
+    at most 512 px. `npm run photos:thumbnails` catches up photos uploaded
+    before this.
 -   Uploaded photos get a new random file name and are never rewritten,
     so they are served with `Cache-Control: public, max-age=31536000,
     immutable`.

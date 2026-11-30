@@ -71,7 +71,7 @@ function LiveRequest({ id }: { id: string }) {
         rate: item.rentalRate,
         rateUnit: item.rateUnit,
         categorySlug: item.category.slug,
-        photoUrl: item.images[0]?.url ?? null,
+        photoUrl: item.images[0]?.thumbnailUrl ?? null,
       }}
       onSend={async (input) => {
         const request = await create.mutateAsync({

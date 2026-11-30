@@ -216,7 +216,7 @@ function Editor({ listing, shopName }: { listing: Listing | null; shopName: stri
           </p>
           {/* A picture of the card renters will see, not a link. */}
           <div inert>
-            <ItemCard item={preview} shop={{ name: shopName }} photoUrl={listing?.images[0]?.url} />
+            <ItemCard item={preview} shop={{ name: shopName }} photoUrl={listing?.images[0]?.thumbnailUrl} />
           </div>
           <div className="mt-3 rounded-xl bg-canvas p-4 text-body">
             <p className="tabular font-semibold text-ink">{preview.rate === '0' ? 'Set a rate' : formatRate(preview.rate, preview.rateUnit)}</p>

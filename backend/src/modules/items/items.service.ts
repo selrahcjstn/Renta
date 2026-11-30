@@ -86,9 +86,9 @@ export class ItemsService {
     const { item } = await this.requireMine(userId, itemId);
     const existing = await this.db.orm.public.ItemImage.where({ itemId: item.id }).all();
     if (existing.length >= MAX_IMAGES) throw new ConflictException(`An item can have up to ${MAX_IMAGES} photos. Remove one first.`);
-    const url = await this.storage.saveImage(file, 'items');
+    const { url, thumbnailUrl } = await this.storage.savePhoto(file);
     const sortOrder = existing.reduce((max, image) => Math.max(max, image.sortOrder), -1) + 1;
-    await this.db.orm.public.ItemImage.create({ itemId: item.id, url, sortOrder });
+    await this.db.orm.public.ItemImage.create({ itemId: item.id, url, thumbnailUrl, sortOrder });
     return this.toEntity(item);
   }
 
@@ -98,6 +98,7 @@ export class ItemsService {
     if (!image || image.itemId !== item.id) throw new NotFoundException('Photo not found');
     await this.db.orm.public.ItemImage.where({ id: image.id }).deleteAll();
     await this.storage.remove(image.url);
+    await this.storage.remove(image.thumbnailUrl);
     return this.toEntity(item);
   }
 

@@ -14,6 +14,9 @@ NestJS 12 + Prisma 8 + PostgreSQL. Global prefix `/api`; Swagger at `/api/docs` 
   `@renta.test` emails and random passwords, so nobody can sign in as them. Never run it in production.
 - `prisma/make-admin.ts` — admin account setup. There is no admin sign-up: make an existing account an
   admin with `npm run admin:grant -- someone@example.com` (undo with `-- someone@example.com --revoke`).
+- `prisma/make-thumbnails.ts` — one-time catch-up after upgrading (`npm run photos:thumbnails`): gives
+  older listing photos a thumbnail and re-saves older logos and profile photos without metadata. Safe to
+  run again.
 - `src/config/` — environment validation; the app refuses to start without required variables.
 - `src/common/` — the error filter (`{ statusCode, message, errors[] }`), database error mapping, `@Public()`.
 - `src/prisma/` — the shared database client and `PrismaService`. `contract.json` / `contract.d.ts` are generated.

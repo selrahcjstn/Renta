@@ -24,7 +24,8 @@
     "contract:emit": "prisma contract emit",
     "seed": "tsx prisma/seed.ts",
     "seed:demo": "tsx prisma/seed-demo.ts",
-    "admin:grant": "tsx prisma/make-admin.ts"
+    "admin:grant": "tsx prisma/make-admin.ts",
+    "photos:thumbnails": "tsx prisma/make-thumbnails.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -48,7 +49,8 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",

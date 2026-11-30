@@ -22,8 +22,12 @@ export interface ItemRow {
 export interface ImageRow {
   id: string;
   url: string;
+  thumbnailUrl: string | null;
   sortOrder: number;
 }
+
+/** The small copy for cards and lists; photos saved before thumbnails existed use the photo itself. */
+export const cardImage = (image: Pick<ImageRow, 'url' | 'thumbnailUrl'>) => image.thumbnailUrl ?? image.url;
 
 export interface BlockRow {
   id: string;
@@ -34,7 +38,8 @@ export interface BlockRow {
 
 export class ItemImageEntity {
   @ApiProperty({ format: 'uuid' }) id: string;
-  @ApiProperty({ description: 'A /uploads/… path on this API' }) url: string;
+  @ApiProperty({ description: 'A /uploads/… path on this API, at most 1600 px' }) url: string;
+  @ApiProperty({ description: 'A 480 px copy for cards and lists (the photo itself for older uploads)' }) thumbnailUrl: string;
 }
 
 export class BlockedPeriodEntity {
@@ -90,7 +95,7 @@ export class ItemEntity {
     entity.depositTerms = row.depositTerms;
     entity.conditions = textToConditions(row.conditions);
     entity.status = row.status;
-    entity.images = [...images].sort((a, b) => a.sortOrder - b.sortOrder).map(({ id, url }) => ({ id, url }));
+    entity.images = [...images].sort((a, b) => a.sortOrder - b.sortOrder).map((image) => ({ id: image.id, url: image.url, thumbnailUrl: cardImage(image) }));
     const now = Date.now();
     entity.blockedPeriods = blocks
       .filter((b) => b.endsAt.getTime() > now)

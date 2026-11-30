@@ -100,7 +100,7 @@ describe('Shops (e2e)', () => {
     const me = await newAccount();
     await openShop(me).expect(201);
     const res = await request(server()).post('/api/shops/mine/logo').set(me.auth).attach('file', PNG_1X1, 'logo.png').expect(201);
-    expect(res.body.logoUrl).toMatch(/^\/uploads\/shops\/[0-9a-f-]{36}\.png$/);
+    expect(res.body.logoUrl).toMatch(/^\/uploads\/shops\/[0-9a-f-]{36}\.webp$/);
     await request(server()).get(res.body.logoUrl).expect(200);
     const removed = await request(server()).delete('/api/shops/mine/logo').set(me.auth).expect(200);
     expect(removed.body.logoUrl).toBeNull();

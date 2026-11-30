@@ -38,6 +38,7 @@ describe('Discovery (e2e)', () => {
 
   let near: TestAccount;
   let paused: TestAccount;
+  let cameraThumbnail: string;
 
   beforeAll(async () => {
     app = await createApp();
@@ -55,7 +56,7 @@ describe('Discovery (e2e)', () => {
     paused = await openShop('Paused Rentals', 14.845, 120.812);
 
     const camera = await addItem(near, { name: 'Mirrorless camera', rentalRate: '500' });
-    await request(server()).post(`/api/shops/mine/items/${camera.id}/images`).set(near.auth).attach('file', PNG_1X1, 'c.png').expect(201);
+    cameraThumbnail = (await request(server()).post(`/api/shops/mine/items/${camera.id}/images`).set(near.auth).attach('file', PNG_1X1, 'c.png').expect(201)).body.images[0].thumbnailUrl;
     await addItem(near, { name: 'Tripod', rentalRate: '120.50', status: 'draft' });
     await addItem(mid, { name: 'Camera lens kit', rentalRate: '300', categoryId: otherCategoryId });
     await addItem(mid, { name: 'Broken camera', rentalRate: '50' }).then((i) =>
@@ -84,7 +85,8 @@ describe('Discovery (e2e)', () => {
     expect(res.body.results).toHaveLength(1);
     const card = res.body.results[0];
     expect(card).toMatchObject({ rentalRate: '500.00', rateUnit: 'day', status: 'active', shop: { area: 'San Vicente, Malolos, Bulacan' } });
-    expect(card.coverUrl).toMatch(/^\/uploads\/items\//);
+    // Cards show the thumbnail, not the full photo.
+    expect(card.coverUrl).toBe(cameraThumbnail);
     expect(JSON.stringify(card)).not.toContain('Rizal');
   });
 

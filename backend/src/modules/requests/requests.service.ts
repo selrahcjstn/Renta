@@ -8,6 +8,7 @@ import { assertPeriodFree } from './availability.js';
 import { CLOSED_RENTAL_STATUSES, RentalsService } from './rentals.service.js';
 import { OPEN_STATUSES, type CreateRequestDto, type RequestListDto, type RequestStatus } from './dto/request.dto.js';
 import type { RentalRequestEntity } from './entities/request.entity.js';
+import { cardImage } from '../items/entities/item.entity.js';
 
 interface RequestRow {
   id: string;
@@ -239,7 +240,7 @@ export class RequestsService {
           rentalRate: toMoneyString(item.rentalRate),
           rateUnit: item.rateUnit,
           depositAmount: item.depositAmount === null ? null : toMoneyString(item.depositAmount),
-          coverUrl: cover?.url ?? null,
+          coverUrl: cover ? cardImage(cover) : null,
         },
         shop: {
           id: shop.id,

@@ -61,7 +61,7 @@ export function PhotoManager({ listing, onChange }: { listing: Listing; onChange
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Photos">
         {photos.map((photo, index) => (
           <li key={photo.id} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-canvas">
-            <img src={mediaUrl(photo.url) ?? ''} alt={`Photo ${index + 1} of ${listing.name}`} className="size-full object-cover" />
+            <img src={mediaUrl(photo.thumbnailUrl) ?? ''} alt={`Photo ${index + 1} of ${listing.name}`} className="size-full object-cover" />
             {index === 0 && (
               <span className="glass-panel absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-bold text-ink">
                 <Star className="size-3 fill-accent text-accent" aria-hidden /> Cover

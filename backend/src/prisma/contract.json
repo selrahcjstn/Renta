@@ -1012,6 +1012,16 @@
                   "kind": "scalar"
                 }
               },
+              "thumbnailUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
               "url": {
                 "nullable": false,
                 "type": {
@@ -1054,6 +1064,9 @@
                 },
                 "sortOrder": {
                   "column": "sort_order"
+                },
+                "thumbnailUrl": {
+                  "column": "thumbnail_url"
                 },
                 "url": {
                   "column": "url"
@@ -4360,6 +4373,14 @@
                   },
                   "nullable": false
                 },
+                "thumbnail_url": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
                 "url": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
@@ -6873,7 +6894,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "b716da5328c6b525e211e7d09fb88054f9376cc292f54c423e586b13cfe9f751"
+    "storageHash": "a83e95bf7af8cf4e599ea60950d61f9f23097d5e27970f17519ef0f043df1220"
   },
   "execution": {
     "executionHash": "b2c7f78e2e6a954055d4a62c8f05f2a89835f54c2ad5ef5855dab4447be34674",

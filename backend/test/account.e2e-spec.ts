@@ -50,10 +50,11 @@ describe('Profile and account (e2e)', () => {
     it('uploads a photo, serves it cross-origin, and removes it', async () => {
       const me = await newAccount();
       const res = await request(server()).post('/api/users/me/avatar').set(me.auth).attach('file', PNG_1X1, 'me.png').expect(201);
-      expect(res.body.avatarUrl).toMatch(/^\/uploads\/avatars\/[0-9a-f-]{36}\.png$/);
+      // Every upload is saved again as WebP, which also drops metadata such as GPS.
+      expect(res.body.avatarUrl).toMatch(/^\/uploads\/avatars\/[0-9a-f-]{36}\.webp$/);
 
       const file = await request(server()).get(res.body.avatarUrl).expect(200);
-      expect(file.headers['content-type']).toBe('image/png');
+      expect(file.headers['content-type']).toBe('image/webp');
       expect(file.headers['cross-origin-resource-policy']).toBe('cross-origin');
       expect(file.headers['cache-control']).toBe('public, max-age=31536000, immutable');
 

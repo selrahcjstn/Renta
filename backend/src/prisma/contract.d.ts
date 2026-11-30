@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'b716da5328c6b525e211e7d09fb88054f9376cc292f54c423e586b13cfe9f751'>;
+  StorageHashBase<'a83e95bf7af8cf4e599ea60950d61f9f23097d5e27970f17519ef0f043df1220'>;
 export type ExecutionHash =
   ExecutionHashBase<'b2c7f78e2e6a954055d4a62c8f05f2a89835f54c2ad5ef5855dab4447be34674'>;
 export type ProfileHash =
@@ -398,6 +398,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['ItemImage']['id'];
     itemId: FieldOutputTypes['public']['ItemImage']['itemId'];
     sortOrder: FieldOutputTypes['public']['ItemImage']['sortOrder'];
+    thumbnailUrl: FieldOutputTypes['public']['ItemImage']['thumbnailUrl'];
     url: FieldOutputTypes['public']['ItemImage']['url'];
     item: public_Item;
     readonly [RelationKeys]?: 'item';
@@ -1185,6 +1186,13 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
                   };
+                  readonly many: false;
+                };
+                readonly thumbnail_url: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 500 };
                   readonly many: false;
                 };
                 readonly url: {
@@ -3739,6 +3747,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly thumbnailUrl: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 500 };
+                };
+              };
               readonly url: {
                 readonly nullable: false;
                 readonly type: {
@@ -3767,6 +3783,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly itemId: { readonly column: 'item_id' };
                 readonly sortOrder: { readonly column: 'sort_order' };
+                readonly thumbnailUrl: { readonly column: 'thumbnail_url' };
                 readonly url: { readonly column: 'url' };
               };
             };

@@ -232,7 +232,10 @@ model Item {
 model ItemImage {
   id        Uuid                                  @id @onCreate(uuid())
   itemId    Uuid                                  @map("item_id")
+  /// The photo, at most 1600 px on its longer side.
   url       String(storage: varchar, length: 500)
+  /// A 480 px copy for cards and lists. Null for photos saved before thumbnails existed.
+  thumbnailUrl String(storage: varchar, length: 500)? @map("thumbnail_url")
   sortOrder Int                                   @default(0) @map("sort_order")
   createdAt DateTime                              @default(now()) @map("created_at")
   item      Item                                  @relation(fields: [itemId], references: [id])
