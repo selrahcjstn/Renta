@@ -88,27 +88,71 @@ describe('profile', () => {
 });
 
 describe('password', () => {
-  it('shows the server message when the current password is wrong', async () => {
-    post.mockRejectedValue(httpError(400, 'Your current password is incorrect.', ['currentPassword is incorrect']));
+  const CHALLENGE = '7d2f0c1e-1111-4222-8333-444455556666';
+  const startChange = async (current: string, password: string, confirm = password) => {
     await openProfile();
     await userEvent.click(screen.getByRole('button', { name: /change password/i }));
-    await userEvent.type(screen.getByLabelText('Current password'), 'nope');
-    await userEvent.type(screen.getByLabelText('New password'), 'Brand-new-2026');
-    await userEvent.click(screen.getByRole('button', { name: /update password/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your current password is incorrect.');
-    expect(post).toHaveBeenCalledWith('/auth/password', { currentPassword: 'nope', newPassword: 'Brand-new-2026' });
+    await userEvent.type(screen.getByLabelText('Current password'), current);
+    await userEvent.type(screen.getByLabelText('New password'), password);
+    await userEvent.type(screen.getByLabelText('Confirm new password'), confirm);
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+  };
+
+  it('checks that the new passwords match before sending anything', async () => {
+    await startChange('Rentals-2026', 'Brand-new-2026', 'Brand-new-2025');
+    expect(screen.getByText("The passwords don't match.")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
   });
 
-  it('lets a Google-only account set a first password', async () => {
+  it('shows the server message when the current password is wrong', async () => {
+    post.mockRejectedValue(httpError(400, 'Your current password is incorrect.', ['currentPassword is incorrect']));
+    await startChange('nope', 'Brand-new-2026');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your current password is incorrect.');
+    expect(post).toHaveBeenCalledWith('/auth/password/code', { currentPassword: 'nope', newPassword: 'Brand-new-2026' });
+    expect(screen.queryByLabelText('6-digit code')).not.toBeInTheDocument();
+  });
+
+  it('changes it only after the emailed code, and lets a wrong code be tried again', async () => {
+    post.mockResolvedValueOnce({ data: { codeRequired: true, challengeId: CHALLENGE } });
+    await startChange('Rentals-2026', 'Brand-new-2026');
+    expect(await screen.findByText(/we sent a 6-digit code to/i)).toHaveTextContent(TEST_USER.email);
+    expect(post).toHaveBeenCalledTimes(1);
+
+    post.mockRejectedValueOnce(httpError(400, 'That code is wrong or has expired. Check the newest email from Renta, or send a new code.'));
+    await userEvent.type(screen.getByLabelText('6-digit code'), '000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm and change password' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That code is wrong or has expired.');
+    expect(screen.getByLabelText('6-digit code')).toHaveValue('');
+
+    post.mockResolvedValueOnce({ data: TEST_USER });
+    await userEvent.type(screen.getByLabelText('6-digit code'), '482913');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm and change password' }));
+    expect(post).toHaveBeenLastCalledWith('/auth/password', { currentPassword: 'Rentals-2026', newPassword: 'Brand-new-2026', challengeId: CHALLENGE, code: '482913' });
+    expect(await screen.findByText('Password changed. Other devices were signed out.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('6-digit code')).not.toBeInTheDocument();
+  });
+
+  it('goes back to the passwords from the code step', async () => {
+    post.mockResolvedValueOnce({ data: { codeRequired: true, challengeId: CHALLENGE } });
+    await startChange('Rentals-2026', 'Brand-new-2026');
+    await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(screen.getByLabelText('New password')).toHaveValue('Brand-new-2026');
+  });
+
+  it('lets a Google-only account set a first password with a code', async () => {
     vi.spyOn(authClient, 'post').mockResolvedValue({ data: { ...TEST_SESSION, user: { ...TEST_USER, hasPassword: false, googleLinked: true } } });
-    post.mockResolvedValue({ data: { ...TEST_USER, hasPassword: true, googleLinked: true } });
+    post.mockResolvedValueOnce({ data: { codeRequired: true, challengeId: CHALLENGE } });
+    post.mockResolvedValueOnce({ data: { ...TEST_USER, hasPassword: true, googleLinked: true } });
     await openProfile();
     expect(screen.getByText('Not set')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /set a password/i }));
     expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Password'), 'First-pass-2026');
-    await userEvent.click(screen.getByRole('button', { name: /^set password$/i }));
-    expect(post).toHaveBeenCalledWith('/auth/password', { currentPassword: undefined, newPassword: 'First-pass-2026' });
+    await userEvent.type(screen.getByLabelText('New password'), 'First-pass-2026');
+    await userEvent.type(screen.getByLabelText('Confirm new password'), 'First-pass-2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    await userEvent.type(await screen.findByLabelText('6-digit code'), '482913');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm and change password' }));
+    expect(post).toHaveBeenLastCalledWith('/auth/password', { currentPassword: undefined, newPassword: 'First-pass-2026', challengeId: CHALLENGE, code: '482913' });
     expect(await screen.findByText('On')).toBeInTheDocument();
   });
 });

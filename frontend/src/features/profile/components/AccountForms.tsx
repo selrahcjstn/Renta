@@ -1,4 +1,4 @@
-import { KeyRound, ShieldAlert } from 'lucide-react';
+import { KeyRound, MailCheck, ShieldAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { parseApiError } from '../../../shared/api/errors';
 import type { SessionUser } from '../../../shared/api/types';
@@ -6,9 +6,11 @@ import { Button } from '../../../shared/ui/Button';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { TextField } from '../../../shared/ui/TextField';
 import { useToast } from '../../../shared/ui/Toast';
+import { CodeField, ResendCode, useResendWait } from '../../auth/components/CodeField';
 import { FormAlert } from '../../auth/components/FormAlert';
-import { PASSWORD_RULE } from '../../auth/validation';
-import { changePassword, deactivateAccount, updateProfile } from '../api/profile-api';
+import { NewPasswordFields, type NewPassword } from '../../auth/components/NewPasswordFields';
+import { validateCode, validateNewPassword } from '../../auth/validation';
+import { changePassword, deactivateAccount, requestPasswordChangeCode, resendPasswordChangeCode, updateProfile } from '../api/profile-api';
 import { validateDetails } from '../validation';
 
 /** Name and phone. Email is shown but cannot be changed yet. */
@@ -69,15 +71,37 @@ export function DetailsForm({ user, onSaved }: { user: SessionUser; onSaved: (us
   );
 }
 
-/** Change the password, or set a first one for a Google-only account. Other devices are signed out. */
+/**
+ * Change the password, or set a first one for a Google-only account (PRD AUTH-05). Step 1 takes the
+ * current password and the new one twice; step 2 confirms with a code sent by email. Other devices
+ * are signed out.
+ */
 export function PasswordForm({ user, onSaved }: { user: SessionUser; onSaved: (user: SessionUser) => void }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [errors, setErrors] = useState<{ currentPassword?: string; newPassword?: string }>({});
+  const [next, setNext] = useState<NewPassword>({ password: '', confirm: '' });
+  const [errors, setErrors] = useState<{ currentPassword?: string; password?: string; confirm?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+
+  const passwords = { currentPassword: user.hasPassword ? current : undefined, newPassword: next.password };
+
+  function close() {
+    setOpen(false);
+    setChallengeId(null);
+    setCurrent('');
+    setNext({ password: '', confirm: '' });
+    setErrors({});
+    setFormError(null);
+  }
+
+  function saved(updated: SessionUser) {
+    onSaved(updated);
+    toast.show(user.hasPassword ? 'Password changed. Other devices were signed out.' : 'Password set. You can now sign in with email too.');
+    close();
+  }
 
   if (!open) {
     return (
@@ -87,24 +111,35 @@ export function PasswordForm({ user, onSaved }: { user: SessionUser; onSaved: (u
     );
   }
 
+  if (challengeId) {
+    return (
+      <PasswordCode
+        email={user.email}
+        challengeId={challengeId}
+        onChallenge={setChallengeId}
+        confirm={(code) => changePassword({ ...passwords, challengeId, code })}
+        onSaved={saved}
+        onBack={() => setChallengeId(null)}
+      />
+    );
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const found: typeof errors = {};
+    const found: typeof errors = validateNewPassword(next);
     if (user.hasPassword && !current) found.currentPassword = 'Enter your current password.';
-    if (!PASSWORD_RULE.test(next)) found.newPassword = 'Use 8 or more characters with a letter and a number.';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setBusy(true);
     setFormError(null);
     try {
-      onSaved(await changePassword({ currentPassword: user.hasPassword ? current : undefined, newPassword: next }));
-      toast.show(user.hasPassword ? 'Password changed. Other devices were signed out.' : 'Password set. You can now sign in with email too.');
-      setOpen(false);
-      setCurrent('');
-      setNext('');
+      const answer = await requestPasswordChangeCode(passwords);
+      // Development with codes off: no code step.
+      if (answer.codeRequired) setChallengeId(answer.challengeId);
+      else saved(await changePassword(passwords));
     } catch (e) {
       const parsed = parseApiError(e);
-      setErrors({ currentPassword: parsed.fieldErrors.currentPassword, newPassword: parsed.fieldErrors.newPassword });
+      setErrors({ currentPassword: parsed.fieldErrors.currentPassword, password: parsed.fieldErrors.newPassword });
       setFormError(parsed.message);
     } finally {
       setBusy(false);
@@ -117,24 +152,102 @@ export function PasswordForm({ user, onSaved }: { user: SessionUser; onSaved: (u
       {user.hasPassword && (
         <TextField label="Current password" revealable autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} error={errors.currentPassword} />
       )}
-      <TextField
-        label={user.hasPassword ? 'New password' : 'Password'}
-        revealable
-        autoComplete="new-password"
-        value={next}
-        onChange={(e) => setNext(e.target.value)}
-        error={errors.newPassword}
-        hint="8 or more characters with a letter and a number. Other devices will be signed out."
-      />
+      <NewPasswordFields value={next} errors={errors} onChange={(key, value) => setNext((x) => ({ ...x, [key]: value }))} />
+      <p className="text-caption text-ink-soft">We&apos;ll email you a 6-digit code to confirm. Other devices will be signed out.</p>
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+        <Button variant="ghost" size="sm" onClick={close}>
           Cancel
         </Button>
         <Button type="submit" size="sm" loading={busy} className="rounded-full px-6">
-          {user.hasPassword ? 'Update password' : 'Set password'}
+          {busy ? 'Sending' : 'Send code'}
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Step 2 of a password change: the emailed code. Its own component so the resend wait starts when it shows. */
+function PasswordCode({
+  email,
+  challengeId,
+  onChallenge,
+  confirm,
+  onSaved,
+  onBack,
+}: {
+  email: string;
+  challengeId: string;
+  onChallenge: (id: string) => void;
+  confirm: (code: string) => Promise<SessionUser>;
+  onSaved: (user: SessionUser) => void;
+  onBack: () => void;
+}) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [wait, restartWait] = useResendWait();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const found = validateCode(code);
+    setError(found);
+    if (found) return;
+    setBusy(true);
+    setFormError(null);
+    try {
+      onSaved(await confirm(code));
+    } catch (e) {
+      setFormError(parseApiError(e).message);
+      setCode('');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resend() {
+    setFormError(null);
+    try {
+      onChallenge(await resendPasswordChangeCode(challengeId));
+      setResent(true);
+      setCode('');
+      restartWait();
+    } catch (e) {
+      setFormError(parseApiError(e).message);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4 rounded-lg bg-canvas p-4 animate-rise">
+      <div className="flex items-start gap-3" role="status">
+        <MailCheck className="mt-0.5 size-5 shrink-0 text-success-ink" aria-hidden />
+        <p className="text-body text-ink">
+          {resent ? 'We sent a new code. Only the newest one works. ' : ''}
+          We sent a 6-digit code to <span className="break-all font-semibold">{email}</span>. It works for 10 minutes. Your password stays the same until you enter it.
+        </p>
+      </div>
+      <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        {formError && <FormAlert>{formError}</FormAlert>}
+        <CodeField
+          value={code}
+          onChange={(value) => {
+            setCode(value);
+            if (error) setError(undefined);
+          }}
+          error={error}
+        />
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            Back
+          </Button>
+          <Button type="submit" size="sm" loading={busy} className="rounded-full px-6">
+            {busy ? 'Checking' : 'Confirm and change password'}
+          </Button>
+        </div>
+      </form>
+      <ResendCode wait={wait} onResend={() => void resend()} />
+    </div>
   );
 }
 
