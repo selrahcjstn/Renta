@@ -81,10 +81,14 @@ Each variable is explained in `backend/.env.example` and `frontend/.env.example`
 ## Deploy to Render
 
 The repo includes a Render Blueprint (`render.yaml`) and a `Dockerfile`. They set up one web
-service that serves both the website and the API at one address, plus a PostgreSQL database.
+service that serves both the website and the API at one address. The PostgreSQL database is hosted
+on Neon's free plan, because Render allows only one free database per account.
 
 1. In Render, choose **New → Blueprint** and pick this repository.
 2. Fill in the values it asks for:
+   - **`DATABASE_URL`:** the database's **direct** connection string. On Neon: open the project,
+     click **Connect** and turn **Connection pooling** off. Live updates use PostgreSQL
+     `LISTEN/NOTIFY`, which a pooled connection drops.
    - **`SMTP_URL`, `MAIL_FROM`:** required. Sign-in codes and password resets are sent by email.
      If your mail provider limits which IP addresses may send (Brevo's "Authorized IPs"), allow
      Render's outbound IPs or turn the limit off.
@@ -100,7 +104,7 @@ service that serves both the website and the API at one address, plus a PostgreS
 On the free plan:
 - **The service sleeps after 15 minutes without visits,** so the first visit after that takes about
   a minute. Background jobs, such as event emails and return reminders, run only while it's awake.
-- **The free database expires 30 days after it's created,** unless you upgrade it.
+- **Neon's free database never expires,** but it pauses when idle and wakes on the next query.
 
 ## Checks
 

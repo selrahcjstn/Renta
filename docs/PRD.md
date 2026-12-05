@@ -1446,9 +1446,10 @@ requirement.
                                       MapLibre GL JS
 
   Deployment                          Render: one Docker web service
-                                      (API serving the web app) and
-                                      PostgreSQL, from render.yaml;
-                                      migrations run at start-up
+                                      (API serving the web app), from
+                                      render.yaml; PostgreSQL on Neon
+                                      (direct connection); migrations
+                                      run at start-up
   -----------------------------------------------------------------------
 
 ### 10.1 Backend module structure
