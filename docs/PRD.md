@@ -1445,9 +1445,10 @@ requirement.
                                       tiles and geocoding) rendered with
                                       MapLibre GL JS
 
-  Deployment                          Vercel for frontend; Render or
-                                      another suitable host for API and
-                                      database
+  Deployment                          Render: one Docker web service
+                                      (API serving the web app) and
+                                      PostgreSQL, from render.yaml;
+                                      migrations run at start-up
   -----------------------------------------------------------------------
 
 ### 10.1 Backend module structure

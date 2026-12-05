@@ -1,0 +1,48 @@
+# Render Blueprint: Renta (one Docker web service for the website and the API) and a PostgreSQL
+# database. In Render: New > Blueprint > pick this repository. Values marked `sync: false` are
+# asked for when the Blueprint is created; fill them in from the notes beside each one.
+
+databases:
+  - name: renta-db
+    databaseName: renta_db
+    plan: free
+
+services:
+  - type: web
+    name: renta
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Public, never rate limited, and checks the database too.
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: renta-db
+          property: connectionString
+      # Two different random secrets, made by Render.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # Render's proxy sits in front of the app, so rate limits use each visitor's own IP.
+      - key: TRUST_PROXY
+        value: "1"
+      # Your Brevo SMTP connection, e.g. smtp://LOGIN%40smtp-brevo.com:KEY@smtp-relay.brevo.com:587
+      # (required: password resets and sign-in codes are sent by email)
+      - key: SMTP_URL
+        sync: false
+      # The sender, e.g. Renta <your-verified-sender@example.com>
+      - key: MAIL_FROM
+        sync: false
+      # Photos, from Cloudinary's dashboard (Render's disk is wiped on every deploy)
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Live map tiles (read when the image is built). Restrict this key to your Render address.
+      - key: VITE_MAPTILER_KEY
+        sync: false
