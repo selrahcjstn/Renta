@@ -56,6 +56,13 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...valid, SMTP_URL: 'mail.example.com' })).toThrow('smtp://');
   });
 
+  it('stores photos on Cloudinary only when all three keys are given', () => {
+    expect(loadEnv(valid).cloudinary).toBeNull();
+    const keys = { CLOUDINARY_CLOUD_NAME: 'demo', CLOUDINARY_API_KEY: '1234', CLOUDINARY_API_SECRET: 'secret' };
+    expect(loadEnv({ ...valid, ...keys }).cloudinary).toEqual({ cloudName: 'demo', apiKey: '1234', apiSecret: 'secret' });
+    expect(() => loadEnv({ ...valid, CLOUDINARY_CLOUD_NAME: 'demo', CLOUDINARY_API_KEY: '1234' })).toThrow('CLOUDINARY_API_SECRET');
+  });
+
   it('turns Google sign-in on only when a client ID is given', () => {
     expect(loadEnv({ ...valid, GOOGLE_CLIENT_ID: '  ' }).googleClientId).toBeNull();
     expect(loadEnv({ ...valid, GOOGLE_CLIENT_ID: 'abc.apps.googleusercontent.com' }).googleClientId).toBe(

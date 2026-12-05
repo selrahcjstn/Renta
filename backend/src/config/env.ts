@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import type { CloudinaryConfig } from '../modules/storage/cloudinary.js';
 
 const REQUIRED = ['DATABASE_URL', 'FRONTEND_ORIGIN', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const;
 
@@ -19,8 +20,10 @@ export interface Env {
   jwtRefreshTtl: Ttl;
   /** OAuth client ID for "Sign in with Google". Null turns Google sign-in off. */
   googleClientId: string | null;
-  /** Folder for uploaded photos, served at /uploads. */
+  /** Folder for uploaded photos, served at /uploads. Not used when Cloudinary is set. */
   uploadDir: string;
+  /** Cloudinary account for photos (all three CLOUDINARY_* keys). Null keeps photos on local disk. */
+  cloudinary: CloudinaryConfig | null;
   /** Express `trust proxy` setting: a hop count or a keyword. Unset when not behind a proxy. */
   trustProxy: number | string | undefined;
   swaggerEnabled: boolean;
@@ -51,6 +54,15 @@ function readPort(source: NodeJS.ProcessEnv): number {
     );
   }
   return port;
+}
+
+function readCloudinary(source: NodeJS.ProcessEnv): CloudinaryConfig | null {
+  const keys = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'] as const;
+  const [cloudName, apiKey, apiSecret] = keys.map((key) => source[key]?.trim() || '');
+  const given = [cloudName, apiKey, apiSecret].filter(Boolean).length;
+  if (given === 0) return null;
+  if (given < 3) throw new Error(`Set all of ${keys.join(', ')} to store photos on Cloudinary, or none of them`);
+  return { cloudName: cloudName!, apiKey: apiKey!, apiSecret: apiSecret! };
 }
 
 function readTrustProxy(
@@ -104,6 +116,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     jwtRefreshTtl: readTtl(source, 'JWT_REFRESH_TTL', '7d'),
     googleClientId: source['GOOGLE_CLIENT_ID']?.trim() || null,
     uploadDir: source['UPLOAD_DIR']?.trim() || 'uploads',
+    cloudinary: readCloudinary(source),
     trustProxy: readTrustProxy(source),
     // The API docs are on in development and off in production unless SWAGGER_ENABLED says otherwise.
     swaggerEnabled: source['SWAGGER_ENABLED']

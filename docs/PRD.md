@@ -1329,6 +1329,15 @@ during technical design.
     again as WebP, turned the right way up, which drops all metadata, so
     the GPS position and camera details phones store in photos are never
     published. A file that can't be decoded is refused.
+-   Store uploaded photos where they last. *Implemented:* with the three
+    `CLOUDINARY_*` keys set (production) photos go to Cloudinary under
+    `renta/avatars`, `renta/shops` and `renta/items`, through its signed
+    upload API; otherwise they stay on local disk under `UPLOAD_DIR`,
+    served at `/uploads`. Each file gets a new random name and is never
+    overwritten; only Renta's own files are ever deleted, and a failed
+    delete never fails the change that replaced the photo. If Cloudinary
+    can't be reached, an upload answers 503 "Photos can't be saved right
+    now. Try again in a minute."
 -   Use secure transport (HTTPS) in production.
 -   Apply rate limiting to authentication, messaging, and other
     abuse-prone endpoints.
@@ -1429,8 +1438,8 @@ requirement.
   Authentication                      JWT with secure refresh-token
                                       handling
 
-  Image storage                       Cloudinary or compatible object
-                                      storage
+  Image storage                       Cloudinary in production; local
+                                      disk (UPLOAD_DIR) in development
 
   Maps                                MapTiler (OpenStreetMap-based
                                       tiles and geocoding) rendered with
