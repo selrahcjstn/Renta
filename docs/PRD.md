@@ -1487,6 +1487,19 @@ src/
     PostgreSQL.
 -   Keep map-provider API keys restricted and configure them separately
     for frontend and backend use where applicable.
+-   Serve the web app and the API from one origin in production.
+    *Implemented:* with `WEB_DIR` set to the frontend build, the API
+    serves it: files under `/assets` (hashed names) are cached for a
+    year, every other page request that isn't under `/api` or
+    `/uploads` gets `index.html` (no-cache), so app links open directly.
+    The site then calls the API at `/api`, and the SameSite=Strict
+    session cookies keep working (on Render, two services would be two
+    different sites). Its Content-Security-Policy allows only this
+    origin plus MapTiler, https images (Cloudinary photos, Google
+    profile pictures), MapLibre's blob: worker and Google sign-in.
+    `FRONTEND_ORIGIN` (CORS and email links) falls back to Render's
+    `RENDER_EXTERNAL_URL`. Without `WEB_DIR` the API serves only the
+    API, as in development.
 
 ------------------------------------------------------------------------
 

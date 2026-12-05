@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import type { CloudinaryConfig } from '../modules/storage/cloudinary.js';
 
-const REQUIRED = ['DATABASE_URL', 'FRONTEND_ORIGIN', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const;
+const REQUIRED = ['DATABASE_URL', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const;
 
 /** A token lifetime such as `15m` or `7d`. */
 export type Ttl = `${number}${'ms' | 's' | 'm' | 'h' | 'd' | 'w'}`;
@@ -13,7 +13,10 @@ export interface Env {
   nodeEnv: string;
   port: number;
   databaseUrl: string;
+  /** The web app's public address: allowed by CORS and used in email links. */
   frontendOrigin: string;
+  /** The built web app to serve from the API (one origin for site and API, as on Render). Null: API only. */
+  webDir: string | null;
   jwtAccessSecret: string;
   jwtRefreshSecret: string;
   jwtAccessTtl: Ttl;
@@ -78,7 +81,9 @@ function readTrustProxy(
 }
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const missing = REQUIRED.filter((key) => !source[key]?.trim());
+  // On Render, the service's own public address stands in for FRONTEND_ORIGIN.
+  const frontendOrigin = source['FRONTEND_ORIGIN']?.trim() || source['RENDER_EXTERNAL_URL']?.trim() || '';
+  const missing = [...REQUIRED.filter((key) => !source[key]?.trim()), ...(frontendOrigin ? [] : ['FRONTEND_ORIGIN'])];
   if (missing.length > 0) {
     throw new Error(
       `Missing required environment variables: ${missing.join(', ')}. Copy backend/.env.example to backend/.env.`,
@@ -109,7 +114,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     nodeEnv,
     port: readPort(source),
     databaseUrl: source['DATABASE_URL']!,
-    frontendOrigin: source['FRONTEND_ORIGIN']!,
+    frontendOrigin,
+    webDir: source['WEB_DIR']?.trim() || null,
     jwtAccessSecret: accessSecret,
     jwtRefreshSecret: refreshSecret,
     jwtAccessTtl: readTtl(source, 'JWT_ACCESS_TTL', '15m'),

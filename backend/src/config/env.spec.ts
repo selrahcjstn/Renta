@@ -56,6 +56,15 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...valid, SMTP_URL: 'mail.example.com' })).toThrow('smtp://');
   });
 
+  it("uses Render's own public address when FRONTEND_ORIGIN is not set, and serves the web app only with WEB_DIR", () => {
+    const { FRONTEND_ORIGIN: _origin, ...rest } = valid;
+    expect(loadEnv({ ...rest, RENDER_EXTERNAL_URL: 'https://renta.onrender.com' }).frontendOrigin).toBe('https://renta.onrender.com');
+    expect(loadEnv({ ...valid, RENDER_EXTERNAL_URL: 'https://renta.onrender.com' }).frontendOrigin).toBe('http://localhost:5173');
+    expect(() => loadEnv(rest)).toThrow('FRONTEND_ORIGIN');
+    expect(loadEnv(valid).webDir).toBeNull();
+    expect(loadEnv({ ...valid, WEB_DIR: ' /app/web ' }).webDir).toBe('/app/web');
+  });
+
   it('stores photos on Cloudinary only when all three keys are given', () => {
     expect(loadEnv(valid).cloudinary).toBeNull();
     const keys = { CLOUDINARY_CLOUD_NAME: 'demo', CLOUDINARY_API_KEY: '1234', CLOUDINARY_API_SECRET: 'secret' };

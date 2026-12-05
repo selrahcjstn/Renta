@@ -11,12 +11,12 @@ export const TEST_PASSWORD = 'Rentals-2026';
 /** Limits are read on each request, so a test can lower one with process.env while the app runs. */
 const RATE_LIMITS = ['API_RATE_LIMIT', 'REQUEST_RATE_LIMIT', 'LISTING_RATE_LIMIT', 'UPLOAD_RATE_LIMIT', 'REVIEW_RATE_LIMIT', 'CONVERSATION_RATE_LIMIT'];
 
-export async function createApp(rateLimit = 1000): Promise<INestApplication> {
+export async function createApp(rateLimit = 1000, setup: Parameters<typeof configureApp>[1] = {}): Promise<INestApplication> {
   process.env['AUTH_RATE_LIMIT'] = String(rateLimit);
   for (const key of RATE_LIMITS) process.env[key] = '100000';
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
-  configureApp(app);
+  configureApp(app, setup);
   await app.init();
   return app;
 }
